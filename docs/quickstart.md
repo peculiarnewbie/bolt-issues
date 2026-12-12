@@ -8,9 +8,10 @@ account. Each installation owns its data.
 
 Install [Git](https://git-scm.com/downloads), [Bun](https://bun.sh/)
 and [Node.js](https://nodejs.org/en/download). Use Bun 1.4.5 and a
-compatible Node.js release such as 24.22. The [Issues source](https://github.com/peculiarnewbie/bolt-issues)
-includes the Cloudflare CLI (`cf`). Local development uses its own database
-and requires no Cloudflare login.
+compatible Node.js release such as 24.22. Installing the [Issues project](https://github.com/peculiarnewbie/bolt-issues)
+dependencies also installs the Cloudflare CLI (`cf`) locally. You can skip
+the global CLI install. Local development uses its own database and
+requires no Cloudflare login.
 
 From a terminal, download the source and start the app. If you already have
 the project open, run the last two commands from its root.

@@ -21,9 +21,11 @@ policy applies to these pages and files.
 **Deploy to your Cloudflare account.** Follow the [operator guide](docs/deploy.md)
 or ask your agent to use the [deployment skill](.agents/skills/deploy-bolt-issues/SKILL.md).
 The agent asks which account, Worker name and owner email to use. Both
-paths use the pinned Cloudflare CLI. Run `bun run cf whoami` after
-installing dependencies to check the active login. The standalone Access
-adapter supports an explicit owner and optional read-only service tokens.
+paths use the pinned Cloudflare CLI. `bun install --frozen-lockfile`
+installs it locally. No global `cf` install is required. Run
+`bun run cf --version` to verify the CLI and `bun run cf whoami` to
+check the active login. The standalone Access adapter supports an explicit
+owner and optional read-only service tokens.
 
 **Available today.** Build an empty installation or enable Issues.
 The team overview shows open work, progress, review, agent readiness and

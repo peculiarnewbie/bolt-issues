@@ -1,52 +1,59 @@
 # Deploy Issues with cf
 
-Deploy a private workspace in your own Cloudflare account. You and
-your agent can use the same [Cloudflare CLI](https://developers.cloudflare.com/cf/),
-pinned in the [Issues repository](https://github.com/peculiarnewbie/bolt-issues).
+Deploy a private workspace in your own Cloudflare account.
+The [Issues project](https://github.com/peculiarnewbie/bolt-issues)
+installs the [Cloudflare CLI](https://developers.cloudflare.com/cf/)
+locally. **You don’t need to install `cf` globally.**
 
 ## Deploy with an agent
 
-Paste this prompt into a coding agent with terminal access. It can start
-in an empty directory. You’ll choose the deployment details and sign in
-to Cloudflare yourself.
+Paste this into a coding agent with terminal access, even in an empty
+directory. It will check your local tools before connecting to Cloudflare.
 
 ```text prompt
-Deploy Issues with the pinned cf CLI. Clone https://github.com/peculiarnewbie/bolt-issues.git if needed, then follow .agents/skills/deploy-bolt-issues/SKILL.md and docs/deploy.md.
+Deploy Issues to my Cloudflare account. Check Git, Bun and Node.js first. Help me set up any missing tools. Clone https://github.com/peculiarnewbie/bolt-issues.git if needed.
 
-Check for an existing installation. Ask me which Cloudflare account, Worker name and owner email to use, and whether I want a public site on a custom domain. Only ask for missing or ambiguous details.
+Follow .agents/skills/deploy-bolt-issues/SKILL.md and docs/deploy.md. In the project root, use `bun install --frozen-lockfile` to install the pinned cf CLI. Check `bun run cf --version`, then `bun run cf whoami`. Let me sign in if needed.
 
-Let me sign in to Cloudflare. Preserve existing data on upgrades. Show me the dry run before deploying, then verify access and give me the URL.
+Check whether I already have Issues deployed on Cloudflare. Ask me which Cloudflare account, Worker name and owner email to use, and whether I want a public domain. Ask only for missing or ambiguous details.
+
+Preserve existing data on upgrades. Show me the dry run before deploying, then verify access and give me the URL.
 ```
 
 The [deployment skill](../.agents/skills/deploy-bolt-issues/SKILL.md) walks
 the agent through setup and verification. Keep login codes and tokens in
-your browser or CLI. The remaining steps are for manual deployment.
+your browser or CLI. Follow the steps below if you prefer to deploy manually.
 
 ## Set up the CLI
 
-Install [Git](https://git-scm.com/downloads), [Bun](https://bun.sh/)
-and [Node.js](https://nodejs.org/en/download). This checkout uses Bun
-1.4.5. Node.js 24.22 or later in the 24.x series works with the pinned CLI.
-If you have the source already, open its root directory and skip the first
-two commands.
+Start with [Git](https://git-scm.com/downloads), [Bun](https://bun.sh/)
+1.4.5 and [Node.js](https://nodejs.org/en/download). For Node.js, 24.22
+or later in the 24.x series works. If you have the source already, open
+the project root and skip the first two commands.
 
 ```sh
 git clone https://github.com/peculiarnewbie/bolt-issues.git
 cd bolt-issues
 bun install --frozen-lockfile
 bun run cf --version
-bun run cf whoami
 ```
 
-`bun run cf` runs the copy installed with the project. If you need to sign
-in, run `bun run cf auth login`, finish in your browser and repeat
-`bun run cf whoami`.
+If `cf` alone says “command not found”, use `bun run cf` from the project
+root. It runs the local copy even if you have another version installed
+globally. If the version check fails, verify `bun --version` and
+`node --version`, then rerun `bun install --frozen-lockfile` and check
+that it finishes successfully.
 
 ## 1. Inspect the account
 
-Choose the target account, a Worker name and the email address of the
-workspace owner. For an upgrade, reuse the settings in your existing
-`BOLT_INSTALL` file. The following commands use the name you enter.
+Run `bun run cf whoami` to see which accounts you can access. If you
+need to sign in, run `bun run cf auth login`, finish in your browser and
+repeat `bun run cf whoami`.
+
+Check whether this account already hosts an Issues workspace. For an
+upgrade, reuse the Worker name and database ID from your existing
+`BOLT_INSTALL` file. For a new workspace, choose a Worker name and the
+owner’s email address. The following commands use the name you enter.
 
 ```sh
 printf 'Worker name: '

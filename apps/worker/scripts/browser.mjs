@@ -150,7 +150,12 @@ export async function checkBrowser(base, profile) {
 				prompt,
 				/Ask me which Cloudflare account, Worker name and owner email/,
 			);
-			assert.match(prompt, /pinned cf CLI/);
+			assert.match(
+				prompt,
+				/bun install --frozen-lockfile.*pinned cf CLI/,
+			);
+			assert.match(prompt, /bun run cf --version.*bun run cf whoami/);
+			assert.match(prompt, /already have Issues deployed on Cloudflare/);
 			assert.doesNotMatch(prompt, /acme-issues|@example\.com/);
 			const index = await (
 				await page.request.get(new URL("/llms.txt", base).href)
