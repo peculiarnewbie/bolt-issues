@@ -1,0 +1,113 @@
+.detail-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 300px;
+	gap: 24px;
+	align-items: start;
+}
+.properties {
+	grid-column: 2;
+	grid-row: 1 / span 2;
+}
+.property {
+	display: grid;
+	align-items: center;
+	grid-template-columns: 80px minmax(0, 1fr);
+	gap: 8px;
+	min-height: 36px;
+	padding-block: 2px;
+}
+.property > span:first-child {
+	color: var(--muted);
+	font-size: 12px;
+}
+.picker {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	position: relative;
+	padding: 4px 6px;
+	min-height: 28px;
+	border-radius: 6px;
+	min-width: 0;
+}
+.picker select {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	cursor: pointer;
+}
+.picker:focus-within {
+	outline: 2px solid var(--focus);
+}
+.picker:hover,
+.property input[type="date"]:hover {
+	background: var(--hover);
+}
+.property input[type="date"] {
+	padding: 4px 6px;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	min-width: 0;
+}
+.property input[type="checkbox"] {
+	justify-self: start;
+	margin-inline-start: 6px;
+}
+.description {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	line-height: 1.65;
+}
+.completed {
+	color: var(--muted);
+	text-decoration: line-through;
+}
+.input {
+	flex: 1;
+}
+.event time {
+	margin-inline-start: auto;
+}
+.comment {
+	padding: 12px;
+	background: var(--fill);
+	border-radius: 6px;
+	box-shadow: var(--hairline);
+}
+.comment p {
+	margin-top: 6px;
+}
+.switcher {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+.switcher button {
+	padding: 4px 8px;
+	border-radius: 5px;
+}
+.switcher [aria-pressed="true"] {
+	background: var(--surface);
+	color: var(--text);
+}
+@media (max-width: 960px) {
+	.detail-grid {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+	}
+	.property {
+		grid-template-columns: 100px minmax(0, 1fr);
+	}
+	.issue-summary {
+		flex-wrap: wrap;
+	}
+}
+@media (max-width: 600px) {
+	.issue-summary {
+		display: none;
+	}
+}

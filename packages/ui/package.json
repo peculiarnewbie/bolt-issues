@@ -1,0 +1,31 @@
+{
+	"name": "@bolt-issues/ui",
+	"version": "0.0.0",
+	"description": "Compact, themeable controls for Solid 2 and StyleX.",
+	"license": "MIT",
+	"type": "module",
+	"files": [
+		"src"
+	],
+	"sideEffects": false,
+	"exports": {
+		".": "./src/index.ts",
+		"./tokens.stylex": "./src/tokens.stylex.ts"
+	},
+	"peerDependencies": {
+		"@solidjs/web": "^2.0.3",
+		"@stylexjs/stylex": "^0.19.1",
+		"solid-js": "^2.0.3"
+	},
+	"devDependencies": {
+		"@solidjs/web": "2.0.5",
+		"@stylexjs/stylex": "0.19.2",
+		"solid-js": "2.0.5",
+		"@babel/core": "7.29.7",
+		"@solidjs/babel-plugin": "2.0.4",
+		"@solidjs/vite-plugin": "3.0.1",
+		"@stylexjs/unplugin": "0.19.2",
+		"vite": "8.4.2",
+		"playwright-core": "1.66.0"
+	}
+}

@@ -1,0 +1,6 @@
+# Generated: committed exactly as written
+**/drizzle/
+**/drizzle-*/
+*.generated.ts
+*.gen.ts
+apps/worker/wrangler.jsonc

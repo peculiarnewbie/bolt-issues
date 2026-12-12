@@ -1,0 +1,90 @@
+/**
+ * What crosses the wire to browsers and clients: plain types with no
+ * runtime dependencies, safe to import from the web app.
+ */
+import type { RefStatus } from "./ports";
+
+export type { CheckSummary, Ref, RefStatus } from "./ports";
+
+/** Every state belongs to one category; automation speaks categories. */
+export const STATE_CATEGORIES = [
+	"backlog",
+	"unstarted",
+	"started",
+	"review",
+	"done",
+	"canceled",
+] as const;
+export type StateCategory = (typeof STATE_CATEGORIES)[number];
+
+/** done and canceled close an issue; everything else is open. */
+export const isClosed = (category: StateCategory) =>
+	category === "done" || category === "canceled";
+
+export const LINK_ROLES = [
+	"fixes",
+	"mentions",
+	"blocks",
+	"blocked_by",
+	"related",
+	"duplicate_of",
+] as const;
+export type LinkRole = (typeof LINK_ROLES)[number];
+
+export type SyncedState = {
+	id: string;
+	name: string;
+	category: StateCategory;
+	position: number;
+	wipLimit: number | null;
+};
+
+export type SyncedLabel = {
+	id: string;
+	name: string;
+	color: string;
+	description: string;
+};
+
+/**
+ * An issue as lists need it. Bodies, comments and history aren't here: the
+ * issue page loads those.
+ */
+export type SyncedIssue = {
+	id: string;
+	number: number;
+	title: string;
+	stateId: string;
+	priority: number;
+	assigneeId: string | null;
+	creatorId: string;
+	agentReady: boolean;
+	parentId: string | null;
+	projectId: string | null;
+	startDate: string | null;
+	dueDate: string | null;
+	position: number | null;
+	stateChangedAt: string;
+	createdAt: string;
+	updatedAt: string;
+	closedAt: string | null;
+	version: number;
+	labelIds: string[];
+	links: { target: string; role: LinkRole }[];
+	lease: { holderId: string; label: string | null; expiresAt: string } | null;
+	subIssues: { done: number; total: number };
+};
+
+export type TeamPull = {
+	/** delta: apply over what you have. snapshot: replace your open issues. */
+	mode: "delta" | "snapshot";
+	version: number;
+	team: { key: string; name: string };
+	states: SyncedState[];
+	labels: SyncedLabel[];
+	issues: SyncedIssue[];
+	/** Ids of deleted issues (delta only). */
+	deletes: string[];
+	/** Linked pull requests and commits, described by their modules. */
+	refs: RefStatus[];
+};

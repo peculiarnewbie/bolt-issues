@@ -1,0 +1,51 @@
+export const chapters = [
+	{
+		source: "docs/quickstart.md",
+		key: "start",
+		name: "Get started",
+		icon: "book",
+		section: "Essentials",
+	},
+	{
+		source: "docs/workspace.md",
+		key: "workspace",
+		name: "Workspace",
+		icon: "layers",
+		section: "Essentials",
+	},
+	{
+		source: "docs/agents.md",
+		key: "agents",
+		name: "Agents",
+		icon: "agent",
+		section: "Integration",
+	},
+	{
+		source: "docs/api.md",
+		key: "api",
+		name: "HTTP API",
+		icon: "code",
+		section: "Integration",
+	},
+	{
+		source: "docs/deploy.md",
+		key: "deploy",
+		name: "Deploy to Cloudflare",
+		icon: "cloud",
+		section: "Self-hosting",
+	},
+	{
+		source: "examples/embedded-issues/README.md",
+		key: "embedding",
+		name: "Embed Issues",
+		icon: "terminal",
+		section: "Libraries",
+	},
+	{
+		source: "packages/ui/README.md",
+		key: "ui",
+		name: "Component library",
+		icon: "guide",
+		section: "Libraries",
+	},
+] as const;

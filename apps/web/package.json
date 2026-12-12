@@ -1,0 +1,31 @@
+{
+	"name": "@bolt-issues/web",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build"
+	},
+	"dependencies": {
+		"@bolt-issues/client": "workspace:*",
+		"@bolt-issues/core": "workspace:*",
+		"@bolt-issues/ui": "workspace:*",
+		"@elysia/eden": "2.0.0-rc.2",
+		"@fontsource-variable/geist": "5.3.1",
+		"@solidjs/web": "2.0.5",
+		"@stylexjs/stylex": "0.19.2",
+		"@tanstack/solid-router": "2.0.0-rc.12",
+		"solid-js": "2.0.5"
+	},
+	"devDependencies": {
+		"@babel/core": "7.29.7",
+		"@bolt-issues/worker": "workspace:*",
+		"@solidjs/babel-plugin": "2.0.4",
+		"@solidjs/vite-plugin": "3.0.1",
+		"@stylexjs/unplugin": "0.19.2",
+		"@tanstack/router-plugin": "1.170.1",
+		"marked": "18.4.1",
+		"vite": "8.4.2"
+	}
+}

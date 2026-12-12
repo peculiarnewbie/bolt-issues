@@ -1,0 +1,18 @@
+.glyph {
+	color: var(--quiet);
+	--glyph-ink: var(--canvas);
+}
+.glyph.started,
+.bar.started {
+	color: var(--accent);
+}
+.glyph.review,
+.bar.review {
+	color: light-dark(#7459a4, #b8a2df);
+}
+.glyph.done {
+	color: var(--success);
+}
+.glyph.urgent {
+	color: var(--danger);
+}

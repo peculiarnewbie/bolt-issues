@@ -1,0 +1,34 @@
+{
+	"name": "@bolt-issues/worker",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/app.ts"
+	},
+	"scripts": {
+		"build": "bun scripts/build.mjs && cf build",
+		"bundle": "bun scripts/build.mjs",
+		"deploy:dry-run": "bun run --cwd ../web build && bun scripts/build.mjs && cf deploy --dry-run",
+		"deploy": "bun run --cwd ../web build && bun scripts/build.mjs && cf deploy"
+	},
+	"dependencies": {
+		"@bolt-issues/api": "workspace:*",
+		"@bolt-issues/auth": "workspace:*",
+		"@bolt-issues/core": "workspace:*",
+		"@elysia/openapi": "2.0.0-rc.2",
+		"drizzle-orm": "1.0.0-rc.6",
+		"elysia": "2.0.0-rc.9",
+		"exact-mirror": "1.2.8",
+		"jose": "6.3.1",
+		"openapi-types": "12.1.3",
+		"typebox": "1.4.9"
+	},
+	"devDependencies": {
+		"cf": "1.1.0",
+		"esbuild": "0.28.1",
+		"miniflare": "5.20261208.1",
+		"playwright-core": "1.66.0",
+		"wrangler": "4.168.0"
+	}
+}

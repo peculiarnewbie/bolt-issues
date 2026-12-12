@@ -1,0 +1,42 @@
+{
+	"shared": [
+		"getMe",
+		"getMeta",
+		"invitePerson",
+		"listInvites",
+		"listPeople",
+		"removeInvite",
+		"updatePerson"
+	],
+	"issues": [
+		"addComment",
+		"addCriterion",
+		"claimIssue",
+		"createIssue",
+		"createLabel",
+		"createState",
+		"createTeam",
+		"deleteComment",
+		"deleteIssue",
+		"deleteLabel",
+		"deleteState",
+		"editComment",
+		"getIssue",
+		"getView",
+		"linkIssue",
+		"listComments",
+		"listIssues",
+		"listLabels",
+		"listTeams",
+		"nextIssue",
+		"pullTeam",
+		"releaseIssue",
+		"removeCriterion",
+		"saveView",
+		"unlinkIssue",
+		"updateCriterion",
+		"updateIssue",
+		"updateLabel",
+		"updateState"
+	]
+}

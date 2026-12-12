@@ -1,0 +1,83 @@
+/** A person's role in the deployment. Each role holds the ones before it. */
+export const ROLES = ["viewer", "member", "admin"] as const;
+export type Role = (typeof ROLES)[number];
+
+/**
+ * Every permission an operation can require. A module adds its own by
+ * augmenting this interface and listing them in its `permissions`:
+ *
+ * ```ts
+ * declare module "@bolt-issues/api" {
+ * 	interface Permissions { "git.merge": true }
+ * }
+ * ```
+ */
+export interface Permissions {
+	"issues.read": true;
+	"issues.write": true;
+	"teams.admin": true;
+	"people.admin": true;
+}
+
+export type Permission = keyof Permissions & string;
+
+export type PermissionInfo = {
+	/** The lowest role that holds it. */
+	role: Role;
+	/** One line, shown when a person creates a token or approves an app. */
+	description: string;
+	/**
+	 * False when only a person in the browser may use it. A token (an
+	 * agent, the CLI, an OAuth app) can never be granted it.
+	 */
+	tokens: boolean;
+};
+
+export type PermissionTable = { readonly [P in Permission]?: PermissionInfo };
+
+export const CORE_PERMISSIONS = {
+	"issues.read": {
+		role: "viewer",
+		tokens: true,
+		description: "Read teams, issues, comments, projects and views.",
+	},
+	"issues.write": {
+		role: "member",
+		tokens: true,
+		description:
+			"Create and change issues, comments, criteria and links; claim work.",
+	},
+	"teams.admin": {
+		role: "admin",
+		tokens: true,
+		description: "Create teams and change their states and labels.",
+	},
+	"people.admin": {
+		role: "admin",
+		tokens: false,
+		description: "Invite people and change their roles.",
+	},
+} as const satisfies PermissionTable;
+
+const rank = (role: Role) => ROLES.indexOf(role);
+
+/**
+ * What a caller may do: the permissions their role holds, narrowed to a
+ * token's scopes when the call carries a token.
+ */
+export function permissionsFor(
+	table: PermissionTable,
+	role: Role,
+	scopes?: readonly Permission[],
+): ReadonlySet<Permission> {
+	const granted = new Set<Permission>();
+	for (const [name, info] of Object.entries(table) as [
+		Permission,
+		PermissionInfo,
+	][]) {
+		if (rank(role) < rank(info.role)) continue;
+		if (scopes && (!info.tokens || !scopes.includes(name))) continue;
+		granted.add(name);
+	}
+	return granted;
+}

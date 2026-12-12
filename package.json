@@ -1,0 +1,27 @@
+{
+	"name": "bolt-issues",
+	"private": true,
+	"type": "module",
+	"workspaces": [
+		"apps/*",
+		"packages/*",
+		"modules/*"
+	],
+	"devDependencies": {
+		"@cloudflare/workers-types": "5.20261209.1",
+		"@types/bun": "1.4.5",
+		"@cloudflare/config": "1.1.1"
+	},
+	"scripts": {
+		"dev": "bun scripts/dev.mjs",
+		"build": "bun run --cwd apps/web build && bun run --cwd apps/worker build",
+		"cf": "cd apps/worker && ./node_modules/.bin/cf",
+		"cf:config": "bun scripts/cloudflare-config.ts",
+		"test:embedded": "bun apps/worker/scripts/test-embedded.mjs",
+		"test:live": "bun apps/worker/scripts/test-live.mjs",
+		"test:profiles": "bun apps/worker/scripts/test-profiles.mjs",
+		"test:ui": "bun packages/ui/test/consumer.mjs",
+		"migrations": "bun scripts/migrations.ts"
+	},
+	"packageManager": "bun@1.4.5"
+}
