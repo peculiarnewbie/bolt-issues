@@ -28,12 +28,22 @@ and metadata.
 | `GET /api/v1/issues?team=WEB&agentReady=true` | Open issues marked ready for an agent. |
 | `GET /api/v1/issues?search=filters&closed=true` | Matching titles across teams, including closed work. |
 | `GET /api/v1/issues/WEB-1` | One issue with criteria, links, sub-issues and recent history. |
+| `GET /api/v1/issues/WEB-1/history` | Issue events, newest first. |
 | `GET /api/v1/issues/WEB-1/comments` | The comment thread. |
 | `GET /api/v1/sync/teams/WEB` | Team snapshot, including workflow IDs and categories in `states`. |
 
 Issue lists return 50 results by default. Use `limit` up to 200 and
 increase `offset` to fetch the next page. Resolve assignee IDs with
 `GET /api/v1/people`.
+
+Issue detail and history return up to 50 events. When you see
+`nextBefore`, pass it as `before` to the history endpoint for older events.
+
+For large teams, add `snapshotAfter=0` to a sync request. This also works
+with `since` when a large delta falls back to a snapshot. Follow each
+`nextAfter` as `snapshotAfter`, omitting `since` on those requests. Apply
+the combined snapshot only after the last page. If the version changed
+during paging, pull again with `since` set to the first page's version.
 
 ## Create an issue
 

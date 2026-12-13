@@ -1,3 +1,4 @@
+import { ISSUE_KEY } from "@bolt-issues/core/wire";
 import { t } from "elysia";
 
 export const TeamKey = t.String({
@@ -6,7 +7,7 @@ export const TeamKey = t.String({
 });
 
 export const IssueKey = t.String({
-	pattern: "^[A-Za-z][A-Za-z0-9]{0,9}-[1-9][0-9]{0,8}$",
+	pattern: ISSUE_KEY.source,
 	description: "An issue key, like WEB-12.",
 });
 

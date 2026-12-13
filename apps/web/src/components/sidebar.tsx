@@ -1,26 +1,29 @@
+import { parseKey } from "@bolt-issues/core/wire";
 import { Link, useLocation } from "@tanstack/solid-router";
 import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
-import { Dialog, Notice, SearchField } from "@bolt-issues/ui";
+import { Button, Dialog, Notice, SearchField } from "@bolt-issues/ui";
 import { api, detailOf } from "../api";
 import { loadDirectory, teams } from "../directory";
 import { me, signOut } from "../session";
 import { Avatar, drawer, Icon, setDrawer, ToggleNavigation } from "./chrome";
 
-const findIssues = (search: string) =>
-	api.issues.get({ query: { search, closed: true, limit: 25 } });
+const PAGE_SIZE = 25;
+const findIssues = (search: string, offset: number) =>
+	api.issues.get({
+		query: { search, closed: true, limit: PAGE_SIZE + 1, offset },
+	});
 type Results = NonNullable<Awaited<ReturnType<typeof findIssues>>["data"]>;
 
 function Search(props: { dismiss: () => void }) {
 	const [input, setInput] = createSignal("");
 	const [results, setResults] = createSignal<Results>([]);
 	const [message, setMessage] = createSignal("");
+	const [offset, setOffset] = createSignal(0);
 	const key = () =>
-		/^[A-Z][A-Z0-9]{0,9}-[1-9][0-9]{0,8}$/i.test(input().trim())
-			? input().trim().toUpperCase()
-			: null;
+		parseKey(input().trim()) ? input().trim().toUpperCase() : null;
 	createEffect(
-		() => input().trim(),
-		(search) => {
+		() => ({ search: input().trim(), start: offset() }),
+		({ search, start }) => {
 			setResults([]);
 			setMessage("");
 			if (!search || key()) return;
@@ -28,7 +31,7 @@ function Search(props: { dismiss: () => void }) {
 			let active = true;
 			const timer = setTimeout(async () => {
 				try {
-					const { data, error } = await findIssues(search);
+					const { data, error } = await findIssues(search, start);
 					if (active) {
 						setResults(data ?? []);
 						setMessage(
@@ -66,7 +69,10 @@ function Search(props: { dismiss: () => void }) {
 					autofocus
 					maxlength={200}
 					value={input()}
-					onInput={setInput}
+					onInput={(text) => {
+						setOffset(0);
+						setInput(text);
+					}}
 				/>
 				<Show when={key()}>
 					{(k) => (
@@ -83,7 +89,30 @@ function Search(props: { dismiss: () => void }) {
 				<Show when={message()}>
 					<Notice>{message()}</Notice>
 				</Show>
-				<For each={results()}>
+				<Show when={offset() > 0 || results().length > PAGE_SIZE}>
+					<div class="inline">
+						<Button
+							size="small"
+							disabled={!offset()}
+							onClick={() => setOffset(offset() - PAGE_SIZE)}
+						>
+							Previous
+						</Button>
+						<Show when={results().length}>
+							<span class="quiet" aria-live="polite">
+								Page {offset() / PAGE_SIZE + 1}
+							</span>
+						</Show>
+						<Button
+							size="small"
+							disabled={results().length <= PAGE_SIZE}
+							onClick={() => setOffset(offset() + PAGE_SIZE)}
+						>
+							Next
+						</Button>
+					</div>
+				</Show>
+				<For each={results().slice(0, PAGE_SIZE)}>
 					{(row) => (
 						<Link
 							class="nav-item"

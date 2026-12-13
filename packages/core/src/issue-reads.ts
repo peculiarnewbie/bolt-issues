@@ -54,8 +54,59 @@ export type IssueEvent = {
 	createdAt: string;
 };
 
+export type HistoryPage = {
+	events: IssueEvent[];
+	nextBefore?: string;
+};
+
+const HISTORY_PAGE = 50;
+
+function historyQuery(db: Db, issueId: string, before?: IssueEvent) {
+	return db
+		.select()
+		.from(issueEvents)
+		.where(
+			and(
+				eq(issueEvents.issueId, issueId),
+				before &&
+					sql`(${issueEvents.createdAt}, ${issueEvents.id}) < (${before.createdAt}, ${before.id})`,
+			),
+		)
+		.orderBy(desc(issueEvents.createdAt), desc(issueEvents.id))
+		.limit(HISTORY_PAGE + 1);
+}
+
+function historyPage(events: IssueEvent[]): HistoryPage {
+	if (events.length <= HISTORY_PAGE) return { events };
+	return {
+		events: events.slice(0, HISTORY_PAGE),
+		nextBefore: events[HISTORY_PAGE - 1]!.id,
+	};
+}
+
+/** Use the same (timestamp, id) ordering even when new events arrive between pages. */
+export async function listIssueHistory(
+	db: Db,
+	key: string,
+	before?: string,
+): Promise<HistoryPage> {
+	const issue = await issueByKey(db, key);
+	if (!before) return historyPage(await historyQuery(db, issue.id));
+	const [cursor] = await db
+		.select()
+		.from(issueEvents)
+		.where(
+			and(eq(issueEvents.issueId, issue.id), eq(issueEvents.id, before)),
+		);
+	if (!cursor)
+		throw invalid(
+			"Use nextBefore from this issue's history or omit before to start over.",
+		);
+	return historyPage(await historyQuery(db, issue.id, cursor));
+}
+
 /** Everything the issue page needs, in one batch of selects. */
-export type IssueDetail = {
+export type IssueDetail = HistoryPage & {
 	id: string;
 	key: string;
 	team: string;
@@ -84,7 +135,6 @@ export type IssueDetail = {
 	lease: { holderId: string; label: string | null; expiresAt: string } | null;
 	parent: { key: string; title: string } | null;
 	subIssues: { key: string; title: string; stateId: string }[];
-	events: IssueEvent[];
 };
 
 const keyOf = (team: string, number: number) => `${team}-${number}`;
@@ -156,12 +206,7 @@ export async function getIssue(
 			.from(issues)
 			.where(eq(issues.parentId, issue.id))
 			.orderBy(asc(issues.number)),
-		db
-			.select()
-			.from(issueEvents)
-			.where(eq(issueEvents.issueId, issue.id))
-			.orderBy(desc(issueEvents.createdAt), desc(issueEvents.id))
-			.limit(50),
+		historyQuery(db, issue.id),
 	] as unknown as [BatchItem<"sqlite">])) as unknown as [
 		{ labelId: string }[],
 		IssueCriterion[],
@@ -227,7 +272,7 @@ export async function getIssue(
 			title: row.title,
 			stateId: row.stateId,
 		})),
-		events: eventRows,
+		...historyPage(eventRows),
 	};
 }
 
@@ -361,6 +406,7 @@ export async function listIssues(
 			asc(issues.priority),
 			desc(issues.updatedAt),
 			desc(issues.number),
+			asc(issues.team),
 		)
 		.limit(limit)
 		.offset(offset);

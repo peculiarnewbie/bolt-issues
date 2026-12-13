@@ -126,7 +126,7 @@ export function openTeamCache(
 	const loaded = (async () => {
 		const saved = await persister.load();
 		if (saved && !closed && state.version === null) {
-			state.version = saved.version;
+			state.version = saved.needsSnapshot ? null : saved.version;
 			state.meta = saved.meta;
 			state.issues = new Map(saved.issues.map((row) => [row.id, row]));
 			state.refs = new Map(saved.refs.map((ref) => [ref.ref, ref]));
@@ -149,6 +149,7 @@ export function openTeamCache(
 		const since = state.version;
 		const pull = await source.pull(team, since);
 		if (closed) return;
+		if (pull.catchUp) again = true;
 		const change = cache.apply(pull);
 		show(change);
 		setSynced(true);

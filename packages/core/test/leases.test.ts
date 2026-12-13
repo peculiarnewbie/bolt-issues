@@ -292,3 +292,27 @@ describe("expireLeases", () => {
 		expect((await issue("WEB-2")).stateId).toBe(state["In Progress"]!);
 	});
 });
+
+test("six agents racing on the same queue all find work", async () => {
+	const callers = Array.from({ length: 6 }, (_, i) => ({
+		...agent,
+		author: { ...agent.author, credentialId: "agent-" + i },
+	}));
+	for (const caller of callers) {
+		await createIssue(omar, {
+			team: "WEB",
+			title: caller.author.credentialId,
+			agentReady: true,
+		});
+	}
+	const results = await Promise.all(callers.map((c) => nextIssue(c, "WEB")));
+	expect(results.map((r) => r?.key).sort()).toEqual([
+		"WEB-1",
+		"WEB-2",
+		"WEB-3",
+		"WEB-4",
+		"WEB-5",
+		"WEB-6",
+	]);
+	expect(await nextIssue(omar, "WEB")).toBeNull();
+});

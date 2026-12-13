@@ -259,39 +259,41 @@ export async function nextIssue(
 	const { db } = context;
 	const key = team.toUpperCase();
 	const label = cleanLabel(input.label);
-	const at = (context.now?.() ?? new Date()).toISOString();
-	const candidates = await db
-		.select({ issue: issues })
-		.from(issues)
-		.innerJoin(states, eq(states.id, issues.stateId))
-		.where(
-			and(
-				eq(issues.team, key),
-				eq(issues.agentReady, true),
-				isNull(issues.closedAt),
-				inArray(states.category, ["unstarted", "backlog"]),
-				sql`NOT EXISTS (SELECT 1 FROM ${leases} WHERE ${leases.issueId} = ${issues.id} AND ${leases.expiresAt} > ${at})`,
-			),
-		)
-		.orderBy(
-			sql`CASE ${states.category} WHEN 'unstarted' THEN 0 ELSE 1 END`,
-			sql`CASE ${issues.priority} WHEN 0 THEN 5 ELSE ${issues.priority} END`,
-			asc(issues.createdAt),
-		)
-		.limit(5);
-	// Another agent may take a candidate first: try the next one.
-	for (const { issue } of candidates) {
+	for (;;) {
+		const at = (context.now?.() ?? new Date()).toISOString();
+		const [candidate] = await db
+			.select({ issue: issues })
+			.from(issues)
+			.innerJoin(states, eq(states.id, issues.stateId))
+			.where(
+				and(
+					eq(issues.team, key),
+					eq(issues.agentReady, true),
+					isNull(issues.closedAt),
+					inArray(states.category, ["unstarted", "backlog"]),
+					sql`NOT EXISTS (SELECT 1 FROM ${leases} WHERE ${leases.issueId} = ${issues.id} AND ${leases.expiresAt} > ${at})`,
+				),
+			)
+			.orderBy(
+				sql`CASE ${states.category} WHEN 'unstarted' THEN 0 ELSE 1 END`,
+				sql`CASE ${issues.priority} WHEN 0 THEN 5 ELSE ${issues.priority} END`,
+				asc(issues.createdAt),
+				asc(issues.number),
+			)
+			.limit(1);
+		if (!candidate) return null;
+		const { issue } = candidate;
 		try {
 			return {
 				...(await claim(context, issue, label, true)),
 				title: issue.title,
 			};
 		} catch (error) {
-			if (error instanceof Problem && error.status === 409) continue;
-			throw error;
+			// A competing claim took this row. Re-read the queue in priority
+			// order. Other errors, including unrelated conflicts, must surface.
+			if (!(error instanceof LeaseHeld)) throw error;
 		}
 	}
-	return null;
 }
 
 /**

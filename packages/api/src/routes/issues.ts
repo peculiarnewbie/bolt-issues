@@ -1,4 +1,4 @@
-import { Detail, Summaries } from "./responses";
+import { Detail, History, Summaries } from "./responses";
 import { Elysia, t } from "elysia";
 import type { IssueInput, IssuePatch } from "@bolt-issues/core/issues";
 import type { ModuleContext } from "../module";
@@ -23,7 +23,7 @@ const fields = {
 	stateId: t.Optional(Id),
 	priority: t.Optional(Priority),
 	assigneeId: t.Optional(t.Union([Id, t.Null()])),
-	labelIds: t.Optional(t.Array(Id, { maxItems: 50 })),
+	labelIds: t.Optional(t.Array(Id)),
 	parentKey: t.Optional(t.Union([IssueKey, t.Null()])),
 	projectId: t.Optional(t.Union([Id, t.Null()])),
 	startDate: t.Optional(t.Union([Day, t.Null()])),
@@ -115,7 +115,8 @@ export const issueRoutes = <Env>({ auth, services }: ModuleContext<Env>) =>
 						"Everything the issue page shows: the issue's fields and " +
 						"body, its ordered criteria, links out and incoming, its " +
 						"lease, its parent and sub-issues, and its 50 newest " +
-						"history events. Comments come from listComments. To " +
+						"history events. Pass nextBefore to listIssueHistory for older " +
+						"events. Comments come from listComments. To " +
 						"just find work, use listIssues instead.",
 					permission: "issues.read",
 					agent: "read",
@@ -125,6 +126,29 @@ export const issueRoutes = <Env>({ auth, services }: ModuleContext<Env>) =>
 			},
 			({ params, actor, request }) =>
 				issuesFor(services, actor, request).getIssue(params.key),
+		)
+		.get(
+			"/:key/history",
+			{
+				...op({
+					id: "listIssueHistory",
+					summary: "Read an issue's history",
+					description:
+						"Returns up to 50 events, newest first. Pass nextBefore from " +
+						"getIssue or this response as before to read older events. " +
+						"Stop when nextBefore is absent.",
+					permission: "issues.read",
+					agent: "read",
+				}),
+				params: t.Object({ key: IssueKey }),
+				query: t.Object({ before: t.Optional(Id) }),
+				response: History,
+			},
+			({ params, query, actor, request }) =>
+				issuesFor(services, actor, request).listIssueHistory(
+					params.key,
+					query.before,
+				),
 		)
 		.post(
 			"/",
@@ -147,7 +171,6 @@ export const issueRoutes = <Env>({ auth, services }: ModuleContext<Env>) =>
 					...fields,
 					criteria: t.Optional(
 						t.Array(t.String({ minLength: 1, maxLength: 500 }), {
-							maxItems: 50,
 							description: "Acceptance criteria, in order.",
 						}),
 					),

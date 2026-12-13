@@ -65,6 +65,8 @@ export function applyPull(
 	pull: TeamPull,
 	held: (id: string, version: number) => boolean,
 ): Change {
+	if (pull.nextAfter !== undefined)
+		throw new Error("Combine all snapshot pages before applying a pull.");
 	const meta: TeamMeta = {
 		team: pull.team,
 		states: pull.states,

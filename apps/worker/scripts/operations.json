@@ -25,6 +25,7 @@
 		"getView",
 		"linkIssue",
 		"listComments",
+		"listIssueHistory",
 		"listIssues",
 		"listLabels",
 		"listTeams",
