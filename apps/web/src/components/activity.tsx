@@ -1,4 +1,4 @@
-import { Button, Card, TextArea } from "@bolt-issues/ui";
+import { Button, Card, Notice, TextArea } from "@bolt-issues/ui";
 import { createSignal, For, Show } from "solid-js";
 import { api } from "../api";
 import { nameOf } from "../directory";
@@ -139,6 +139,87 @@ function eventText(event: Detail["events"][number]) {
 	return actions[event.kind] ?? event.kind.replaceAll("_", " ");
 }
 
+type HistoryPage = Pick<Detail, "events" | "nextBefore">;
+
+function History(props: { detail: Detail }) {
+	const [page, setPage] = createSignal<HistoryPage>(props.detail);
+	const [cursors, setCursors] = createSignal<string[]>([]);
+	const [busy, setBusy] = createSignal(false);
+	const [error, setError] = createSignal("");
+
+	async function show(next: string[]) {
+		if (busy()) return;
+		setError("");
+		const before = next.at(-1);
+		if (!before) {
+			setPage(props.detail);
+			setCursors([]);
+			return;
+		}
+		setBusy(true);
+		try {
+			const result = await api
+				.issues({ key: props.detail.key })
+				.history.get({ query: { before } });
+			setPage(saved(result));
+			setCursors(next);
+		} catch (cause) {
+			setError(
+				cause instanceof Error
+					? cause.message
+					: "Could not load history. Try again.",
+			);
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	return (
+		<>
+			<Show when={cursors().length || page().nextBefore}>
+				<div class="inline">
+					<Button
+						size="small"
+						disabled={busy() || !cursors().length}
+						onClick={() => void show(cursors().slice(0, -1))}
+					>
+						Newer events
+					</Button>
+					<Button
+						size="small"
+						disabled={busy() || !page().nextBefore}
+						onClick={() =>
+							void show([...cursors(), page().nextBefore!])
+						}
+					>
+						Older events
+					</Button>
+				</div>
+			</Show>
+			<Show when={error()}>
+				<Notice error>{error()}</Notice>
+			</Show>
+			<For each={page().events}>
+				{(event) => (
+					<div class="flow event">
+						<Avatar id={event.actorId} />
+						<span>
+							<strong>
+								{event.actorId
+									? nameOf(event.actorId)
+									: "System"}
+							</strong>{" "}
+							{eventText(event)}
+						</span>
+						<span class="quiet">{event.label ?? event.via}</span>
+						<Time at={event.createdAt} />
+					</div>
+				)}
+			</For>
+		</>
+	);
+}
+
 export function Activity(props: Props & { comments: Comments }) {
 	const [draft, setDraft] = createSignal("");
 	const [history, setHistory] = createSignal(false);
@@ -235,25 +316,9 @@ export function Activity(props: Props & { comments: Comments }) {
 						</>
 					}
 				>
-					<For each={props.detail.events}>
-						{(event) => (
-							<div class="flow event">
-								<Avatar id={event.actorId} />
-								<span>
-									<strong>
-										{event.actorId
-											? nameOf(event.actorId)
-											: "System"}
-									</strong>{" "}
-									{eventText(event)}
-								</span>
-								<span class="quiet">
-									{event.label ?? event.via}
-								</span>
-								<Time at={event.createdAt} />
-							</div>
-						)}
-					</For>
+					<Show keyed when={props.detail}>
+						{(detail) => <History detail={detail} />}
+					</Show>
 				</Show>
 			</div>
 		</Card>

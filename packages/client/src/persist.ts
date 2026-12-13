@@ -3,6 +3,8 @@ import type { CacheState, Change, TeamMeta } from "./apply";
 
 export type Saved = {
 	version: number;
+	/** Older clients could save a truncated snapshot as current. */
+	needsSnapshot?: boolean;
 	meta: TeamMeta;
 	issues: SyncedIssue[];
 	refs: RefStatus[];
@@ -23,6 +25,7 @@ export interface Persister {
 export const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 
 type MetaRecord = {
+	complete?: boolean;
 	key: "team";
 	version: number;
 	meta: TeamMeta;
@@ -57,6 +60,7 @@ export function indexedDbPersister(name: string): Persister {
 				return null;
 			return {
 				version: record.version,
+				needsSnapshot: !record.complete,
 				meta: record.meta,
 				issues: [...rows],
 				refs: [...refRows],
@@ -69,6 +73,7 @@ export function indexedDbPersister(name: string): Persister {
 			const issues = tx.objectStore("issues");
 			tx.objectStore("meta").put({
 				key: "team",
+				complete: true,
 				version: change.version,
 				meta: state.meta,
 				savedAt: Date.now(),

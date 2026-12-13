@@ -9,6 +9,7 @@ import {
 import { addCriterion, removeCriterion, updateCriterion } from "./criteria";
 import {
 	getIssue,
+	listIssueHistory,
 	listIssues,
 	listTeams,
 	type ListIssuesInput,
@@ -32,6 +33,7 @@ import { getView, saveView } from "./views";
 
 export type { Author, IssueInput, IssuePatch, Written } from "./issues";
 export type {
+	HistoryPage,
 	IssueDetail,
 	IssueSummary,
 	ListIssuesInput,
@@ -127,6 +129,12 @@ export function createIssues(host: IssueHost) {
 			getIssue: checked(null, "issues.read", (_, key: string) =>
 				getIssue(db, key, now().toISOString()),
 			),
+			listIssueHistory: checked(
+				null,
+				"issues.read",
+				(_, key: string, before?: string) =>
+					listIssueHistory(db, key, before),
+			),
 			createIssue: checked("createIssue", "issues.write", createIssue),
 			updateIssue: checked("updateIssue", "issues.write", updateIssue),
 			deleteIssue: checked("deleteIssue", "issues.write", deleteIssue),
@@ -188,8 +196,14 @@ export function createIssues(host: IssueHost) {
 			pullTeam: checked(
 				null,
 				"issues.read",
-				(_, team: string, since: number | null = null) =>
+				(
+					_,
+					team: string,
+					since: number | null = null,
+					snapshotAfter?: number,
+				) =>
 					pullTeam(db, team.toUpperCase(), since, {
+						snapshotAfter,
 						now: now().toISOString(),
 						...(host.describe && { describe: host.describe }),
 					}),

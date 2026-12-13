@@ -79,7 +79,24 @@ export const Comments = t.Array(
 		editedAt: nullable,
 	}),
 );
+const history = {
+	nextBefore: t.Optional(Id),
+	events: t.Array(
+		t.Object({
+			id: Id,
+			issueId: Id,
+			kind: text,
+			actorId: nullable,
+			via: text,
+			label: nullable,
+			detail: t.Record(text, t.Unknown()),
+			createdAt: text,
+		}),
+	),
+};
+export const History = t.Object(history);
 export const Detail = t.Object({
+	...history,
 	...row,
 	key: IssueKey,
 	team: TeamKey,
@@ -98,20 +115,9 @@ export const Detail = t.Object({
 	incoming: t.Array(t.Object({ key: IssueKey, issueId: Id, role })),
 	parent: t.Union([t.Object({ key: IssueKey, title: text }), t.Null()]),
 	subIssues: t.Array(t.Object({ key: IssueKey, title: text, stateId: Id })),
-	events: t.Array(
-		t.Object({
-			id: Id,
-			issueId: Id,
-			kind: text,
-			actorId: nullable,
-			via: text,
-			label: nullable,
-			detail: t.Record(text, t.Unknown()),
-			createdAt: text,
-		}),
-	),
 });
 export const Pull = t.Object({
+	nextAfter: t.Optional(t.Integer()),
 	mode: t.Union([t.Literal("snapshot"), t.Literal("delta")]),
 	version: VersionField,
 	team,

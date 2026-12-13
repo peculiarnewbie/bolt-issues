@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { commit, type Receipt } from "./receipts";
+import { parseKey } from "./wire";
 import { newId } from "./ids";
 import {
 	comments,
@@ -48,13 +49,7 @@ export type WriteContext = {
 
 export type Written = { version: number };
 
-const KEY = /^([A-Z][A-Z0-9]{0,9})-([1-9][0-9]{0,8})$/;
-
-/** `WEB-12` → `{ team: "WEB", number: 12 }`, or null. */
-export function parseKey(key: string): { team: string; number: number } | null {
-	const match = KEY.exec(key.toUpperCase());
-	return match ? { team: match[1]!, number: Number(match[2]) } : null;
-}
+export { parseKey };
 
 const DEFAULT_STATES: { name: string; category: StateCategory }[] = [
 	{ name: "Backlog", category: "backlog" },
@@ -134,7 +129,7 @@ export async function createIssue(
 		? stateIn(teamStates, input.stateId, team)
 		: (teamStates.find((s) => s.category === "unstarted") ?? teamStates[0]);
 	if (!state) throw notFound(`There's no team ${team}.`);
-	await checkLabels(db, team, input.labelIds ?? []);
+	const labelIds = await checkLabels(db, team, input.labelIds ?? []);
 	const parentId = input.parentKey
 		? (await issueByKey(db, input.parentKey)).id
 		: null;
@@ -146,9 +141,13 @@ export async function createIssue(
 		team,
 		[],
 		[
+			// Let the NOT NULL constraint roll back the whole batch before
+			// the counter could allocate a number that JSON would round.
 			db
 				.update(teams)
-				.set({ lastNumber: sql`${teams.lastNumber} + 1` })
+				.set({
+					lastNumber: sql`CASE WHEN ${teams.lastNumber} < ${Number.MAX_SAFE_INTEGER} THEN ${teams.lastNumber} + 1 END`,
+				})
 				.where(eq(teams.key, team)),
 			db.insert(issues).values({
 				id,
@@ -171,16 +170,7 @@ export async function createIssue(
 				closedAt: isClosed(state.category) ? now : null,
 				version: teamVersion(team),
 			}),
-			...(input.labelIds?.length
-				? [
-						db.insert(issueLabels).values(
-							input.labelIds.map((labelId) => ({
-								issueId: id,
-								labelId,
-							})),
-						),
-					]
-				: []),
+			...insertLabels(db, id, labelIds),
 			...chunk(
 				(input.criteria ?? []).map((text, position) => ({
 					id: newId(),
@@ -200,7 +190,19 @@ export async function createIssue(
 			related: parentId ? [parentId] : [],
 			fields: sql`json_object('id', ${id}, 'key', ${team} || '-' || (SELECT last_number FROM teams WHERE key = ${team}))`,
 		},
-	);
+	).catch((error) => {
+		for (let cause = error; cause instanceof Error; cause = cause.cause) {
+			if (
+				cause.message.includes(
+					"NOT NULL constraint failed: teams.last_number",
+				)
+			)
+				throw conflict(
+					`Start a new team. ${team} has exhausted its safe issue numbers.`,
+				);
+		}
+		throw error;
+	});
 	const [created] = results.at(-1) as { number: number }[];
 	return { id, key: `${team}-${created!.number}`, version };
 }
@@ -267,27 +269,19 @@ export async function updateIssue(
 	}
 	const writes: BatchItem<"sqlite">[] = [];
 	if (patch.labelIds !== undefined) {
-		await checkLabels(db, issue.team, patch.labelIds);
+		const after = (
+			await checkLabels(db, issue.team, patch.labelIds)
+		).sort();
 		const current = await db
 			.select({ labelId: issueLabels.labelId })
 			.from(issueLabels)
 			.where(eq(issueLabels.issueId, issue.id));
 		const before = current.map((row) => row.labelId).sort();
-		const after = [...new Set(patch.labelIds)].sort();
 		if (before.join() !== after.join()) {
 			writes.push(
 				db.delete(issueLabels).where(eq(issueLabels.issueId, issue.id)),
 			);
-			if (after.length > 0) {
-				writes.push(
-					db.insert(issueLabels).values(
-						after.map((labelId) => ({
-							issueId: issue.id,
-							labelId,
-						})),
-					),
-				);
-			}
+			writes.push(...insertLabels(db, issue.id, after));
 			changes.labels = { from: before, to: after };
 		}
 	}
@@ -456,18 +450,27 @@ export function stateIn(
 
 async function checkLabels(db: Db, team: string, ids: readonly string[]) {
 	const unique = [...new Set(ids)];
-	if (unique.length === 0) return;
-	if (unique.length > 50)
-		throw invalid("An issue can have at most 50 labels.");
-	const found = await db
-		.select({ id: labels.id })
-		.from(labels)
-		.where(and(eq(labels.team, team), inArray(labels.id, unique)));
-	if (found.length !== unique.length) {
-		throw invalid(
-			`Some labels aren't ${team}'s. List them with listLabels.`,
-		);
+	for (const part of chunk(unique, 50)) {
+		const found = await db
+			.select({ id: labels.id })
+			.from(labels)
+			.where(and(eq(labels.team, team), inArray(labels.id, part)));
+		if (found.length !== part.length) {
+			throw invalid(
+				`Some labels aren't ${team}'s. List them with listLabels.`,
+			);
+		}
 	}
+	return unique;
+}
+
+// Two bindings per row. All chunks commit in the issue's batch.
+function insertLabels(db: Db, issueId: string, ids: string[]) {
+	return chunk(ids, 50).map((part) =>
+		db
+			.insert(issueLabels)
+			.values(part.map((labelId) => ({ issueId, labelId }))),
+	);
 }
 
 function cleanTitle(title: string): string {

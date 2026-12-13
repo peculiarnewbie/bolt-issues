@@ -14,7 +14,7 @@ import {
 } from "./issues-sql";
 import type { WriteContext } from "./issues";
 import { commit } from "./receipts";
-import { notFound } from "./problem";
+import { invalid, notFound } from "./problem";
 import type { Ref, RefStatus } from "./ports";
 import type {
 	LinkRole,
@@ -28,6 +28,7 @@ type Db = DrizzleD1Database;
 
 /** Past this many changed rows, a pull answers with a fresh snapshot. */
 export const DELTA_LIMIT = 500;
+export const SNAPSHOT_PAGE_SIZE = 500;
 
 /** The team's version, read inside the batch that bumped it. */
 export const teamVersion = (team: string) =>
@@ -132,6 +133,8 @@ export async function teamBatch(
 export type { SyncedIssue, SyncedLabel, SyncedState, TeamPull } from "./wire";
 
 export type PullOptions = {
+	/** Omit for a complete snapshot. Zero opts into paging, even on fallback. */
+	snapshotAfter?: number | undefined;
 	now: string;
 	/** Describes module refs (`github:acme/web#12`) for chips. */
 	describe?: (refs: Ref[]) => Promise<RefStatus[]>;
@@ -152,6 +155,17 @@ export async function pullTeam(
 	since: number | null,
 	options: PullOptions,
 ): Promise<TeamPull> {
+	const after = options.snapshotAfter;
+	if (
+		after !== undefined &&
+		(!Number.isSafeInteger(after) ||
+			after < 0 ||
+			(after > 0 && since !== null))
+	) {
+		throw invalid(
+			"Start snapshot paging at 0. Omit since when following nextAfter.",
+		);
+	}
 	const meta = [
 		db
 			.select({
@@ -184,14 +198,21 @@ export async function pullTeam(
 			.orderBy(asc(labels.name)),
 	] as const;
 
-	const changed = since === null ? null : gt(issues.version, since);
 	const scope = and(
 		eq(issues.team, team),
-		changed ?? isNull(issues.closedAt),
+		since === null ? isNull(issues.closedAt) : gt(issues.version, since),
+		after ? gt(issues.number, after) : undefined,
 	)!;
+	const paged = since === null && after !== undefined;
+	const limit =
+		since !== null
+			? DELTA_LIMIT + 1
+			: paged
+				? SNAPSHOT_PAGE_SIZE + 1
+				: undefined;
 	const first = (await db.batch([
 		...meta,
-		...issueQueries(db, scope, options.now),
+		...issueQueries(db, scope, options.now, limit, paged),
 		...(since === null
 			? []
 			: [
@@ -222,27 +243,24 @@ export async function pullTeam(
 		labels: labelRows,
 	};
 
-	let rows = first.slice(3, 8);
-	let mode: TeamPull["mode"] = since === null ? "snapshot" : "delta";
-	let deletes =
+	const rows = first.slice(3, 8);
+	const mode: TeamPull["mode"] = since === null ? "snapshot" : "delta";
+	const deletes =
 		since === null ? [] : (first[8] as { id: string }[]).map((r) => r.id);
 	const tooBig =
 		(rows[0] as unknown[]).length > DELTA_LIMIT ||
 		deletes.length > DELTA_LIMIT;
 	if (since !== null && (since > teamRow.version || tooBig)) {
-		const open = and(eq(issues.team, team), isNull(issues.closedAt))!;
-		rows = (await db.batch(
-			issueQueries(db, open, options.now) as unknown as [
-				BatchItem<"sqlite">,
-			],
-		)) as unknown[];
-		mode = "snapshot";
-		deletes = [];
+		// Read the snapshot and its version in the same batch.
+		return pullTeam(db, team, null, options);
 	}
 
 	const synced = assemble(rows);
+	const more = paged && synced.length > SNAPSHOT_PAGE_SIZE;
+	if (more) synced.pop();
 	return {
 		mode,
+		...(more && { nextAfter: synced.at(-1)!.number }),
 		...base,
 		issues: synced,
 		deletes,
@@ -251,8 +269,22 @@ export async function pullTeam(
 }
 
 /** The issue rows in `scope` and what lists show with them, five queries. */
-function issueQueries(db: Db, scope: SQL, now: string) {
-	const inScope = db.select({ id: issues.id }).from(issues).where(scope);
+function issueQueries(
+	db: Db,
+	scope: SQL,
+	now: string,
+	limit: number | undefined,
+	paged: boolean,
+) {
+	// All five reads must cover the same window. Issue numbers are immutable
+	// and unique within a team. Oversized deltas are discarded in full.
+	const order = paged ? [asc(issues.number)] : [];
+	const inScope = db
+		.select({ id: issues.id })
+		.from(issues)
+		.where(scope)
+		.orderBy(...order)
+		.limit(limit ?? -1);
 	const child = alias(issues, "child");
 	const childState = alias(states, "child_state");
 	return [
@@ -279,7 +311,8 @@ function issueQueries(db: Db, scope: SQL, now: string) {
 			})
 			.from(issues)
 			.where(scope)
-			.limit(DELTA_LIMIT * 20),
+			.orderBy(...order)
+			.limit(limit ?? -1),
 		db
 			.select({
 				issueId: issueLabels.issueId,

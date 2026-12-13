@@ -1,6 +1,14 @@
 import { beforeEach, expect, test } from "bun:test";
 import { drizzle } from "drizzle-orm/d1";
-import { coreMigrations, migrate, users } from "@bolt-issues/core";
+import {
+	chunk,
+	coreMigrations,
+	issueEvents,
+	labels,
+	migrate,
+	teams,
+	users,
+} from "@bolt-issues/core";
 import { testD1 } from "@bolt-issues/core/testing";
 import { authMigrations } from "@bolt-issues/auth";
 import { app } from "../src/app";
@@ -427,3 +435,139 @@ test("team counts are opt-in for the overview", async () => {
 		},
 	]);
 });
+
+test("large issue numbers round-trip and unsafe numbers never alias existing issues", async () => {
+	await call("POST", "/teams", { key: "WEB", name: "Web" });
+	const counter = (lastNumber: number) =>
+		services().db.update(teams).set({ lastNumber });
+	const create = () =>
+		call("POST", "/issues", { team: "WEB", title: "Test" });
+	await counter(999_999_999);
+	const { json } = await create();
+	expect(json.key).toBe("WEB-1000000000");
+	expect((await call("GET", "/issues/" + json.key)).json.id).toBe(json.id);
+	await counter(Number.MAX_SAFE_INTEGER - 1);
+	expect((await create()).json.key).toBe("WEB-" + Number.MAX_SAFE_INTEGER);
+	expect((await create()).status).toBe(409);
+	expect((await call("GET", "/issues/WEB-9007199254740993")).status).toBe(
+		422,
+	);
+	expect((await call("GET", "/issues")).json).toHaveLength(2);
+});
+
+test("large label sets and criteria round-trip, including edits and late invalid labels", async () => {
+	await call("POST", "/teams", { key: "WEB", name: "Web" });
+	const ids = Array.from({ length: 103 }, (_, i) => "label-" + i);
+	for (const part of chunk(ids, 15)) {
+		await services()
+			.db.insert(labels)
+			.values(
+				part.map((id) => ({
+					team: "WEB",
+					id,
+					name: id,
+					color: "#012345",
+				})),
+			);
+	}
+	const input = {
+		team: "WEB",
+		title: "Work",
+		labelIds: [...ids, ids[0]],
+		criteria: ids.map((id) => "Check " + id),
+	};
+	const created = await call("POST", "/issues", input, "create-many");
+	expect(created.status).toBe(200);
+	expect(await call("POST", "/issues", input, "create-many")).toEqual(
+		created,
+	);
+	const path = "/issues/WEB-1";
+	const detail = (await call("GET", path)).json;
+	expect(detail.criteria.map((c: { text: string }) => c.text)).toEqual(
+		input.criteria,
+	);
+	expect(detail.labelIds.sort()).toEqual([...ids].sort());
+	const updated = ids.slice(1);
+	expect((await call("PATCH", path, { labelIds: updated })).status).toBe(200);
+	expect(
+		(await call("PATCH", path, { labelIds: [...ids, "missing"] })).status,
+	).toBe(422);
+	expect((await call("GET", path)).json.labelIds.sort()).toEqual(
+		updated.sort(),
+	);
+});
+
+test("history follows the last event even across timestamp ties and intervening writes", async () => {
+	await call("POST", "/teams", { key: "WEB", name: "Web" });
+	const input = { team: "WEB", title: "Work" };
+	const { json } = await call("POST", "/issues", input);
+	const path = "/issues/WEB-1";
+	for (let n = 0; n < 50; n++) {
+		await call("PATCH", path, { title: "Change " + n });
+	}
+	await services()
+		.db.update(issueEvents)
+		.set({ createdAt: "2026-01-01T00:00:00.000Z" });
+	const first = (await call("GET", path)).json;
+	expect(first.events).toHaveLength(50);
+	expect(first.nextBefore).toBe(first.events.at(-1).id);
+	expect((await call("GET", path + "/history")).json.events).toEqual(
+		first.events,
+	);
+	await call("POST", path + "/comments", { body: "More work" });
+	const query = "/history?before=" + first.nextBefore;
+	const older = (await call("GET", path + query)).json;
+	expect(older.events).toHaveLength(1);
+	expect(older.events[0]).toMatchObject({
+		issueId: json.id,
+		kind: "created",
+	});
+	expect(older.nextBefore).toBeUndefined();
+	await call("POST", "/issues", input);
+	expect((await call("GET", "/issues/WEB-2" + query)).status).toBe(422);
+});
+
+test("a large sync returns all open issues, with opt-in paging and delta fallback", async () => {
+	await call("POST", "/teams", { key: "WEB", name: "Web" });
+	const path = "/sync/teams/WEB";
+	const d1 = services().env.DB;
+	await d1.batch([
+		d1.prepare(
+			"UPDATE teams SET version = 2, last_number = 10001 WHERE key = 'WEB'",
+		),
+		d1.prepare(`
+			WITH RECURSIVE seq(n) AS (
+				SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 10001
+			)
+			INSERT INTO issues(id, team, number, title, state_id, creator_id,
+				state_changed_at, created_at, updated_at, version)
+			SELECT 'i' || n, 'WEB', n, 'Issue ' || n, states.id, 'jane',
+				'2026-01-01', '2026-01-01', '2026-01-01', 2
+			FROM seq, states WHERE states.category = 'unstarted'`),
+	]);
+	for (const query of ["", "?since=1"]) {
+		const { json } = await call("GET", path + query);
+		expect(json.mode).toBe("snapshot");
+		expect(json.issues).toHaveLength(10001);
+		expect(json.nextAfter).toBeUndefined();
+	}
+	const get = async (query: string) => (await call("GET", path + query)).json;
+	const first = await get("?since=1&snapshotAfter=0");
+	expect(first.mode).toBe("snapshot");
+	expect(first.nextAfter).toBe(first.issues.at(-1).number);
+	expect((await call("GET", path + "?since=1&snapshotAfter=1")).status).toBe(
+		422,
+	);
+	expect((await get("?snapshotAfter=0")).issues).toEqual(first.issues);
+	const ids = new Set<string>();
+	let page = first;
+	for (;;) {
+		for (const issue of page.issues) ids.add(issue.id);
+		if (page.nextAfter === undefined) break;
+		const last = page.nextAfter;
+		page = await get("?snapshotAfter=" + last);
+		expect(page.issues[0].number).toBe(last + 1);
+	}
+	expect(ids.size).toBe(10001);
+	expect(page.issues.at(-1).number).toBe(10001);
+}, 15_000);

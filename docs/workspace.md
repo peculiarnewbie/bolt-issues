@@ -6,8 +6,9 @@ ready for agents or assigned to you. Open a team to see individual issues.
 ## Find a specific issue
 
 Use the sidebar search for a key such as `WEB-1` or a phrase from the title.
-It searches across teams, including closed work. Press Enter to open the
-first result. On a phone, open the sidebar from the top left.
+It searches across teams, including closed work. Use **Next** and
+**Previous** to page through matches. Press Enter to open the first
+result on the page. On a phone, open the sidebar from the top left.
 
 Inside a team, the search box filters open issues already in the local
 cache. Use **Assigned to me** or **Agent-ready** to narrow the list, then
@@ -48,6 +49,7 @@ the team's **Labels** tab, then check them on the issue.
 Add a sub-issue for work that needs its own key, owner or state. Use a
 criterion for a check that belongs to the current issue. Leave progress
 notes in **Comments** and open **History** to see who made a change.
+Use **Older events** and **Newer events** to browse the full history.
 
 **Close issue** moves work to Done. Reopen it from its direct link or
 sidebar search. Closing an issue keeps its history.

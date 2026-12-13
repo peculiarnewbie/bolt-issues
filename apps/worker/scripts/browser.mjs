@@ -420,6 +420,43 @@ export async function checkBrowser(base, profile) {
 					() => document.body.scrollWidth <= innerWidth,
 				),
 			);
+
+			// Reach the last search match and the oldest history event.
+			const url = new URL("/api/v1/issues", base).href;
+			for (let i = 0; i < 26; i++) {
+				const response = await page.request.post(url, {
+					data: { team: "WEB", title: "Paging check " + i },
+				});
+				assert.equal(response.status(), 200);
+			}
+			for (let i = 0; i < 50; i++) {
+				const response = await page.request.patch(url + "/WEB-3", {
+					data: { title: "Paging check revised " + i, priority: 0 },
+				});
+				assert.equal(response.status(), 200);
+			}
+			await page.keyboard.press("Control+k");
+			await fill("Issue title or key", "Paging check");
+			const dialog = page.getByRole("dialog", { name: "Search issues" });
+			await dialog.getByText("Page 1", { exact: true }).waitFor();
+			await dialog.getByRole("button", { name: "Next" }).click();
+			await dialog.getByText("Page 2", { exact: true }).waitFor();
+			await dialog.getByText("Paging check 1", { exact: true }).waitFor();
+			await dialog.getByRole("button", { name: "Previous" }).click();
+			await dialog.getByText("Paging check revised 49").click();
+			await page.waitForURL("**/issue/WEB-3");
+			await click("History");
+			await click("Older events");
+			await page
+				.locator(".event")
+				.filter({ hasText: "created this issue" })
+				.waitFor();
+			await click("Newer events");
+			await page
+				.locator(".event")
+				.filter({ hasText: "changed title" })
+				.first()
+				.waitFor();
 		}
 		assert.deepEqual(errors, []);
 		console.log("Browser passed for " + profile);

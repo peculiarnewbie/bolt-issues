@@ -6,6 +6,18 @@ import type { RefStatus } from "./ports";
 
 export type { CheckSummary, Ref, RefStatus } from "./ports";
 
+export const ISSUE_KEY = /^([A-Za-z][A-Za-z0-9]{0,9})-([1-9][0-9]*)$/;
+
+/** Issue numbers are JSON numbers. Never round a key to a different issue. */
+export function parseKey(key: string): { team: string; number: number } | null {
+	const match = ISSUE_KEY.exec(key);
+	if (!match) return null;
+	const number = Number(match[2]);
+	return Number.isSafeInteger(number)
+		? { team: match[1]!.toUpperCase(), number }
+		: null;
+}
+
 /** Every state belongs to one category; automation speaks categories. */
 export const STATE_CATEGORIES = [
 	"backlog",
@@ -76,6 +88,8 @@ export type SyncedIssue = {
 };
 
 export type TeamPull = {
+	/** Only for opt-in pages. Follow this number before committing the snapshot. */
+	nextAfter?: number;
 	/** delta: apply over what you have. snapshot: replace your open issues. */
 	mode: "delta" | "snapshot";
 	version: number;

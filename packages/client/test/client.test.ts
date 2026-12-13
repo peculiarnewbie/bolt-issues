@@ -1,10 +1,11 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { flush } from "solid-js";
 import type { SyncedIssue, TeamPull } from "@bolt-issues/core/wire";
 import {
 	applyPull,
 	createIssueCache,
 	emptyState,
+	httpSource,
 	memoryPersister,
 	openTeamCache,
 	teamCache,
@@ -66,6 +67,13 @@ const pulled = (
 const never = () => false;
 
 describe("applyPull", () => {
+	test("an unfinished snapshot cannot replace the cache", () => {
+		const state = emptyState();
+		const page = pulled(2, [issue(1)], { mode: "snapshot", nextAfter: 1 });
+		expect(() => applyPull(state, page, never)).toThrow("snapshot pages");
+		expect(state).toEqual(emptyState());
+	});
+
 	test("a snapshot replaces the copy, keeping held rows", () => {
 		const state = emptyState();
 		applyPull(
@@ -133,6 +141,30 @@ const settle = async (cache: TeamCache) => {
 };
 
 describe("team cache", () => {
+	test("paints a legacy copy and repairs it even at the same version", async () => {
+		const fake = fakeSource();
+		const persister = memoryPersister({
+			version: 3,
+			needsSnapshot: true,
+			meta: { team: { key: "WEB", name: "Web" }, states: [], labels: [] },
+			issues: [issue(1)],
+			refs: [],
+		});
+		const cache = openTeamCache("WEB", { source: fake.source, persister });
+		await settle(cache);
+		expect(cache.store.openIds).toEqual(["i1"]);
+		expect(cache.version()).toBeNull();
+		fake.answers.push(
+			pulled(3, [issue(1), issue(2)], { mode: "snapshot" }),
+		);
+		await cache.pull();
+		flush();
+		expect(fake.sinces).toEqual([null, null]);
+		expect(cache.store.openIds).toEqual(["i1", "i2"]);
+		expect(persister.saved()?.needsSnapshot).toBeFalsy();
+		cache.close();
+	});
+
 	test("paints the saved copy, then catches up from its version", async () => {
 		const fake = fakeSource();
 		const persister = memoryPersister({
@@ -339,4 +371,57 @@ test("an empty delta can retire an acknowledged patch and request a repaint", ()
 	const change = cache.apply(pulled(2, []));
 	expect(change.put.map((row) => row.title)).toEqual(["Issue 1"]);
 	expect(cache.visible("i1")?.title).toBe("Issue 1");
+});
+
+test("snapshot paging catches up from page one and never persists a partial response", async () => {
+	const persister = memoryPersister();
+	const source = httpSource("https://example.com");
+	const calls: string[] = [];
+	const pages = [
+		pulled(2, [issue(1)], { mode: "snapshot", nextAfter: 1 }),
+		null,
+		pulled(2, [issue(1)], { mode: "snapshot", nextAfter: 1 }),
+		pulled(4, [issue(2)], { mode: "snapshot" }),
+		pulled(4, [issue(3)], { deletes: ["i1"] }),
+	];
+	const request = spyOn(globalThis, "fetch").mockImplementation(
+		Object.assign(
+			async (url: URL | RequestInfo) => {
+				calls.push(new URL(String(url)).search);
+				const page = pages.shift();
+				return page
+					? Response.json(page)
+					: Response.json({ detail: "Interrupted" }, { status: 503 });
+			},
+			{ preconnect: fetch.preconnect },
+		),
+	);
+	try {
+		const cache = openTeamCache("WEB", {
+			persister,
+			source: { pull: source.pull, live: () => () => {} },
+		});
+		await settle(cache);
+		expect(cache.error()).toBe("Interrupted");
+		expect(cache.version()).toBeNull();
+		expect(persister.saved()).toBeNull();
+		await cache.pull();
+		flush();
+		expect(calls).toEqual([
+			"?snapshotAfter=0",
+			"?snapshotAfter=1",
+			"?snapshotAfter=0",
+			"?snapshotAfter=1",
+			"?since=2&snapshotAfter=0",
+		]);
+		expect(cache.version()).toBe(4);
+		expect(cache.store.openIds).toEqual(["i2", "i3"]);
+		expect(persister.saved()?.issues.map((row) => row.id)).toEqual([
+			"i2",
+			"i3",
+		]);
+		cache.close();
+	} finally {
+		request.mockRestore();
+	}
 });
