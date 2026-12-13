@@ -133,15 +133,12 @@ export async function commit(
 	return results.slice(0, writes.length);
 }
 
-/** An unmet condition fails the check constraint and rolls back the batch. */
+/** Insert nothing on success. False or NULL fails the check and rolls back the batch. */
 export function guard(db: Db, condition: SQL): Batch[] {
-	const id = newId();
 	return [
-		db.insert(writeGuards).values({
-			id,
-			valid: sql`CASE WHEN ${condition} THEN 1 ELSE 0 END`,
-		}),
-		db.delete(writeGuards).where(eq(writeGuards.id, id)),
+		db
+			.insert(writeGuards)
+			.select(sql`SELECT ${newId()}, 0 WHERE (${condition}) IS NOT TRUE`),
 	];
 }
 

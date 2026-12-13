@@ -96,12 +96,8 @@ export async function linkIssue(
 	const { version } = await teamBatch(
 		context,
 		issue.team,
-		[issue.id],
+		[{ id: issue.id, set: { updatedAt: now } }],
 		[
-			db
-				.update(issues)
-				.set({ updatedAt: now })
-				.where(eq(issues.id, issue.id)),
 			db
 				.insert(links)
 				.values({
@@ -163,12 +159,8 @@ export async function unlinkIssue(
 	const { version } = await teamBatch(
 		context,
 		issue.team,
-		[issue.id],
+		[{ id: issue.id, set: { updatedAt: now } }],
 		[
-			db
-				.update(issues)
-				.set({ updatedAt: now })
-				.where(eq(issues.id, issue.id)),
 			db
 				.delete(links)
 				.where(

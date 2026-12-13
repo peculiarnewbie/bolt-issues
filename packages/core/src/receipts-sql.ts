@@ -27,8 +27,8 @@ export const receipts = sqliteTable(
 	],
 );
 
-// A batch guard turns a stale conditional write into a rollback. No rows
-// survive a successful guard (the same batch removes its sentinel).
+// A stale precondition attempts an invalid insert and rolls back the batch.
+// A successful guard inserts nothing.
 export const writeGuards = sqliteTable(
 	"write_guards",
 	{

@@ -42,12 +42,8 @@ export async function addCriterion(
 	const { version } = await teamBatch(
 		context,
 		issue.team,
-		[issue.id],
+		[{ id: issue.id, set: { updatedAt: now } }],
 		[
-			db
-				.update(issues)
-				.set({ updatedAt: now })
-				.where(eq(issues.id, issue.id)),
 			db.insert(criteria).values({
 				id,
 				issueId: issue.id,
@@ -125,10 +121,6 @@ export async function updateCriterion(
 		set.doneAt = null;
 	}
 	const writes: BatchItem<"sqlite">[] = [
-		db
-			.update(issues)
-			.set({ updatedAt: now })
-			.where(eq(issues.id, issue.id)),
 		db.update(criteria).set(set).where(eq(criteria.id, criterion.id)),
 	];
 	if (doneChanged) {
@@ -158,7 +150,7 @@ export async function updateCriterion(
 	const { version } = await teamBatch(
 		context,
 		issue.team,
-		[issue.id],
+		[{ id: issue.id, set: { updatedAt: now } }],
 		writes,
 	);
 	return { version };
@@ -175,12 +167,8 @@ export async function removeCriterion(
 	const { version } = await teamBatch(
 		context,
 		issue.team,
-		[issue.id],
+		[{ id: issue.id, set: { updatedAt: now } }],
 		[
-			db
-				.update(issues)
-				.set({ updatedAt: now })
-				.where(eq(issues.id, issue.id)),
 			db.delete(criteria).where(eq(criteria.id, criterion.id)),
 			event(
 				db,

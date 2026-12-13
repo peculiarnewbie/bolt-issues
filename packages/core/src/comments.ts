@@ -66,12 +66,8 @@ export async function addComment(
 	const { version } = await teamBatch(
 		context,
 		issue.team,
-		[issue.id],
+		[{ id: issue.id, set: { updatedAt: now } }],
 		[
-			db
-				.update(issues)
-				.set({ updatedAt: now })
-				.where(eq(issues.id, issue.id)),
 			db.insert(comments).values({
 				id,
 				issueId: issue.id,
@@ -136,12 +132,8 @@ export async function editComment(
 	const { version } = await teamBatch(
 		context,
 		issue.team,
-		[issue.id],
+		[{ id: issue.id, set: { updatedAt: now } }],
 		[
-			db
-				.update(issues)
-				.set({ updatedAt: now })
-				.where(eq(issues.id, issue.id)),
 			db
 				.update(comments)
 				.set({ body, editedAt: now })
@@ -166,12 +158,8 @@ export async function deleteComment(
 	const { version } = await teamBatch(
 		context,
 		issue.team,
-		[issue.id],
+		[{ id: issue.id, set: { updatedAt: now } }],
 		[
-			db
-				.update(issues)
-				.set({ updatedAt: now })
-				.where(eq(issues.id, issue.id)),
 			db.delete(comments).where(eq(comments.id, comment.id)),
 			event(db, context, issue.id, "comment_deleted", { commentId }, now),
 		],

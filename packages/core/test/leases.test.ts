@@ -115,6 +115,13 @@ describe("claimIssue", () => {
 		const [lease] = await agent.db.select().from(leases);
 		expect(lease!.claimedAt).toBe("2026-12-11T12:00:00.000Z");
 		expect(lease!.label).toBe("Claude Code");
+		expect(lease!.previousStateId).toBe(state.Todo!);
+		const row = await issue("WEB-1");
+		expect(row.updatedAt).toBe(lease!.claimedAt);
+		expect(row.version).toBe(again.version);
+		minutes(31);
+		await expireLeases(system);
+		expect((await issue("WEB-1")).stateId).toBe(state.Todo!);
 	});
 
 	test("returns the expiry it stored, on the real clock too", async () => {
