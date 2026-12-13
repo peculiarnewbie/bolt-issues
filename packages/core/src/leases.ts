@@ -13,7 +13,7 @@ import { issues, leases, states, teams } from "./issues-sql";
 import { conflict, invalid, Problem } from "./problem";
 import { guard, staleWrite } from "./receipts";
 import { statesOfTeam } from "./states";
-import { leaseEnd, teamBatch } from "./sync";
+import { leaseEnd, teamBatch, type DirectIssue } from "./sync";
 
 type Db = DrizzleD1Database;
 type IssueRow = typeof issues.$inferSelect;
@@ -87,21 +87,33 @@ async function claim(
 	}
 
 	const writes = unchanged(db, issue, existing);
-	if (existing)
-		writes.push(db.delete(leases).where(eq(leases.issueId, issue.id)));
-	writes.push(
-		db.insert(leases).values({
-			issueId: issue.id,
-			credentialId: author.credentialId,
-			holderId: author.userId,
-			label: label ?? (renewed ? existing.label : (author.label ?? null)),
-			via: author.via,
-			previousStateId: existing?.previousStateId ?? issue.stateId,
-			claimedAt: renewed ? existing.claimedAt : at,
-			expiresAt,
-		}),
-	);
-	if (!renewed) {
+	let direct: DirectIssue = issue.id;
+	if (renewed) {
+		writes.push(
+			db
+				.update(leases)
+				.set({
+					label: label ?? existing.label,
+					via: author.via,
+					expiresAt,
+				})
+				.where(eq(leases.issueId, issue.id)),
+		);
+	} else {
+		if (existing)
+			writes.push(db.delete(leases).where(eq(leases.issueId, issue.id)));
+		writes.push(
+			db.insert(leases).values({
+				issueId: issue.id,
+				credentialId: author.credentialId,
+				holderId: author.userId,
+				label: label ?? author.label ?? null,
+				via: author.via,
+				previousStateId: existing?.previousStateId ?? issue.stateId,
+				claimedAt: at,
+				expiresAt,
+			}),
+		);
 		const set: Partial<typeof issues.$inferInsert> = {};
 		const changes: Record<string, { from: unknown; to: unknown }> = {};
 		if (issue.assigneeId !== author.userId) {
@@ -119,10 +131,8 @@ async function claim(
 		writes.push(event(db, context, issue.id, "claimed", { expiresAt }, at));
 		if (Object.keys(changes).length > 0) {
 			set.updatedAt = at;
-			writes.push(
-				db.update(issues).set(set).where(eq(issues.id, issue.id)),
-				event(db, context, issue.id, "updated", changes, at),
-			);
+			direct = { id: issue.id, set };
+			writes.push(event(db, context, issue.id, "updated", changes, at));
 		}
 	}
 	// A renewal still bumps the version: the lease's expiry is synced.
@@ -130,9 +140,10 @@ async function claim(
 		const { version } = await teamBatch(
 			context,
 			issue.team,
-			[issue.id],
+			[direct],
 			writes,
 			{
+				renewLeases: false,
 				fields: {
 					key,
 					expiresAt,
@@ -205,14 +216,15 @@ export async function releaseIssue(
 			db.delete(leases).where(eq(leases.issueId, issue.id)),
 		);
 	}
+	let direct: DirectIssue = issue.id;
 	if (input.stateId !== undefined && input.stateId !== issue.stateId) {
 		const teamStates = await statesOfTeam(db, issue.team);
 		const state = stateIn(teamStates, input.stateId, issue.team);
+		direct = {
+			id: issue.id,
+			set: { ...moveTo(issue, state, at), updatedAt: at },
+		};
 		writes.push(
-			db
-				.update(issues)
-				.set({ ...moveTo(issue, state, at), updatedAt: at })
-				.where(eq(issues.id, issue.id)),
 			event(
 				db,
 				context,
@@ -229,9 +241,10 @@ export async function releaseIssue(
 		const { version } = await teamBatch(
 			context,
 			issue.team,
-			[issue.id],
+			[direct],
 			[...unchanged(db, issue, lease), ...writes],
 			{
+				renewLeases: false,
 				related:
 					input.stateId && issue.parentId ? [issue.parentId] : [],
 			},
@@ -323,14 +336,14 @@ export async function expireLeases(
 		.innerJoin(states, eq(states.id, issues.stateId))
 		.where(lte(leases.expiresAt, at))
 		.limit(limit);
-	const byTeam = new Map<string, BatchItem<"sqlite">[]>();
-	const touchedByTeam = new Map<string, string[]>();
+	const byTeam = new Map<
+		string,
+		{ writes: BatchItem<"sqlite">[]; touched: DirectIssue[] }
+	>();
 	for (const { issue, category, lease, fixed } of rows) {
-		const writes = byTeam.get(issue.team) ?? [];
-		const touched = touchedByTeam.get(issue.team) ?? [];
-		byTeam.set(issue.team, writes);
-		touchedByTeam.set(issue.team, touched);
-		touched.push(issue.id);
+		const batch = byTeam.get(issue.team) ?? { writes: [], touched: [] };
+		byTeam.set(issue.team, batch);
+		const { writes, touched } = batch;
 		writes.push(
 			...unchanged(db, issue, lease),
 			db.delete(leases).where(eq(leases.issueId, issue.id)),
@@ -345,21 +358,24 @@ export async function expireLeases(
 				at,
 			),
 		);
-		if (
-			category !== "started" ||
-			lease.previousStateId === issue.stateId ||
-			fixed
-		) {
+		const restore =
+			category === "started" &&
+			lease.previousStateId !== issue.stateId &&
+			!fixed;
+		const previous =
+			restore &&
+			(await statesOfTeam(db, issue.team)).find(
+				(s) => s.id === lease.previousStateId,
+			);
+		if (!previous) {
+			touched.push(issue.id);
 			continue;
 		}
-		const teamStates = await statesOfTeam(db, issue.team);
-		const previous = teamStates.find((s) => s.id === lease.previousStateId);
-		if (!previous) continue;
+		touched.push({
+			id: issue.id,
+			set: { ...moveTo(issue, previous, at), updatedAt: at },
+		});
 		writes.push(
-			db
-				.update(issues)
-				.set({ ...moveTo(issue, previous, at), updatedAt: at })
-				.where(eq(issues.id, issue.id)),
 			event(
 				db,
 				context,
@@ -371,10 +387,11 @@ export async function expireLeases(
 		);
 	}
 	let expired = 0;
-	for (const [team, writes] of byTeam) {
-		const touched = touchedByTeam.get(team)!;
+	for (const [team, { writes, touched }] of byTeam) {
 		try {
-			await teamBatch(context, team, touched, writes);
+			await teamBatch(context, team, touched, writes, {
+				renewLeases: false,
+			});
 			expired += touched.length;
 		} catch (error) {
 			// The next scheduled pass retries still-expired candidates.

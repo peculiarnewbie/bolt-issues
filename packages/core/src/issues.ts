@@ -141,35 +141,30 @@ export async function createIssue(
 		team,
 		[],
 		[
-			// Let the NOT NULL constraint roll back the whole batch before
-			// the counter could allocate a number that JSON would round.
 			db
-				.update(teams)
-				.set({
-					lastNumber: sql`CASE WHEN ${teams.lastNumber} < ${Number.MAX_SAFE_INTEGER} THEN ${teams.lastNumber} + 1 END`,
+				.insert(issues)
+				.values({
+					id,
+					team,
+					number: sql`(SELECT last_number FROM teams WHERE key = ${team})`,
+					title,
+					body: input.body ?? "",
+					stateId: state.id,
+					priority: input.priority ?? 0,
+					assigneeId: input.assigneeId ?? null,
+					creatorId: author.userId,
+					agentReady: input.agentReady ?? false,
+					parentId,
+					projectId: input.projectId ?? null,
+					startDate: input.startDate ?? null,
+					dueDate: input.dueDate ?? null,
+					stateChangedAt: now,
+					createdAt: now,
+					updatedAt: now,
+					closedAt: isClosed(state.category) ? now : null,
+					version: teamVersion(team),
 				})
-				.where(eq(teams.key, team)),
-			db.insert(issues).values({
-				id,
-				team,
-				number: sql`(SELECT last_number FROM teams WHERE key = ${team})`,
-				title,
-				body: input.body ?? "",
-				stateId: state.id,
-				priority: input.priority ?? 0,
-				assigneeId: input.assigneeId ?? null,
-				creatorId: author.userId,
-				agentReady: input.agentReady ?? false,
-				parentId,
-				projectId: input.projectId ?? null,
-				startDate: input.startDate ?? null,
-				dueDate: input.dueDate ?? null,
-				stateChangedAt: now,
-				createdAt: now,
-				updatedAt: now,
-				closedAt: isClosed(state.category) ? now : null,
-				version: teamVersion(team),
-			}),
+				.returning({ number: issues.number }),
 			...insertLabels(db, id, labelIds),
 			...chunk(
 				(input.criteria ?? []).map((text, position) => ({
@@ -181,12 +176,9 @@ export async function createIssue(
 				12,
 			).map((rows) => db.insert(criteria).values(rows)),
 			event(db, context, id, "created", { title }, now),
-			db
-				.select({ number: issues.number })
-				.from(issues)
-				.where(eq(issues.id, id)),
 		],
 		{
+			allocateNumber: true,
 			related: parentId ? [parentId] : [],
 			fields: sql`json_object('id', ${id}, 'key', ${team} || '-' || (SELECT last_number FROM teams WHERE key = ${team}))`,
 		},
@@ -203,7 +195,7 @@ export async function createIssue(
 		}
 		throw error;
 	});
-	const [created] = results.at(-1) as { number: number }[];
+	const [created] = results[0] as { number: number }[];
 	return { id, key: `${team}-${created!.number}`, version };
 }
 
@@ -293,17 +285,14 @@ export async function updateIssue(
 		return { version: team!.version };
 	}
 	set.updatedAt = now;
-	writes.push(
-		db.update(issues).set(set).where(eq(issues.id, issue.id)),
-		event(db, context, issue.id, "updated", changes, now),
-	);
+	writes.push(event(db, context, issue.id, "updated", changes, now));
 	const touched: string[] = [];
 	if (issue.parentId) touched.push(issue.parentId);
 	if (set.parentId) touched.push(set.parentId);
 	const { version } = await teamBatch(
 		context,
 		issue.team,
-		[issue.id],
+		[{ id: issue.id, set }],
 		writes,
 		{ related: touched },
 	);

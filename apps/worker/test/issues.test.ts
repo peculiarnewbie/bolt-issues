@@ -401,6 +401,11 @@ test("people management can safely replay an invite and its withdrawal", async (
 	expect((await remove()).status).toBe(200);
 	expect(await invite()).toEqual(first);
 	expect((await remove()).status).toBe(200);
+	const missing = await call(
+		"DELETE",
+		path + "?email=" + encodeURIComponent(email),
+	);
+	expect(missing.status).toBe(404);
 	expect((await call("GET", path)).json.invites).toEqual([]);
 });
 
@@ -447,8 +452,12 @@ test("large issue numbers round-trip and unsafe numbers never alias existing iss
 	expect(json.key).toBe("WEB-1000000000");
 	expect((await call("GET", "/issues/" + json.key)).json.id).toBe(json.id);
 	await counter(Number.MAX_SAFE_INTEGER - 1);
-	expect((await create()).json.key).toBe("WEB-" + Number.MAX_SAFE_INTEGER);
+	const last = (await create()).json;
+	expect(last.key).toBe("WEB-" + Number.MAX_SAFE_INTEGER);
 	expect((await create()).status).toBe(409);
+	expect((await call("GET", "/sync/teams/WEB")).json.version).toBe(
+		last.version,
+	);
 	expect((await call("GET", "/issues/WEB-9007199254740993")).status).toBe(
 		422,
 	);

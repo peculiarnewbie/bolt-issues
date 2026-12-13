@@ -38,6 +38,44 @@ async function setup() {
 	};
 }
 const input = { team: "WEB", title: "Fix navigation", agentReady: true };
+
+test("issue and lease commands write each changed row once", async () => {
+	const { sqlite, use, work, advance } = await setup();
+	// SQLite counts table rows, including receipts. D1 also counts index writes.
+	const total = sqlite.query<{ n: number }, []>(
+		"SELECT total_changes() AS n",
+	);
+	let last = total.get()!.n;
+	function changes() {
+		const before = last;
+		last = total.get()!.n;
+		return last - before;
+	}
+	const client = use("workflow");
+	const { key } = await client.createIssue(input);
+	expect(changes()).toBe(4); // team, issue, event, receipt
+	const first = await client.claimIssue(key, { label: "Build" });
+	expect(changes()).toBe(6); // also the lease and a state change event
+	advance(60_000);
+	const renew = () => use("renew").claimIssue(key, { label: "Review" });
+	const renewed = await renew();
+	expect(changes()).toBe(4); // team, issue, lease, receipt
+	expect(renewed.expiresAt > first.expiresAt).toBe(true);
+	expect(await renew()).toEqual(renewed);
+	expect(changes()).toBe(0);
+	advance(60_000);
+	await client.addComment(key, "Ready");
+	expect(changes()).toBe(6); // team, issue, lease, comment, event, receipt
+	expect((await work.listComments(key))[0]?.label).toBe("Review");
+	const review = (await work.listStates("WEB")).find(
+		(s) => s.category === "review",
+	)!;
+	await client.releaseIssue(key, { stateId: review.id });
+	expect(changes()).toBe(6); // team, issue, lease, two events, receipt
+	await client.updateIssue(key, { title: "Revised" });
+	expect(changes()).toBe(4);
+});
+
 test("concurrent retries reserve one number and persist the exact result across isolates", async () => {
 	const { sqlite, db, use, work, pokes, revoke } = await setup();
 	const client = use("create-1");
@@ -157,12 +195,45 @@ test("related rows use their owning team's cursor without extending its lease", 
 	).toBe(0);
 });
 
-test("an expiry scan cannot remove a lease renewed before the batch commits", async () => {
-	const { work, db, advance, pokes } = await setup();
-	const { key } = await work.createIssue(input);
-	await work.claimIssue(key);
-	advance(31 * 60_000);
-	// Simulate a delayed expiry job and a renewal started just before expiry.
+test("moving a child changes only its own fields and lease", async () => {
+	const { work, advance } = await setup();
+	await work.createTeam({ key: "OPS", name: "Ops" });
+	const local = await work.createIssue(input);
+	const remote = await work.createIssue({ ...input, team: "OPS" });
+	const child = await work.createIssue({ ...input, parentKey: local.key });
+	for (const { key } of [local, remote, child]) await work.claimIssue(key);
+	const before = await Promise.all(
+		[local, remote, child].map((i) => work.getIssue(i.key)),
+	);
+	advance(60_000);
+	const edit = await work.updateIssue(child.key, {
+		title: "Reparented",
+		parentKey: remote.key,
+	});
+	const after = await work.getIssue(child.key);
+	expect(after.version).toBe(edit.version);
+	expect(after.title).toBe("Reparented");
+	expect(after.lease!.expiresAt > before[2]!.lease!.expiresAt).toBe(true);
+	for (const original of before.slice(0, 2)) {
+		const parent = await work.getIssue(original.key);
+		expect(parent).toMatchObject({
+			title: original.title,
+			updatedAt: original.updatedAt,
+			lease: original.lease,
+			parent: null,
+			version:
+				original.team === "WEB" ? edit.version : original.version + 1,
+		});
+	}
+	// A cross-team create bumps the parent's version without allocating there.
+	await work.createIssue({ ...input, parentKey: remote.key });
+	expect((await work.createIssue({ ...input, team: "OPS" })).key).toBe(
+		"OPS-2",
+	);
+});
+
+// Pause after the command's preflight reads and before its transaction.
+function pauseNextBatch(db: D1Database) {
 	const batch = db.batch.bind(db);
 	const scanned = Promise.withResolvers<void>();
 	const resume = Promise.withResolvers<void>();
@@ -172,16 +243,44 @@ test("an expiry scan cannot remove a lease renewed before the batch commits", as
 		await resume.promise;
 		return batch(statements);
 	}) as typeof db.batch;
+	return { scanned: scanned.promise, resume: resume.resolve };
+}
+
+test("a stale claim rolls back its version, history and receipt", async () => {
+	const { db, work, use, pokes, sqlite } = await setup();
+	const { key } = await work.createIssue(input);
+	const { scanned, resume } = pauseNextBatch(db);
+	const stale = use("late").claimIssue(key, { label: "Late" });
+	await scanned;
+	const winner = await use("first", "phone")
+		.claimIssue(key, { label: "First" })
+		.finally(resume);
+	await expect(stale).rejects.toMatchObject({ status: 409 });
+	const detail = await work.getIssue(key);
+	expect(detail.lease?.label).toBe("First");
+	expect(detail.events.filter((e) => e.kind === "claimed")).toHaveLength(1);
+	expect((await work.pullTeam("WEB")).version).toBe(winner.version);
+	expect(pokes).toHaveLength(3);
+	expect(
+		sqlite.query("SELECT mutation_id FROM mutation_receipts").values(),
+	).toEqual([["first"]]);
+});
+
+test("an expiry scan cannot remove a lease renewed before the batch commits", async () => {
+	const { work, db, advance, pokes } = await setup();
+	const { key } = await work.createIssue(input);
+	await work.claimIssue(key);
+	advance(31 * 60_000);
+	// Simulate a delayed expiry job and a renewal started just before expiry.
+	const { scanned, resume } = pauseNextBatch(db);
 	const expiring = work.expireLeases();
-	await scanned.promise;
+	await scanned;
 	const renewer = createIssues({
 		db,
 		authorize: () => true,
 		now: () => new Date("2026-12-10T00:29:59Z"),
 	}).forActor(author);
-	const renewed = await renewer
-		.claimIssue(key)
-		.finally(() => resume.resolve());
+	const renewed = await renewer.claimIssue(key).finally(resume);
 	expect(renewed.renewed).toBe(true);
 	expect(await expiring).toEqual({ expired: 0 });
 	const issue = await work.getIssue(key);

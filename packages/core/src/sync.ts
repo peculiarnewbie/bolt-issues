@@ -49,6 +49,13 @@ export const LEASE_MS = 30 * 60 * 1000;
 export const leaseEnd = (at: Date) =>
 	new Date(at.getTime() + LEASE_MS).toISOString();
 
+type IssueFields = Partial<
+	Omit<typeof issues.$inferInsert, "id" | "team" | "number" | "version">
+>;
+
+/** An id alone requests just a version stamp. */
+export type DirectIssue = string | { id: string; set: IssueFields };
+
 /**
  * One D1 transaction for the command, its receipt and every affected team.
  * Only directly edited rows renew leases. Related rows (parents, orphaned
@@ -57,16 +64,28 @@ export const leaseEnd = (at: Date) =>
 export async function teamBatch(
 	context: WriteContext,
 	team: string,
-	direct: readonly string[],
+	direct: readonly DirectIssue[],
 	writes: readonly BatchItem<"sqlite">[],
 	options: {
 		related?: readonly string[];
+		/** Only the team creating the issue allocates a number. */
+		allocateNumber?: boolean;
+		/** Lease commands already write their own expiry or remove the lease. */
+		renewLeases?: boolean;
 		fields?: Record<string, unknown> | SQL;
 	} = {},
 ): Promise<{ version: number; results: unknown[] }> {
 	const { db, author } = context;
 	const now = context.now?.() ?? new Date();
-	const affected = new Map([[team, new Set(direct)]]);
+	const edits = new Map<string, IssueFields>();
+	const directIds = new Set<string>();
+	for (const change of direct) {
+		directIds.add(typeof change === "string" ? change : change.id);
+		if (typeof change !== "string") edits.set(change.id, change.set);
+	}
+	// Every affected team gets a bump. Only rows without their own UPDATE
+	// need a separate version stamp, even when a related issue is local.
+	const affected = new Map([[team, new Set(directIds)]]);
 	for (const ids of chunk([...new Set(options.related)], 50)) {
 		const rows = await db
 			.select({ id: issues.id, team: issues.team })
@@ -81,19 +100,36 @@ export async function teamBatch(
 	const bumps = [...affected.keys()].map((key) =>
 		db
 			.update(teams)
-			.set({ version: sql`${teams.version} + 1` })
+			.set({
+				version: sql`${teams.version} + 1`,
+				// Exhaustion fails the NOT NULL constraint and rolls back the batch.
+				...(key === team &&
+					options.allocateNumber && {
+						lastNumber: sql`CASE WHEN ${teams.lastNumber} < ${Number.MAX_SAFE_INTEGER} THEN ${teams.lastNumber} + 1 END`,
+					}),
+			})
 			.where(eq(teams.key, key))
 			.returning({ version: teams.version }),
 	);
+	const updates = [...edits].map(([id, set]) =>
+		db
+			.update(issues)
+			.set({ ...set, version: teamVersion(team) })
+			.where(eq(issues.id, id)),
+	);
 	const stamps = [...affected].flatMap(([key, ids]) =>
-		chunk([...ids], 50).map((part) =>
+		chunk(
+			[...ids].filter((id) => !edits.has(id)),
+			50,
+		).map((part) =>
 			db
 				.update(issues)
 				.set({ version: teamVersion(key) })
 				.where(inArray(issues.id, part)),
 		),
 	);
-	const renewals = chunk([...new Set(direct)], 50).map((ids) =>
+	const renewIds = options.renewLeases === false ? [] : [...directIds];
+	const renewals = chunk(renewIds, 50).map((ids) =>
 		db
 			.update(leases)
 			.set({ expiresAt: leaseEnd(now) })
@@ -114,7 +150,7 @@ export async function teamBatch(
 	const results = await commit(
 		db,
 		context.receipt,
-		[...bumps, ...writes, ...renewals, ...stamps],
+		[...bumps, ...writes, ...updates, ...renewals, ...stamps],
 		result,
 	);
 	const versions = results.slice(0, bumps.length) as { version: number }[][];
