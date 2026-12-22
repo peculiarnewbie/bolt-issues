@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { Button, Dialog } from "@bolt-issues/ui";
+import { Button, Dialog } from "@kuau/ui";
 import { Icon } from "../components/chrome";
 import { PriorityGlyph, StateGlyph } from "../components/glyphs";
 import { SiteFrame, SiteIcon } from "./frame";

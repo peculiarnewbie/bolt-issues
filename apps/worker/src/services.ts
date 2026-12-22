@@ -1,5 +1,5 @@
 import { drizzle } from "drizzle-orm/d1";
-import type { Services } from "@bolt-issues/api";
+import type { Services } from "@kuau/api";
 import type { Env } from "./env";
 
 let current: Services<Env> | undefined;

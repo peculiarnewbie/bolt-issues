@@ -6,7 +6,7 @@ import {
 	type MutationHeaders,
 } from "./api";
 
-export { APP_SANDBOX } from "@bolt-issues/core/wire";
+export { APP_SANDBOX } from "@kuau/core/wire";
 
 export type App = {
 	/** Its repository's name too. */

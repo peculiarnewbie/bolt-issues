@@ -6,7 +6,7 @@ import {
 	onSettled,
 	Show,
 } from "solid-js";
-import { Button } from "@bolt-issues/ui";
+import { Button } from "@kuau/ui";
 import { gitApi, type RepoRefs } from "../../git-api";
 import { Icon } from "../chrome";
 import { COMMIT_SHA_RE, shortSha } from "./format";

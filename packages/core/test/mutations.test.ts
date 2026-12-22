@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { createIssues } from "@bolt-issues/core/issues";
-import { issueMigrations, migrate } from "@bolt-issues/core/issues/d1";
-import { testD1 } from "@bolt-issues/core/testing";
+import { createIssues } from "@kuau/core/issues";
+import { issueMigrations, migrate } from "@kuau/core/issues/d1";
+import { testD1 } from "@kuau/core/testing";
 
 const author = { userId: "jane", credentialId: "laptop", via: "agent" };
 async function setup() {

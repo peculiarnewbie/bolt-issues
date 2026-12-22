@@ -11,7 +11,7 @@ describe("UI selection plumbing", () => {
 		expect(selectUi(undefined)).toBe("solid");
 		expect(selectUi("solid")).toBe("solid");
 		expect(selectUi(" react ")).toBe("react");
-		expect(() => selectUi("svelte")).toThrow("BOLT_UI");
+		expect(() => selectUi("svelte")).toThrow("KUAU_UI");
 	});
 
 	test("webAppDir maps solid and react to sibling app directories", () => {

@@ -1,5 +1,5 @@
-import { MEDIA_PERMISSIONS } from "@bolt-issues/api";
-import { mediaMigrations } from "@bolt-issues/media";
+import { MEDIA_PERMISSIONS } from "@kuau/api";
+import { mediaMigrations } from "@kuau/media";
 import { handleMediaRequest } from "../media-http";
 import type { Part } from "../worker";
 

@@ -1,7 +1,7 @@
 import { Elysia, t } from "elysia";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import { mutationHeaders, operations, type Auth } from "@bolt-issues/api";
-import { Problem, withMutation } from "@bolt-issues/core";
+import { mutationHeaders, operations, type Auth } from "@kuau/api";
+import { Problem, withMutation } from "@kuau/core";
 import { fromAnotherSite } from "./authenticate";
 import {
 	isLocalRequest,

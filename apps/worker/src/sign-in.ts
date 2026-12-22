@@ -1,11 +1,11 @@
-import type { Authenticate, Services } from "@bolt-issues/api";
+import type { Authenticate, Services } from "@kuau/api";
 import {
 	authenticateToken,
 	builtInSignIn,
 	tokenOf,
 	type SignInAdapter,
 	type TokenContext,
-} from "@bolt-issues/auth";
+} from "@kuau/auth";
 import { accessSignIn } from "./access";
 import { authConfig } from "./auth-config";
 import type { Env } from "./env";

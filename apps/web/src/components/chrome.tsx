@@ -1,13 +1,13 @@
 import type { JSX } from "@solidjs/web";
 import { Link } from "@tanstack/solid-router";
 import { createSignal, Show } from "solid-js";
-import { initialsOf } from "@bolt-issues/client/api";
+import { initialsOf } from "@kuau/client/api";
 import {
 	formatFullDateTime,
 	formatShortDate,
 	shortDate,
-} from "@bolt-issues/client/dates";
-import { PageBar } from "@bolt-issues/ui";
+} from "@kuau/client/dates";
+import { PageBar } from "@kuau/ui";
 import { person, nameOf } from "../directory";
 
 const icons = {

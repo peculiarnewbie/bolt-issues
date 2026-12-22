@@ -6,9 +6,9 @@ import {
 	events,
 	migrate,
 	sharedMigrations,
-} from "@bolt-issues/core";
-import { testD1 } from "@bolt-issues/core/testing";
-import { GIT_PERMISSIONS, permissionsFor } from "@bolt-issues/api";
+} from "@kuau/core";
+import { testD1 } from "@kuau/core/testing";
+import { GIT_PERMISSIONS, permissionsFor } from "@kuau/api";
 import {
 	gitMigrations,
 	GitService,
@@ -554,7 +554,7 @@ describe("Git address", () => {
 		);
 		expect(cred.mode).toBe("write");
 		expect(cred.remote).toBe("https://git.example/api/git/web.git");
-		expect(cred.token.startsWith("bolt_pr_")).toBe(true);
+		expect(cred.token.startsWith("kuau_pr_")).toBe(true);
 
 		// Token is stored hashed only
 		const [tokenRow] = await db.select().from(prPushTokens);
@@ -604,7 +604,7 @@ describe("Git address", () => {
 		// Refusing wrong token
 		const badTok = await sendPush(
 			`${"0".repeat(40)} ${newHead} refs/pr/1/head\0report-status\n`,
-			"bolt_pr_" + "0".repeat(64),
+			"kuau_pr_" + "0".repeat(64),
 		);
 		expect(badTok.status).toBe(401);
 

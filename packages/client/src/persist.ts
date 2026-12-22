@@ -1,4 +1,4 @@
-import type { RefStatus, SyncedIssue } from "@bolt-issues/core/wire";
+import type { RefStatus, SyncedIssue } from "@kuau/core/wire";
 import type { CacheState, Change, TeamMeta } from "./apply";
 
 export type Saved = {

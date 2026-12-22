@@ -1,7 +1,7 @@
-import { parseKey } from "@bolt-issues/core/wire";
+import { parseKey } from "@kuau/core/wire";
 import { createFileRoute, notFound, redirect } from "@tanstack/solid-router";
 import { Show } from "solid-js";
-import { teamCache } from "@bolt-issues/client";
+import { teamCache } from "@kuau/client";
 import { Issue } from "../../components/issue-detail";
 import { requireSession } from "../../session";
 

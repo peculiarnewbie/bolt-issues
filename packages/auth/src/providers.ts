@@ -68,7 +68,7 @@ const github: OAuthProvider = {
 		const headers = {
 			authorization: `Bearer ${token.access_token}`,
 			accept: "application/vnd.github+json",
-			"user-agent": "bolt-issues",
+			"user-agent": "kuau",
 		};
 		const [user, emails] = await Promise.all([
 			fetch("https://api.github.com/user", { headers }).then((r) =>

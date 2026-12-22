@@ -1,6 +1,6 @@
 import { and, eq, gt, lt, sql } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import { Problem } from "@bolt-issues/core";
+import { Problem } from "@kuau/core";
 import { emailCodes } from "./auth-sql";
 import { normalEmail, type AuthConfig } from "./config";
 import { mayAdmit, type Profile } from "./policy";

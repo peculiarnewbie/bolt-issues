@@ -1,4 +1,4 @@
-import "@bolt-issues/client/styles/team-tabs.css";
+import "@kuau/client/styles/team-tabs.css";
 import { Link } from "../router";
 import { Icon } from "./chrome";
 

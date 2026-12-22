@@ -8,9 +8,9 @@ import {
 	migrate,
 	teams,
 	users,
-} from "@bolt-issues/core";
-import { testD1 } from "@bolt-issues/core/testing";
-import { authMigrations } from "@bolt-issues/auth";
+} from "@kuau/core";
+import { testD1 } from "@kuau/core/testing";
+import { authMigrations } from "@kuau/auth";
 import { app } from "../src/app";
 import { resetAuthConfig } from "../src/auth-config";
 import type { Env } from "../src/env";

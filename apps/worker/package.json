@@ -1,5 +1,5 @@
 {
-	"name": "@bolt-issues/worker",
+	"name": "@kuau/worker",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
@@ -13,12 +13,12 @@
 		"deploy": "bun scripts/require-install.ts && bun ../../scripts/build-web.mjs && bun scripts/build.mjs && cf deploy"
 	},
 	"dependencies": {
-		"@bolt-issues/api": "workspace:*",
-		"@bolt-issues/apps": "workspace:*",
-		"@bolt-issues/auth": "workspace:*",
-		"@bolt-issues/core": "workspace:*",
-		"@bolt-issues/git": "workspace:*",
-		"@bolt-issues/media": "workspace:*",
+		"@kuau/api": "workspace:*",
+		"@kuau/apps": "workspace:*",
+		"@kuau/auth": "workspace:*",
+		"@kuau/core": "workspace:*",
+		"@kuau/git": "workspace:*",
+		"@kuau/media": "workspace:*",
 		"@cloudflare/artifacts": "0.1.0",
 		"@elysia/openapi": "2.0.0-rc.2",
 		"drizzle-orm": "1.0.0-rc.6",

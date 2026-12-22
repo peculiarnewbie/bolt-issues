@@ -1,5 +1,5 @@
 import { Elysia, problem, ValidationError } from "elysia";
-import { LeaseHeld, Problem } from "@bolt-issues/core/issues";
+import { LeaseHeld, Problem } from "@kuau/core/issues";
 
 type Issue = {
 	path: string;

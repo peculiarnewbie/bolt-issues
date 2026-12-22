@@ -1,5 +1,5 @@
-import "@bolt-issues/client/styles/team-tabs.css";
-import { detailOf } from "@bolt-issues/client/api";
+import "@kuau/client/styles/team-tabs.css";
+import { detailOf } from "@kuau/client/api";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Icon, ToggleNavigation } from "../components/chrome";
 import { Link } from "../router";

@@ -1,10 +1,6 @@
-import type { Services } from "@bolt-issues/api";
-import { Problem } from "@bolt-issues/core";
-import {
-	handleMedia,
-	MEDIA_BASE_PATH,
-	mediaServiceFor,
-} from "@bolt-issues/media";
+import type { Services } from "@kuau/api";
+import { Problem } from "@kuau/core";
+import { handleMedia, MEDIA_BASE_PATH, mediaServiceFor } from "@kuau/media";
 import type { Env } from "./env";
 import { problem } from "./http";
 import { authenticate } from "./sign-in";

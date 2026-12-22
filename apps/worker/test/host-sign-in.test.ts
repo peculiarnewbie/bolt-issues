@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "bun:test";
 import { Elysia } from "elysia";
 import { drizzle } from "drizzle-orm/d1";
 import { eq } from "drizzle-orm";
-import { coreRoutes, createAuth, problems } from "@bolt-issues/api";
+import { coreRoutes, createAuth, problems } from "@kuau/api";
 import {
 	authMigrations,
 	hostSignIn,
@@ -10,9 +10,9 @@ import {
 	peopleRoutes,
 	type HostCaller,
 	type HostSignIn,
-} from "@bolt-issues/auth";
-import { coreMigrations, migrate, users } from "@bolt-issues/core";
-import { testD1 } from "@bolt-issues/core/testing";
+} from "@kuau/auth";
+import { coreMigrations, migrate, users } from "@kuau/core";
+import { testD1 } from "@kuau/core/testing";
 import { permissionTable } from "../src/grants";
 import { parseInstall } from "../install";
 import type { Env } from "../src/env";

@@ -1,5 +1,5 @@
 {
-	"name": "@bolt-issues/web",
+	"name": "@kuau/web",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
@@ -8,9 +8,9 @@
 		"build": "vite build"
 	},
 	"dependencies": {
-		"@bolt-issues/client": "workspace:*",
-		"@bolt-issues/core": "workspace:*",
-		"@bolt-issues/ui": "workspace:*",
+		"@kuau/client": "workspace:*",
+		"@kuau/core": "workspace:*",
+		"@kuau/ui": "workspace:*",
 		"@elysia/eden": "2.0.0-rc.2",
 		"@fontsource-variable/geist": "5.3.1",
 		"@solidjs/web": "2.0.5",
@@ -20,7 +20,7 @@
 	},
 	"devDependencies": {
 		"@babel/core": "7.29.7",
-		"@bolt-issues/worker": "workspace:*",
+		"@kuau/worker": "workspace:*",
 		"@solidjs/babel-plugin": "2.0.4",
 		"@solidjs/vite-plugin": "3.0.1",
 		"@stylexjs/unplugin": "0.19.2",

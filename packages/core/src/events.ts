@@ -19,7 +19,7 @@ type PullRequest = {
  * augmenting this interface:
  *
  * ```ts
- * declare module "@bolt-issues/core" {
+ * declare module "@kuau/core" {
  * 	interface EventPayloads { "deploy.finished": { url: string } }
  * }
  * ```

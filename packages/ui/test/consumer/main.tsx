@@ -11,8 +11,8 @@ import {
 	PageBar,
 	Status,
 	TextArea,
-} from "@bolt-issues/ui";
-import { colors } from "@bolt-issues/ui/tokens.stylex";
+} from "@kuau/ui";
+import { colors } from "@kuau/ui/tokens.stylex";
 
 const theme = stylex.createTheme(colors, {
 	accent: "#2754cc",

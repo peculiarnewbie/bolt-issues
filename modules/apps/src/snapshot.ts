@@ -1,4 +1,4 @@
-import { invalid, type CodeReader, type CodeStore } from "@bolt-issues/core";
+import { invalid, type CodeReader, type CodeStore } from "@kuau/core";
 
 /** What a commit serves and runs. Worked out from its files, never stored in D1. */
 export type Snapshot = {

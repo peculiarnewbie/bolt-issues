@@ -1,5 +1,5 @@
-@import "@bolt-issues/client/styles/tokens.css";
-@import "@bolt-issues/client/styles/app.css";
+@import "@kuau/client/styles/tokens.css";
+@import "@kuau/client/styles/app.css";
 @import "./ui/primitives.css";
 
 .mark {

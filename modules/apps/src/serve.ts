@@ -1,4 +1,4 @@
-import { APP_SANDBOX, parseRange, Problem, typeOf } from "@bolt-issues/core";
+import { APP_SANDBOX, parseRange, Problem, typeOf } from "@kuau/core";
 import { APP_BASE_PATH } from "./paths";
 import { DATA_HEADER, type AppRunnerStub } from "./runner-types";
 import type { AppSession } from "./service";

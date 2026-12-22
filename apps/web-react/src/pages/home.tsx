@@ -1,4 +1,4 @@
-import { homeWithoutIssues } from "@bolt-issues/client/api";
+import { homeWithoutIssues } from "@kuau/client/api";
 import { useEffect, useState, type FormEvent } from "react";
 import { AppBar, Icon } from "../components/chrome";
 import {
@@ -47,7 +47,7 @@ export function HomePage() {
 					<div className="visitor-nav-inner">
 						<Link className="visitor-brand" to="/">
 							<span className="mark" aria-hidden="true" />
-							{home?.title ?? "Issues"}
+							Kuau
 						</Link>
 						<div className="visitor-action">
 							<Link to="/sign-in" className="ui-button">

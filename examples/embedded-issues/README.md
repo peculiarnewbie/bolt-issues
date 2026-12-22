@@ -32,7 +32,7 @@ synthetic sessions to exercise the adapter and is only a test fixture.
    callback can wake live clients after a commit. Notifications are best
    effort. Clients can always pull from their last confirmed version.
 
-The public engine lives at `@bolt-issues/core/issues`. Its required
+The public engine lives at `@kuau/core/issues`. Its required
 `authorize(actor, permission)` callback checks grants on each call.
 Permissions apply across the selected database. Use separate bindings for
 independent tenants. The callback cannot filter individual teams within
@@ -48,9 +48,9 @@ credential and operation and expire after 24 hours.
 
 ## Use the cache alone
 
-Import `createIssueCache` from `@bolt-issues/client/cache`. This entry
+Import `createIssueCache` from `@kuau/client/cache`. This entry
 point has no Solid, browser storage or HTTP dependency. Adapt a source's
-rows to `TeamPull` from `@bolt-issues/core/wire`, then call `cache.apply`
+rows to `TeamPull` from `@kuau/core/wire`, then call `cache.apply`
 with each snapshot or delta in order. Persist the resulting changes and
 `cache.confirmed` only. Draw rows from `cache.visible(id)`.
 

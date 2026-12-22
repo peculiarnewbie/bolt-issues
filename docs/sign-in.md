@@ -19,7 +19,7 @@ checkout. This example asks an auth Worker over a service binding named
 `ACME_AUTH`. Declare it in `cloudflare.config.ts` and `src/env.ts`.
 
 ```ts
-import { hostSignIn } from "@bolt-issues/auth";
+import { hostSignIn } from "@kuau/auth";
 import { permissionTable } from "./grants";
 
 const ROLES = { reader: "viewer", staff: "member", owner: "admin" } as const;

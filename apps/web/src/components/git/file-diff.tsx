@@ -7,7 +7,7 @@ import {
 	Show,
 	Switch,
 } from "solid-js";
-import { Notice } from "@bolt-issues/ui";
+import { Notice } from "@kuau/ui";
 import type { ChangedFile, PrFile } from "../../git-api";
 import { computeLineDiff, toSplitRows, type DiffLine } from "./diff";
 

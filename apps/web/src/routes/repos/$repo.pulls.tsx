@@ -11,7 +11,7 @@ import {
 	Tag,
 	TextArea,
 	type Tone,
-} from "@bolt-issues/ui";
+} from "@kuau/ui";
 import { Icon } from "../../components/chrome";
 import { createMutation, saved } from "../../components/mutation";
 import {

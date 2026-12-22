@@ -1,7 +1,7 @@
 import { Elysia, t } from "elysia";
-import type { Actor, ModuleContext, Services } from "@bolt-issues/api";
-import { mutationHeaders, operations } from "@bolt-issues/api";
-import { Problem } from "@bolt-issues/core";
+import type { Actor, ModuleContext, Services } from "@kuau/api";
+import { mutationHeaders, operations } from "@kuau/api";
+import { Problem } from "@kuau/core";
 import type { ArtifactsWorkerBinding } from "./artifacts";
 import {
 	BlameSchema,

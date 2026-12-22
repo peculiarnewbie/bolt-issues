@@ -1,5 +1,5 @@
-import { homeWithoutIssues, type IssueSummary } from "@bolt-issues/client/api";
-import { parseKey } from "@bolt-issues/core/wire";
+import { homeWithoutIssues, type IssueSummary } from "@kuau/client/api";
+import { parseKey } from "@kuau/core/wire";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, detailOf, useDirectory, useMeta, useSession } from "../hooks";
 import { getEnabledModuleNavItems, isModuleEnabled } from "../modules";
@@ -176,8 +176,7 @@ export function Sidebar() {
 		<nav aria-label="Workspace" className="workspace-nav">
 			<div className="brand-row">
 				<Link to={home?.to ?? "/"} className="brand">
-					<span className="mark" aria-hidden="true" />{" "}
-					{home?.title ?? "Issues"}
+					<span className="mark" aria-hidden="true" /> Kuau
 				</Link>
 				<ToggleNavigation />
 			</div>

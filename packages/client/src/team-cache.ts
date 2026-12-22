@@ -1,5 +1,5 @@
 import { createSignal, createStore, type Accessor } from "solid-js";
-import type { RefStatus, SyncedIssue } from "@bolt-issues/core/wire";
+import type { RefStatus, SyncedIssue } from "@kuau/core/wire";
 import { same, type CacheState, type Change } from "./apply";
 import type { IssueEdit } from "./cache";
 import type { Persister } from "./persist";

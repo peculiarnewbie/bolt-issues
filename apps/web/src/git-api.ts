@@ -4,7 +4,7 @@ import {
 	saved,
 	type ApiResult,
 	type MutationHeaders,
-} from "@bolt-issues/client/api";
+} from "@kuau/client/api";
 
 export { detailOf, saved };
 export type { ApiResult, MutationHeaders };

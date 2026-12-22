@@ -5,7 +5,7 @@ import {
 	useNavigate,
 } from "@tanstack/solid-router";
 import { createEffect, createSignal, For, Show, lazy } from "solid-js";
-import { Button, Dialog, Field, Empty, Notice, Spinner } from "@bolt-issues/ui";
+import { Button, Dialog, Field, Empty, Notice, Spinner } from "@kuau/ui";
 import { api } from "../api";
 import { AppBar, Icon } from "../components/chrome";
 import { createMutation, saved } from "../components/mutation";

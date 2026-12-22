@@ -1,4 +1,4 @@
-import { detailOf, saved, type Me } from "@bolt-issues/client/api";
+import { detailOf, saved, type Me } from "@kuau/client/api";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Avatar, Time } from "../components/chrome";
 import { useDirectory, useMutation } from "../hooks";

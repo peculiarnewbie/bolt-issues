@@ -14,8 +14,8 @@ import {
 
 // The checked-in copy has the default tools and no operator settings,
 // whatever the shell that writes or checks it has set.
-delete process.env.BOLT_INSTALL;
-delete process.env.BOLT_TOOLS;
+delete process.env.KUAU_INSTALL;
+delete process.env.KUAU_TOOLS;
 const worker = join(import.meta.dir, "../apps/worker");
 const config = (await import(join(worker, "cloudflare.config.ts"))).default;
 const parsed = await resolveAndParseConfig(config, {

@@ -5,13 +5,13 @@ import {
 	type Actor,
 	type ModuleContext,
 	type Services,
-} from "@bolt-issues/api";
+} from "@kuau/api";
 import {
 	Problem,
 	withMutation,
 	type CodeStore,
 	type Receipt,
-} from "@bolt-issues/core";
+} from "@kuau/core";
 import type { AppRunnerStub } from "./runner-types";
 import { AppService, type AppActor } from "./service";
 

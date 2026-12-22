@@ -5,8 +5,8 @@ import {
 	type Actor,
 	type ModuleContext,
 	type Services,
-} from "@bolt-issues/api";
-import { Problem, withMutation, type Receipt } from "@bolt-issues/core";
+} from "@kuau/api";
+import { Problem, withMutation, type Receipt } from "@kuau/core";
 import { FOLDER } from "./paths";
 import { MAX_BYTES, MediaService } from "./service";
 

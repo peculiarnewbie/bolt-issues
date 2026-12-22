@@ -2,7 +2,7 @@
 
 A place for images, video, fonts and any other file, kept in your own R2
 bucket. Upload one and use its address in an app, a page or an issue. Media
-is optional: [turn it on](deploy.md#media) by adding `media` to `BOLT_TOOLS`.
+is optional: [turn it on](deploy.md#media) by adding `media` to `KUAU_TOOLS`.
 
 ## Upload a file
 

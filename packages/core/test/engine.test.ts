@@ -5,9 +5,9 @@ import {
 	LeaseHeld,
 	type Author,
 	type IssuePermission,
-} from "@bolt-issues/core/issues";
-import { issueMigrations, migrate } from "@bolt-issues/core/issues/d1";
-import { testD1 } from "@bolt-issues/core/testing";
+} from "@kuau/core/issues";
+import { issueMigrations, migrate } from "@kuau/core/issues/d1";
+import { testD1 } from "@kuau/core/testing";
 import { coreMigrations } from "../src";
 
 const jane = { userId: "jane", credentialId: "session-1", via: "web" };

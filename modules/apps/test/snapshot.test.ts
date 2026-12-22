@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { CodeReader } from "@bolt-issues/core";
+import type { CodeReader } from "@kuau/core";
 import { readSnapshot } from "../src/snapshot";
 
 /** A repository of `files`, whose ids are the paths themselves. */

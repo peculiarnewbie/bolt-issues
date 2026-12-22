@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/solid-router";
-import { SearchField } from "@bolt-issues/ui";
+import { SearchField } from "@kuau/ui";
 import { createEffect, createSignal, createMemo, For, Show } from "solid-js";
 import guides from "virtual:issues-guides";
 import { SiteFrame, SiteIcon } from "./frame";

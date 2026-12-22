@@ -3,7 +3,7 @@ import {
 	CORE_PERMISSIONS,
 	GIT_PERMISSIONS,
 	MEDIA_PERMISSIONS,
-} from "@bolt-issues/api";
+} from "@kuau/api";
 import type { Env } from "./env";
 
 export const permissionTable = (env: Env) => ({

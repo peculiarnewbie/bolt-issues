@@ -7,7 +7,7 @@ export const COMMIT_SHA_RE = /^[0-9a-f]{40}$/;
 export const CHECK_CONTEXT_RE = /^[a-z0-9][a-z0-9._/-]{0,79}$/;
 export const HISTORY_CURSOR_RE = /^[a-z0-9:]{1,80}$/;
 
-export const PR_PUSH_TOKEN_PREFIX = "bolt_pr_";
+export const PR_PUSH_TOKEN_PREFIX = "kuau_pr_";
 export const MAX_REQUIRED_CHECKS = 10;
 export const MAX_REQUIRED_APPROVALS = 5;
 export const DEFAULT_COMMIT_LIMIT = 50;

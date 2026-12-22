@@ -1,6 +1,6 @@
 import { treaty } from "@elysia/eden";
-import type { App } from "@bolt-issues/worker";
-export { detailOf } from "@bolt-issues/client/api";
+import type { App } from "@kuau/worker";
+export { detailOf } from "@kuau/client/api";
 
 const client = treaty<App>(window.location.origin).api;
 

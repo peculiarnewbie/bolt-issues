@@ -1,6 +1,6 @@
-import "@bolt-issues/client/styles/issue-detail.css";
-import { detailOf, saved, type Me } from "@bolt-issues/client/api";
-import { formatFullDateTime } from "@bolt-issues/client/dates";
+import "@kuau/client/styles/issue-detail.css";
+import { detailOf, saved, type Me } from "@kuau/client/api";
+import { formatFullDateTime } from "@kuau/client/dates";
 import {
 	artifactsTags,
 	useCompareCommits,

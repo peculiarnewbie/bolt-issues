@@ -1,0 +1,4 @@
+interface:
+    display_name: "Deploy Kuau"
+    short_description: "Install, verify and upgrade a Kuau Worker on Cloudflare"
+    default_prompt: "Use $deploy-kuau to deploy or upgrade Kuau with the pinned cf CLI. Ask me for the account, Worker name, owner email and optional public domain if missing."

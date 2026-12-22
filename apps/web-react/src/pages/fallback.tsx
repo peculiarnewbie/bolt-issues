@@ -10,7 +10,7 @@ export function WelcomeFallbackPage() {
 				<div className="visitor-nav-inner">
 					<Link className="visitor-brand" to="/">
 						<span className="mark" aria-hidden="true" />
-						Issues
+						Kuau
 					</Link>
 					<div className="visitor-action">
 						<Link to={me ? "/" : "/sign-in"} className="ui-button">
@@ -20,7 +20,7 @@ export function WelcomeFallbackPage() {
 				</div>
 			</header>
 			<main className="visitor-card">
-				<h1>Issues</h1>
+				<h1>Kuau</h1>
 				<p className="muted">
 					Open-source issue tracking for people and coding agents,
 					running in your own Cloudflare account.
@@ -46,7 +46,7 @@ export function DocsFallbackPage(props: { topic: string | undefined }) {
 				<div className="visitor-nav-inner">
 					<Link className="visitor-brand" to="/">
 						<span className="mark" aria-hidden="true" />
-						Issues
+						Kuau
 					</Link>
 					<div className="visitor-action">
 						<Link to={me ? "/" : "/sign-in"} className="ui-button">

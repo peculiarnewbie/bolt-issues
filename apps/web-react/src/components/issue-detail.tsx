@@ -1,10 +1,10 @@
-import "@bolt-issues/client/styles/issue-detail.css";
+import "@kuau/client/styles/issue-detail.css";
 import type {
 	IssueComment,
 	IssueDetail as IssueDetailData,
 	MutationHeaders,
-} from "@bolt-issues/client/api";
-import { formatFullDateTime } from "@bolt-issues/client/dates";
+} from "@kuau/client/api";
+import { formatFullDateTime } from "@kuau/client/dates";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	api,

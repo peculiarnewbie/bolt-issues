@@ -7,8 +7,8 @@ import {
 	type Actor,
 	type Auth,
 	type Permission,
-} from "@bolt-issues/api";
-import { Problem, withMutation } from "@bolt-issues/core";
+} from "@kuau/api";
+import { Problem, withMutation } from "@kuau/core";
 import {
 	createToken,
 	listTokens,

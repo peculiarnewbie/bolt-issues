@@ -1,4 +1,4 @@
-import { defineModule, GIT_PERMISSIONS } from "@bolt-issues/api";
+import { defineModule, GIT_PERMISSIONS } from "@kuau/api";
 import { migrations as gitMigrations } from "./migrations.generated";
 import { gitRoutes, gitServiceFor, type GitEnv } from "./routes";
 

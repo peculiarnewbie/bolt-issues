@@ -1,4 +1,4 @@
-@import "@bolt-issues/client/styles/app.css";
+@import "@kuau/client/styles/app.css";
 
 .mark {
 	mask: url("./mark.svg") center / contain no-repeat;

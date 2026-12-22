@@ -180,10 +180,10 @@ describe("git formatting and search helpers", () => {
 			mode: "write",
 			remote: "https://example.com/api/repos/web/prs/3/git",
 			ref: "refs/pr/3/head",
-			token: "bolt_pr_abc",
+			token: "kuau_pr_abc",
 			expiresAt: "2026-06-15T12:10:00Z",
 		});
-		expect(pushCmd).toContain("Authorization: Bearer bolt_pr_abc");
+		expect(pushCmd).toContain("Authorization: Bearer kuau_pr_abc");
 		expect(pushCmd).toContain(
 			"push https://example.com/api/repos/web/prs/3/git HEAD:refs/pr/3/head",
 		);

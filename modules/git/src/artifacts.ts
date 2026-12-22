@@ -8,7 +8,7 @@ import {
 	type ArtifactsWorkerRepo,
 	type CreatedTokenSecret,
 } from "@cloudflare/artifacts/server";
-import { Problem } from "@bolt-issues/core";
+import { Problem } from "@kuau/core";
 import type { ListRefs } from "./refs";
 
 export type {

@@ -1,5 +1,5 @@
-import { GIT_PERMISSIONS } from "@bolt-issues/api";
-import { gitMigrations, GitService } from "@bolt-issues/git";
+import { GIT_PERMISSIONS } from "@kuau/api";
+import { gitMigrations, GitService } from "@kuau/git";
 import { handleGitRawRequest } from "../git-http";
 import type { Part } from "../worker";
 

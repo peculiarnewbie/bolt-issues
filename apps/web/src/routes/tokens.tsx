@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/solid-router";
 import { createEffect, createSignal, For, Show } from "solid-js";
-import { Button, Card, Empty, Field, Notice, Spinner } from "@bolt-issues/ui";
+import { Button, Card, Empty, Field, Notice, Spinner } from "@kuau/ui";
 import {
 	createApiClient,
 	DEFAULT_TOKEN_DAYS,
@@ -8,7 +8,7 @@ import {
 	TOKEN_LIFETIMES,
 	type AccessToken,
 	type AccessTokens,
-} from "@bolt-issues/client/api";
+} from "@kuau/client/api";
 import { AppBar, Icon, Time } from "../components/chrome";
 import { createMutation, saved } from "../components/mutation";
 import { me, requireSession } from "../session";

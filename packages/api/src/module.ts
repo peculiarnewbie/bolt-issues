@@ -1,11 +1,6 @@
 import type { AnyElysia } from "elysia";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import type {
-	CodeHost,
-	Consumer,
-	Migration,
-	RefProvider,
-} from "@bolt-issues/core";
+import type { CodeHost, Consumer, Migration, RefProvider } from "@kuau/core";
 import type { Auth } from "./auth";
 import type { PermissionTable } from "./permissions";
 

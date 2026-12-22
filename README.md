@@ -1,4 +1,4 @@
-# bolt-issues
+# Kuau
 
 Developer tools for people and agents that run in your own Cloudflare
 account. Pick the ones you want: issues, Git hosting, media and small apps.
@@ -11,6 +11,9 @@ support and no central service to sign up for.
 - [Try the demo](https://issues.peculiarnewbie.com/) of the issue tracker
 - [Get started](docs/quickstart.md) on your own machine, with no account
 - [Deploy](docs/deploy.md), or [have an agent do it](docs/deploy.md#deploy-with-an-agent)
+
+Kuau is named after a bird. The repository still has its old name,
+`bolt-issues`.
 
 ## Pick your tools
 
@@ -37,7 +40,7 @@ and a test installs each one outside this repository. They aren't on npm yet.
 | [Component library](packages/ui/README.md)                           | Solid 2 controls and StyleX themes.                                                     | `bun run test:ui`       |
 | [Sign-in](docs/sign-in.md#use-your-applications-accounts)            | Your application's accounts in place of the built-in ones.                              |                         |
 
-The web app is built with Solid. `BOLT_UI=react` builds a second one on the
+The web app is built with Solid. `KUAU_UI=react` builds a second one on the
 same API and client. It's there to show that you can bring your own frontend:
 Solid is the one we develop.
 
@@ -69,13 +72,13 @@ The first person to sign in is an admin.
 
 [One selection](apps/selection.ts) drives the browser entry, Worker routes,
 OpenAPI document, bindings, scheduled jobs and database migrations. Issues
-is the default for existing installations. Set `BOLT_TOOLS` on the build
+is the default for existing installations. Set `KUAU_TOOLS` on the build
 command or edit `defaultTools` in your deployment checkout.
 
 ```sh
-BOLT_TOOLS=none bun run dev
-BOLT_TOOLS=none bun run --cwd apps/worker deploy:dry-run
-BOLT_TOOLS=issues bun run --cwd apps/worker deploy:dry-run
+KUAU_TOOLS=none bun run dev
+KUAU_TOOLS=none bun run --cwd apps/worker deploy:dry-run
+KUAU_TOOLS=issues bun run --cwd apps/worker deploy:dry-run
 ```
 
 Both dry runs build the browser and Worker together. Restart development
@@ -93,7 +96,7 @@ default, regenerate it with `bun run cf:config`.
 - `apps` runs [small apps](docs/apps.md) straight from their repositories. It
   needs `git` too, and the Workers Paid plan.
 
-Put commas between the ones you want, like `BOLT_TOOLS=issues,media`.
+Put commas between the ones you want, like `KUAU_TOOLS=issues,media`.
 
 Keep the same D1 database when toggling Issues. The first request applies
 pending migrations. For the original combined schema the Worker checks the
@@ -129,7 +132,7 @@ People sign in with GitHub, Google or an email code. A deployment can use
 [Cloudflare Access](docs/deploy.md#option-cloudflare-access) or
 [its own application's accounts](docs/sign-in.md) instead. The settings below
 are for the built-in sign-in. Use Worker secrets for credentials and
-`.dev.vars` for local development. With `BOLT_INSTALL`, the owner, allowed
+`.dev.vars` for local development. With `KUAU_INSTALL`, the owner, allowed
 domains and address come from that file. The built-in sign-in requires
 `AUTH_SECRET` and enables each method when its variables are set.
 

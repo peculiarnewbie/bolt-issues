@@ -140,7 +140,7 @@ export const prEvents = sqliteTable(
 );
 
 /**
- * Short-lived scoped push credentials (`bolt_pr_...`), stored only as SHA-256
+ * Short-lived scoped push credentials (`kuau_pr_...`), stored only as SHA-256
  * hex hashes. The push proxy trades a valid one for a single-request Artifacts
  * write token and enforces updates to `refs/pr/<n>/head` only.
  */

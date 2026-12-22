@@ -1,4 +1,4 @@
-import { createIssues } from "@bolt-issues/core/issues";
+import { createIssues } from "@kuau/core/issues";
 import type { Actor } from "../actor";
 import type { Services } from "../module";
 

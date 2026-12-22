@@ -1,4 +1,4 @@
-# @bolt-issues/ui
+# @kuau/ui
 
 Small Solid 2 components for applications that use StyleX. The package ships
 TypeScript and TSX source. The host owns routing, permissions, data and fonts.
@@ -27,7 +27,7 @@ import solid from "@solidjs/vite-plugin";
 import stylex from "@stylexjs/unplugin";
 
 export default {
-	optimizeDeps: { exclude: ["@bolt-issues/ui"] },
+	optimizeDeps: { exclude: ["@kuau/ui"] },
 	plugins: [stylex.vite({ useCSSLayers: true }), solid()],
 };
 ```
@@ -39,7 +39,7 @@ import a CSS file with `:root { color-scheme: light dark; }`.
 ## Compose controls
 
 ```tsx
-import { Button, Field, PageBar, Status, TextArea } from "@bolt-issues/ui";
+import { Button, Field, PageBar, Status, TextArea } from "@kuau/ui";
 
 function Editor() {
 	return (
@@ -88,7 +88,7 @@ for individual adjustments.
 
 ```tsx
 import * as stylex from "@stylexjs/stylex";
-import { colors } from "@bolt-issues/ui/tokens.stylex";
+import { colors } from "@kuau/ui/tokens.stylex";
 
 const brand = stylex.createTheme(colors, {
 	accent: "#2754cc",

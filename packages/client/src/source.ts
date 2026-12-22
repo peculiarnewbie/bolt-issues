@@ -1,4 +1,4 @@
-import type { TeamPull } from "@bolt-issues/core/wire";
+import type { TeamPull } from "@kuau/core/wire";
 
 export type LiveStatus = "connecting" | "live" | "offline";
 

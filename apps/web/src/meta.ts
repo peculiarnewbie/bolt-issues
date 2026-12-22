@@ -1,9 +1,5 @@
 import { createSignal } from "solid-js";
-import {
-	homeWithoutIssues,
-	requestJson,
-	type Meta,
-} from "@bolt-issues/client/api";
+import { homeWithoutIssues, requestJson, type Meta } from "@kuau/client/api";
 
 const [meta, setMeta] = createSignal<Meta | null>(null);
 let inflight: Promise<Meta | null> | null = null;

@@ -1,6 +1,6 @@
-import { Button, Dialog, Field, Notice, SearchField } from "@bolt-issues/ui";
+import { Button, Dialog, Field, Notice, SearchField } from "@kuau/ui";
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
-import type { TeamCache } from "@bolt-issues/client";
+import type { TeamCache } from "@kuau/client";
 import { api } from "../api";
 import { Icon } from "./chrome";
 import {
@@ -14,7 +14,7 @@ import {
 	VIEW_SCOPES,
 	type SavedView,
 	type View,
-} from "@bolt-issues/client/views";
+} from "@kuau/client/views";
 import { createMutation, saved } from "./mutation";
 
 export function ViewToolbar(props: {

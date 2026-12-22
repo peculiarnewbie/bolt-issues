@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import type { RefStatus } from "@bolt-issues/core";
+import type { RefStatus } from "@kuau/core";
 import type { Env } from "./env";
 
 /** What the room sends: the team's new version, and a moved pull request. */

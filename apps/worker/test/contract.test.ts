@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { createIssues } from "@bolt-issues/core/issues";
-import { testD1 } from "@bolt-issues/core/testing";
-import { checkContract } from "@bolt-issues/api";
+import { createIssues } from "@kuau/core/issues";
+import { testD1 } from "@kuau/core/testing";
+import { checkContract } from "@kuau/api";
 import { app } from "../src/app";
 
 test("every route follows the API rules", () => {

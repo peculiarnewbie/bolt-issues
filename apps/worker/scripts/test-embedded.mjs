@@ -39,8 +39,8 @@ try {
 		JSON.stringify({
 			private: true,
 			dependencies: {
-				"@bolt-issues/core": "file:./core.tgz",
-				"@bolt-issues/client": "file:./client.tgz",
+				"@kuau/core": "file:./core.tgz",
+				"@kuau/client": "file:./client.tgz",
 			},
 			devDependencies: {
 				"@cloudflare/workers-types":
@@ -63,7 +63,7 @@ try {
 	);
 	run(dir, "install", "--ignore-scripts");
 	run(dir, "check");
-	for (const pkg of ["solid-js", "elysia", "@bolt-issues/auth"]) {
+	for (const pkg of ["solid-js", "elysia", "@kuau/auth"]) {
 		assert.equal(
 			await Bun.file(
 				join(dir, "node_modules", pkg, "package.json"),

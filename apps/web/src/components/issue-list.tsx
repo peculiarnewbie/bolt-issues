@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/solid-router";
 import { createMemo, For, Show } from "solid-js";
-import { Button, Tag } from "@bolt-issues/ui";
-import type { TeamCache } from "@bolt-issues/client";
-import type { SyncedIssue } from "@bolt-issues/core/wire";
+import { Button, Tag } from "@kuau/ui";
+import type { TeamCache } from "@kuau/client";
+import type { SyncedIssue } from "@kuau/core/wire";
 import { Avatar, Icon, LabelChip, Time } from "./chrome";
 import { PriorityGlyph, StateGlyph } from "./glyphs";
 import {
@@ -10,7 +10,7 @@ import {
 	type Group,
 	type View,
 	PRIORITY,
-} from "@bolt-issues/client/views";
+} from "@kuau/client/views";
 import { nameOf } from "../directory";
 import { VirtualList } from "./virtual-list";
 

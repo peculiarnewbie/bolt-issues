@@ -4,14 +4,14 @@ import {
 	type Authenticate,
 	type Authenticated,
 	type Services,
-} from "@bolt-issues/api";
+} from "@kuau/api";
 import {
 	admitIdentity,
 	fromAnotherSite,
 	identityUserId,
 	type Recheck,
 	type SignInAdapter,
-} from "@bolt-issues/auth";
+} from "@kuau/auth";
 import { accessPolicy, type AccessPolicy } from "./access-policy";
 import type { Env } from "./env";
 import { APP_BASE_PATH, GIT_BASE_PATH, MEDIA_BASE_PATH } from "./raw-paths";

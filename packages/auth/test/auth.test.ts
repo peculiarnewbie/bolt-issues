@@ -7,9 +7,9 @@ import {
 	createAuth,
 	permissionsFor,
 	problems,
-} from "@bolt-issues/api";
-import { coreMigrations, migrate, users } from "@bolt-issues/core";
-import { testD1 } from "@bolt-issues/core/testing";
+} from "@kuau/api";
+import { coreMigrations, migrate, users } from "@kuau/core";
+import { testD1 } from "@kuau/core/testing";
 import {
 	admit,
 	authMigrations,

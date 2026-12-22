@@ -1,4 +1,4 @@
-import type { Me } from "@bolt-issues/client/api";
+import type { Me } from "@kuau/client/api";
 import { Notice } from "../ui";
 import { CodePage } from "./code-page";
 import { CommitDetailPage, CommitsPage } from "./commits-page";

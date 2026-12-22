@@ -3,6 +3,6 @@ import stylex from "@stylexjs/unplugin";
 
 export default {
 	// Compile the package’s TSX and StyleX in the same pass as the app.
-	optimizeDeps: { exclude: ["@bolt-issues/ui"] },
+	optimizeDeps: { exclude: ["@kuau/ui"] },
 	plugins: [stylex.vite({ useCSSLayers: true }), solid()],
 };

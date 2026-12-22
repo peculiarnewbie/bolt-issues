@@ -1,4 +1,4 @@
-import { Problem } from "@bolt-issues/core";
+import { Problem } from "@kuau/core";
 import { REPO_NAME_RE } from "./schemas";
 
 /**
@@ -263,7 +263,7 @@ export type GitProxyDeps = {
 	fetch?: (request: Request) => Promise<Response>;
 };
 
-const REALM = 'Basic realm="Bolt Git"';
+const REALM = 'Basic realm="Kuau Git"';
 const plain = (
 	status: number,
 	message: string,

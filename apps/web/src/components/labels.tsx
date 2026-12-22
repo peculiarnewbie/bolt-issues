@@ -1,8 +1,8 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { Button, Dialog, Empty, Field, Notice } from "@bolt-issues/ui";
-import type { TeamCache } from "@bolt-issues/client";
-import { openLabelCounts } from "@bolt-issues/client/views";
-import type { SyncedLabel } from "@bolt-issues/core/wire";
+import { Button, Dialog, Empty, Field, Notice } from "@kuau/ui";
+import type { TeamCache } from "@kuau/client";
+import { openLabelCounts } from "@kuau/client/views";
+import type { SyncedLabel } from "@kuau/core/wire";
 import { api } from "../api";
 import { createMutation, saved } from "./mutation";
 import { LabelChip } from "./chrome";

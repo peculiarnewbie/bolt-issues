@@ -1,5 +1,5 @@
-import type { AuthEnv } from "@bolt-issues/auth";
-import type { ArtifactsWorkerBinding } from "@bolt-issues/git";
+import type { AuthEnv } from "@kuau/auth";
+import type { ArtifactsWorkerBinding } from "@kuau/git";
 import type { AppRunner } from "./app-runner";
 import type { SyncRoom } from "./sync-room";
 

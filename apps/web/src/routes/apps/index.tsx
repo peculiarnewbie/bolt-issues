@@ -1,4 +1,4 @@
-import "@bolt-issues/client/styles/apps.css";
+import "@kuau/client/styles/apps.css";
 import { createFileRoute, Link, useNavigate } from "@tanstack/solid-router";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import {
@@ -6,7 +6,7 @@ import {
 	appNameFrom,
 	createAppsStore,
 	shortCommit,
-} from "@bolt-issues/client/apps";
+} from "@kuau/client/apps";
 import {
 	Button,
 	Card,
@@ -16,7 +16,7 @@ import {
 	Notice,
 	Spinner,
 	Tag,
-} from "@bolt-issues/ui";
+} from "@kuau/ui";
 import { AppBar, Icon, Time } from "../../components/chrome";
 import { createMutation } from "../../components/mutation";
 import { nameOf } from "../../directory";

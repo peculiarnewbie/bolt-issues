@@ -1,10 +1,6 @@
 import { permissionTable } from "./grants";
-import {
-	configFromEnv,
-	type AuthConfig,
-	type AuthServices,
-} from "@bolt-issues/auth";
-import { permissionsFor, type Services } from "@bolt-issues/api";
+import { configFromEnv, type AuthConfig, type AuthServices } from "@kuau/auth";
+import { permissionsFor, type Services } from "@kuau/api";
 import type { Env } from "./env";
 
 let config: AuthConfig | undefined;

@@ -1,5 +1,5 @@
-import type { Actor, Permission } from "@bolt-issues/api";
-import { parseRange, Problem } from "@bolt-issues/core";
+import type { Actor, Permission } from "@kuau/api";
+import { parseRange, Problem } from "@kuau/core";
 import { isPassive, pathOf } from "./paths";
 import { objectKey, type MediaService } from "./service";
 

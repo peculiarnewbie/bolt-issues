@@ -1,5 +1,5 @@
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import type { Authenticated } from "@bolt-issues/api";
+import type { Authenticated } from "@kuau/api";
 import type { AuthConfig } from "./config";
 import { readSession } from "./sessions";
 

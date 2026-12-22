@@ -36,11 +36,11 @@ const englishOnly = {
 	},
 };
 
-const tools = selectTools(process.env.BOLT_TOOLS);
+const tools = selectTools(process.env.KUAU_TOOLS);
 const ROUTES = {
-	issues: ["coreRoutes", "@bolt-issues/api"],
-	git: ["gitRoutes", "@bolt-issues/git"],
-	media: ["mediaRoutes", "@bolt-issues/media"],
+	issues: ["coreRoutes", "@kuau/api"],
+	git: ["gitRoutes", "@kuau/git"],
+	media: ["mediaRoutes", "@kuau/media"],
 	apps: ["appRoutes", "../src/app-routes"],
 };
 const dist = join(import.meta.dirname, "../dist");
@@ -72,7 +72,7 @@ export default createWorker(app, [${tools.join(", ")}]);
 `,
 );
 // Check the same route graph that the ahead-of-time compiler will consume.
-const { checkContract } = await import("@bolt-issues/api");
+const { checkContract } = await import("@kuau/api");
 const { app } = await import(routes);
 const violations = checkContract(app);
 // Compare against the public document as well as Elysia's route metadata.

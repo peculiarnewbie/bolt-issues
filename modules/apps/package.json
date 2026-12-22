@@ -1,5 +1,5 @@
 {
-	"name": "@bolt-issues/apps",
+	"name": "@kuau/apps",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
@@ -8,8 +8,8 @@
 		"./runner": "./src/runner.ts"
 	},
 	"dependencies": {
-		"@bolt-issues/api": "workspace:*",
-		"@bolt-issues/core": "workspace:*",
+		"@kuau/api": "workspace:*",
+		"@kuau/core": "workspace:*",
 		"drizzle-orm": "1.0.0-rc.6",
 		"elysia": "2.0.0-rc.9"
 	},

@@ -1,4 +1,4 @@
-import "@bolt-issues/client/styles/apps.css";
+import "@kuau/client/styles/apps.css";
 import { createFileRoute, Link, useNavigate } from "@tanstack/solid-router";
 import {
 	createEffect,
@@ -13,8 +13,8 @@ import {
 	shortCommit,
 	subjectOf,
 	type AppVersion,
-} from "@bolt-issues/client/apps";
-import { Button, Card, Field, Notice, Spinner, Tag } from "@bolt-issues/ui";
+} from "@kuau/client/apps";
+import { Button, Card, Field, Notice, Spinner, Tag } from "@kuau/ui";
 import { AppBar, Time } from "../../components/chrome";
 import { createMutation } from "../../components/mutation";
 import { nameOf } from "../../directory";

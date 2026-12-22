@@ -1,6 +1,6 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { flush } from "solid-js";
-import type { SyncedIssue, TeamPull } from "@bolt-issues/core/wire";
+import type { SyncedIssue, TeamPull } from "@kuau/core/wire";
 import {
 	applyPull,
 	createIssueCache,

@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { createDirectoryStore, type Person } from "@bolt-issues/client/api";
+import { createDirectoryStore, type Person } from "@kuau/client/api";
 import { api } from "./api";
 import { me } from "./session";
 

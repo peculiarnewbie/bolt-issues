@@ -1,21 +1,21 @@
 import { useNavigate } from "@tanstack/solid-router";
 import { createMemo, createSignal, onSettled, Show } from "solid-js";
-import { Button, Empty, Notice, Status } from "@bolt-issues/ui";
-import { teamCache } from "@bolt-issues/client";
+import { Button, Empty, Notice, Status } from "@kuau/ui";
+import { teamCache } from "@kuau/client";
 import { AppBar, Icon } from "./chrome";
 import {
 	createViewMemory,
 	defaults,
 	issueGroups,
 	type View,
-} from "@bolt-issues/client/views";
+} from "@kuau/client/views";
 import { Schedule } from "./schedule";
 import { IssueList } from "./issue-list";
 import { ViewToolbar } from "./view-toolbar";
 import { NewIssue } from "./new-issue";
 import { Labels } from "./labels";
 import { TeamTabs } from "./team-tabs";
-import "@bolt-issues/client/styles/workspace.css";
+import "@kuau/client/styles/workspace.css";
 
 // Returning from a detail page restores this tab's filters without a request.
 const recent = createViewMemory();

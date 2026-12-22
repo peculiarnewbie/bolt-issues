@@ -10,7 +10,7 @@ import {
 	Notice,
 	Spinner,
 	Tag,
-} from "@bolt-issues/ui";
+} from "@kuau/ui";
 import { AppBar, Icon } from "../../components/chrome";
 import { createMutation, saved } from "../../components/mutation";
 import {

@@ -1,11 +1,11 @@
-import "@bolt-issues/client/styles/apps.css";
+import "@kuau/client/styles/apps.css";
 import {
 	createAppStore,
 	shortCommit,
 	subjectOf,
 	type AppLogLine,
 	type AppVersion,
-} from "@bolt-issues/client/apps";
+} from "@kuau/client/apps";
 import {
 	useEffect,
 	useState,

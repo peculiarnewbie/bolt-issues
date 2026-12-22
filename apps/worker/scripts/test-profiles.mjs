@@ -10,9 +10,9 @@ import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Miniflare } from "miniflare";
-import { coreMigrations, migrate } from "@bolt-issues/core";
-import { createIssues } from "@bolt-issues/core/issues";
-import { authMigrations } from "@bolt-issues/auth";
+import { coreMigrations, migrate } from "@kuau/core";
+import { createIssues } from "@kuau/core/issues";
+import { authMigrations } from "@kuau/auth";
 import { checkApps } from "./apps.mjs";
 import { checkGit } from "./git.mjs";
 import baseline from "./operations.json" with { type: "json" };
@@ -26,11 +26,11 @@ process.on("exit", () => rmSync(copies, { recursive: true, force: true }));
 let web;
 async function build(profile) {
 	// Never use the operator’s live Access or database settings in local fixtures.
-	const { BOLT_INSTALL: _ignored, ...env } = process.env;
+	const { KUAU_INSTALL: _ignored, ...env } = process.env;
 	const run = (...command) => {
 		const result = Bun.spawnSync(["bun", ...command], {
 			cwd: root,
-			env: { ...env, BOLT_TOOLS: profile },
+			env: { ...env, KUAU_TOOLS: profile },
 			stdout: "inherit",
 			stderr: "inherit",
 		});

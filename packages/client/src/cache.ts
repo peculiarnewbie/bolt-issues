@@ -1,4 +1,4 @@
-import type { SyncedIssue, TeamPull } from "@bolt-issues/core/wire";
+import type { SyncedIssue, TeamPull } from "@kuau/core/wire";
 import { applyPull, emptyState, type Change } from "./apply";
 
 export type { CacheState, Change, TeamMeta } from "./apply";

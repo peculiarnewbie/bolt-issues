@@ -32,7 +32,7 @@ Guidance for agents working in this repository. Read
 apps/worker deploy:dry-run` checks a deploy without an account.
 - **Elysia is compiled ahead of time** (`apps/worker/scripts/build.mjs`):
   workerd forbids generating code at runtime. The script writes the routes
-  and the entry for the tools in `BOLT_TOOLS` to `apps/worker/dist`, and
+  and the entry for the tools in `KUAU_TOOLS` to `apps/worker/dist`, and
   the compiler imports those routes under Bun, so nothing they import may
   import a `cloudflare:*` module at runtime, and routes are built once
   at module load. Handlers reach bindings through `services()`, never

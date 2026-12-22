@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/solid-router";
 import { createSignal, For, Show, untrack } from "solid-js";
-import { safeReturnPath } from "@bolt-issues/client/api";
-import { Button, Field, LinkButton, Notice } from "@bolt-issues/ui";
+import { safeReturnPath } from "@kuau/client/api";
+import { Button, Field, LinkButton, Notice } from "@kuau/ui";
 import { SiteFrame } from "../site/frame";
 import { api, detailOf, signIn } from "../api";
 import { workspaceOrigin } from "../session";
@@ -41,7 +41,7 @@ function SignIn() {
 	return (
 		<SiteFrame title="Sign in">
 			<main class="panel sign-in">
-				<h1>Sign in to Issues</h1>
+				<h1>Sign in to Kuau</h1>
 				<Show when={error()}>
 					<Notice error>{error()}</Notice>
 				</Show>

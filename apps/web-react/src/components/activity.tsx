@@ -3,8 +3,8 @@ import type {
 	IssueDetail,
 	IssueHistoryPage,
 	MutationHeaders,
-} from "@bolt-issues/client/api";
-import { formatEventText } from "@bolt-issues/client/views";
+} from "@kuau/client/api";
+import { formatEventText } from "@kuau/client/views";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, saved, useDirectory } from "../hooks";
 import { Button, Card, Notice, TextArea } from "../ui";

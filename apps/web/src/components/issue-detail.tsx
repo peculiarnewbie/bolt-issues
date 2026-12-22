@@ -1,7 +1,7 @@
-import { Button, Card, Notice, Spinner } from "@bolt-issues/ui";
+import { Button, Card, Notice, Spinner } from "@kuau/ui";
 import { Link } from "@tanstack/solid-router";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
-import { teamCache } from "@bolt-issues/client";
+import { teamCache } from "@kuau/client";
 import { api, detailOf } from "../api";
 import { IssueForm, type IssueText } from "./issue-form";
 import { createMutation, saved } from "./mutation";
@@ -19,7 +19,7 @@ import {
 import { NewIssue } from "./new-issue";
 import { Properties, type PropertyPatch } from "./properties";
 import { nameOf } from "../directory";
-import "@bolt-issues/client/styles/issue-detail.css";
+import "@kuau/client/styles/issue-detail.css";
 
 export function Issue(props: {
 	issueKey: string;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { SyncedIssue, TeamPull } from "@bolt-issues/core/wire";
+import type { SyncedIssue, TeamPull } from "@kuau/core/wire";
 import {
 	createApiClient,
 	createDirectoryStore,
@@ -254,7 +254,7 @@ describe("api, mutation, session and directory helpers", () => {
 				);
 			}
 			return Response.json({
-				name: "bolt-issues",
+				name: "kuau",
 				modules: ["issues"],
 				signIn: ["local"],
 			});

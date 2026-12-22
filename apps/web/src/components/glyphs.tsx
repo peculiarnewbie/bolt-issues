@@ -1,7 +1,7 @@
-import type { StateCategory } from "@bolt-issues/core/wire";
+import type { StateCategory } from "@kuau/core/wire";
 import type { JSX } from "@solidjs/web";
-import { PRIORITY } from "@bolt-issues/client/views";
-import "@bolt-issues/client/styles/glyphs.css";
+import { PRIORITY } from "@kuau/client/views";
+import "@kuau/client/styles/glyphs.css";
 
 /** A state's mark, drawn by its category, in the category's color. */
 export function StateGlyph(props: {

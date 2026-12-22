@@ -1,9 +1,9 @@
-import { initialsOf } from "@bolt-issues/client/api";
+import { initialsOf } from "@kuau/client/api";
 import {
 	formatFullDateTime,
 	formatShortDate,
 	shortDate,
-} from "@bolt-issues/client/dates";
+} from "@kuau/client/dates";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { useDirectory } from "../hooks";
 import { Link } from "../router";

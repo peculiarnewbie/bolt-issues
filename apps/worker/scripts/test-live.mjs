@@ -6,20 +6,20 @@ import { chromium } from "playwright-core";
 import { readInstall } from "../install.ts";
 import { join } from "node:path";
 
-assert(process.env.BOLT_INSTALL, "Set BOLT_INSTALL to the installation file.");
-const install = readInstall(process.env.BOLT_INSTALL);
+assert(process.env.KUAU_INSTALL, "Set KUAU_INSTALL to the installation file.");
+const install = readInstall(process.env.KUAU_INSTALL);
 assert(
 	install.access,
-	"This test signs in through Cloudflare Access. BOLT_INSTALL has no access settings.",
+	"This test signs in through Cloudflare Access. KUAU_INSTALL has no access settings.",
 );
 const base = "https://" + install.access.hostname;
 const team = "DEMO";
 const issue = team + "-1";
 const provision = process.argv.includes("--create-demo");
-const expected = process.env.BOLT_TEST_ISSUE;
+const expected = process.env.KUAU_TEST_ISSUE;
 assert(
 	provision !== !!expected,
-	"Use --create-demo for a fresh install or set BOLT_TEST_ISSUE to its original ID.",
+	"Use --create-demo for a fresh install or set KUAU_TEST_ISSUE to its original ID.",
 );
 const binary =
 	process.env.CHROMIUM_PATH ??
@@ -38,7 +38,7 @@ if (anonymous.status === 302)
 	);
 const browser = await chromium.launch({ executablePath: binary });
 try {
-	const storageState = process.env.BOLT_BROWSER_STATE;
+	const storageState = process.env.KUAU_BROWSER_STATE;
 	let cookie;
 	if (!storageState) {
 		const result = Bun.spawnSync(
@@ -113,7 +113,7 @@ try {
 			first,
 		);
 		assert.equal(first.key, issue);
-		console.log("BOLT_TEST_ISSUE=" + first.id);
+		console.log("KUAU_TEST_ISSUE=" + first.id);
 	}
 	const before = await api("/issues/" + issue);
 	if (expected) assert.equal(before.id, expected);

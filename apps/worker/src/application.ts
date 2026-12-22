@@ -1,12 +1,7 @@
 import { Elysia, t, type AnyElysia } from "elysia";
 import { openapi } from "@elysia/openapi";
-import { createAuth, operations, createProblems } from "@bolt-issues/api";
-import {
-	getPerson,
-	peopleRoutes,
-	signInRoutes,
-	tokenRoutes,
-} from "@bolt-issues/auth";
+import { createAuth, operations, createProblems } from "@kuau/api";
+import { getPerson, peopleRoutes, signInRoutes, tokenRoutes } from "@kuau/auth";
 import { authServices } from "./auth-config";
 import { authenticate, signIn, tokenContext } from "./sign-in";
 import { services } from "./services";
@@ -68,7 +63,7 @@ export function application<Routes extends AnyElysia>(
 			() => {
 				const { methods, name: host } = signIn(services());
 				return {
-					name: "bolt-issues",
+					name: "kuau",
 					...(services().env.RELEASE && {
 						versionId: services().env.RELEASE!.id,
 					}),
@@ -86,7 +81,7 @@ export function application<Routes extends AnyElysia>(
 			openapi({
 				path: "/api/docs",
 				specPath: "/openapi.json",
-				documentation: { info: { title: "bolt-issues", version: "1" } },
+				documentation: { info: { title: "Kuau", version: "1" } },
 			}),
 		)
 		.use(

@@ -121,7 +121,7 @@ try {
 		JSON.stringify({
 			private: true,
 			type: "module",
-			dependencies: { "@bolt-issues/ui": "file:./ui.tgz" },
+			dependencies: { "@kuau/ui": "file:./ui.tgz" },
 			devDependencies,
 		}),
 	);

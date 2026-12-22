@@ -1,8 +1,8 @@
-import "@bolt-issues/client/styles/team-tabs.css";
+import "@kuau/client/styles/team-tabs.css";
 import "./git.css";
 import { Link, useLocation } from "@tanstack/solid-router";
 import { createSignal, Show } from "solid-js";
-import { Button, PageBar, Tag } from "@bolt-issues/ui";
+import { Button, PageBar, Tag } from "@kuau/ui";
 import { Icon, ToggleNavigation } from "../chrome";
 import { formatFullDate, formatRelativeTime, shortSha } from "./format";
 import { useRepoContext } from "./repo-context";

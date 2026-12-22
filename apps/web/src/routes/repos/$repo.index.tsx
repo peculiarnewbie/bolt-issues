@@ -16,7 +16,7 @@ import {
 	SearchField,
 	Spinner,
 	Tag,
-} from "@bolt-issues/ui";
+} from "@kuau/ui";
 import { Icon } from "../../components/chrome";
 import { createMutation, saved } from "../../components/mutation";
 import {
