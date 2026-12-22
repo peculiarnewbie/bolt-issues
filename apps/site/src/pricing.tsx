@@ -25,12 +25,6 @@ type Slider = {
 	show?: (value: number) => string;
 };
 
-const people: Slider = {
-	key: "people",
-	label: "People",
-	steps: [1, 2, 3, 5, 10, 20, 35, 50, 100, 200, 350, 500],
-	start: 4,
-};
 const sliders: Record<Tool, Slider[]> = {
 	issues: [
 		{
@@ -104,14 +98,14 @@ const sliders: Record<Tool, Slider[]> = {
 	],
 };
 const start = Object.fromEntries(
-	[people, ...Object.values(sliders).flat()].map((slider) => [
-		slider.key,
-		slider.steps[slider.start],
-	]),
+	Object.values(sliders)
+		.flat()
+		.map((slider) => [slider.key, slider.steps[slider.start]]),
 ) as Team;
 
 const basis = [
-	["200", "loads and saves per person a day"],
+	["40", "loads and saves per issue change"],
+	["20", "loads and saves per push or pull"],
 	["10 ms", "of work for each"],
 	["17", "database writes per issue change"],
 	["1 KB", "stored per issue change"],
@@ -137,16 +131,14 @@ export default function Pricing() {
 	const usage = createMemo(() => usageOf(tools(), team()));
 	const estimate = createMemo(() => bill(usage()));
 	const database = () => usage().databaseGb;
-	const range = (slider: Slider) => {
+	const range = (slider: Slider, tool: Tool) => {
 		const show = slider.show ?? count.format;
 		const place = () => slider.steps.indexOf(team()[slider.key]);
 		const last = slider.steps.length - 1;
 		const percent = (step: number) => `${(step / last) * 100}%`;
-		// Where this slider alone would end the free plan. Apps are never on it.
-		const free = createMemo(() =>
-			freeUpTo(tools(), team(), slider.key, slider.steps),
-		);
-		const matters = () => free() < last && !sliders.apps.includes(slider);
+		// How far the free plan goes, whatever else is set. Apps aren't on it.
+		const free = freeUpTo(tool, start, slider.key, slider.steps);
+		const matters = free >= 0 && free < last;
 		return (
 			<label class="slider">
 				<span>{slider.label}</span>
@@ -158,12 +150,10 @@ export default function Pricing() {
 					value={place()}
 					aria-label={slider.label}
 					aria-valuetext={show(team()[slider.key])}
-					data-over={
-						matters() && place() > free() ? "yes" : undefined
-					}
+					data-over={matters && place() > free ? "yes" : undefined}
 					style={{
 						"--at": percent(place()),
-						"--free": matters() ? percent(free()) : "100%",
+						"--free": matters ? percent(free) : "100%",
 					}}
 					onInput={(event) => {
 						const value =
@@ -171,8 +161,8 @@ export default function Pricing() {
 						setTeam((now) => set(now, slider.key, value));
 					}}
 				/>
-				<Show when={matters()}>
-					<small>Free up to {show(slider.steps[free()]!)}</small>
+				<Show when={matters}>
+					<small>Free up to {show(slider.steps[free]!)}</small>
 				</Show>
 			</label>
 		);
@@ -194,10 +184,6 @@ export default function Pricing() {
 						aria-label="Your use"
 						onSubmit={(event) => event.preventDefault()}
 					>
-						<fieldset class="team">
-							<legend>Your team</legend>
-							{range(people)}
-						</fieldset>
 						<For each={modules}>
 							{({ tool, name, icon }) => {
 								const on = () => tools().includes(tool);
@@ -226,7 +212,9 @@ export default function Pricing() {
 										<div class="tool-sliders" inert={!on()}>
 											<div>
 												<For each={sliders[tool]}>
-													{(slider) => range(slider)}
+													{(slider) =>
+														range(slider, tool)
+													}
 												</For>
 											</div>
 										</div>

@@ -248,7 +248,6 @@ export function bill(usage: Usage) {
 
 /** What the sliders set. Everything that happens is per day. */
 export type Team = {
-	people: number;
 	changes: number;
 	git: number;
 	largest: number;
@@ -267,29 +266,22 @@ export function usageOf(tools: readonly Tool[], team: Team): Usage {
 	const on = (tool: Tool, amount: number) =>
 		tools.includes(tool) ? amount : 0;
 	const changes = on("issues", team.changes);
-	const watching = Math.min(team.people, 20);
 	const git = on("git", team.git);
 	const views = on("media", team.views);
 	const calls = on("apps", team.calls);
-	const browsing = tools.length ? team.people * 200 : 0;
 
+	// For each change, 20 open screens fetch it and people load 20 pages.
 	const requests =
-		browsing +
-		changes * (1 + watching) +
-		on("issues", 24 * 60) +
-		git * 2 +
-		views +
-		calls * 2;
+		changes * 40 + on("issues", 24 * 60) + git * 20 + views + calls * 2;
 	const day = {
 		requests,
 		cpuMs: requests * 10,
 		rowsRead:
-			browsing * 100 +
-			changes * 25 * (1 + watching) +
-			git * 50 +
+			changes * (20 * 25 + 20 * 100) +
+			git * 20 * 100 +
 			(views + calls) * 10,
-		rowsWritten: changes * 17 + git * 20 + team.people * 5,
-		objectRequests: changes + on("issues", team.people * 20) + calls * 2,
+		rowsWritten: changes * 17 + git * 20,
+		objectRequests: changes + on("issues", 400) + calls * 2,
 		objectGbs: calls * 2 * 0.1 * 0.128,
 		gitOperations: git * 1.5,
 		fileReads: views + calls,
@@ -308,19 +300,16 @@ export function usageOf(tools: readonly Tool[], team: Team): Usage {
 	};
 }
 
-/**
- * The furthest step before this slider takes the team over another limit of
- * Workers Free. What is over for other reasons doesn't count.
- */
+/** The furthest step of a slider that Workers Free covers, for that tool on
+ * its own. */
 export function freeUpTo(
-	tools: readonly Tool[],
+	tool: Tool,
 	team: Team,
 	key: keyof Team,
 	steps: readonly number[],
 ) {
-	const over = (value: number) =>
-		bill(usageOf(tools, { ...team, [key]: value })).over.length;
-	const least = over(steps[0]!);
-	const first = steps.findIndex((value) => over(value) > least);
+	const first = steps.findIndex(
+		(value) => bill(usageOf([tool], { ...team, [key]: value })).paid,
+	);
 	return (first === -1 ? steps.length : first) - 1;
 }

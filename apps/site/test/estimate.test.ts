@@ -23,7 +23,6 @@ const nothing: Usage = {
 	dynamicWorkers: 0,
 };
 const small: Team = {
-	people: 10,
 	changes: 200,
 	git: 50,
 	largest: 0.02,
@@ -116,8 +115,7 @@ test("on Paid, the allowances are Paid's", () => {
 
 test("finds where a slider leaves Free", () => {
 	const steps = [0.01, 0.032, 0.05];
-	expect(freeUpTo(["git"], small, "largest", steps)).toBe(1);
-	expect(freeUpTo(["issues"], small, "largest", steps)).toBe(2);
-	// The same when something else already needs Paid.
-	expect(freeUpTo(["git", "apps"], small, "largest", steps)).toBe(1);
+	expect(freeUpTo("git", small, "largest", steps)).toBe(1);
+	expect(freeUpTo("git", small, "git", [100, 500])).toBe(1);
+	expect(freeUpTo("apps", small, "calls", [100, 500])).toBe(-1);
 });
