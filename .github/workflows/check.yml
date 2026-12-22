@@ -23,6 +23,8 @@ jobs:
                           bun scripts/cloudflare-config.ts --check
                     - name: Every build in a browser
                       run: bun run test:profiles --browser
+                    - name: Public site
+                      run: bun run test:site
                     - name: Packed libraries
                       run: |
                           bun run test:embedded

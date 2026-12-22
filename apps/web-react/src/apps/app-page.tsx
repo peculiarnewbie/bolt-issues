@@ -8,6 +8,7 @@ import {
 	type AppDetail,
 } from "@kuau/client/apps";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { guideLink } from "../../../guides";
 import { AppBar, Icon } from "../components/chrome";
 import { Link } from "../router";
 import { Button, Card, Notice, Spinner } from "../ui";
@@ -119,9 +120,9 @@ function Start({ app, check }: { app: AppDetail; check: () => void }) {
 						access token
 					</Link>{" "}
 					with repos.write, and any username. What an app can do is in{" "}
-					<Link className="text-link" to="/docs/apps">
+					<a className="text-link" href={guideLink("apps")}>
 						the guide
-					</Link>
+					</a>
 					.
 				</p>
 			</div>

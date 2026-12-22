@@ -1,4 +1,4 @@
-declare module "virtual:issues-guides" {
+declare module "virtual:kuau-guides" {
 	const guides: Record<
 		string,
 		{

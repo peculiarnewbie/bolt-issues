@@ -7,7 +7,6 @@ import {
 	createSessionStore,
 	detailOf,
 	initialsOf,
-	resolveWorkspaceOrigin,
 	safeReturnPath,
 	saved,
 	SESSION_STORAGE_KEY,
@@ -332,15 +331,6 @@ describe("api, mutation, session and directory helpers", () => {
 		await store.signOut();
 		expect(navigated.at(-1)).toBe(signOutUrl);
 
-		expect(
-			resolveWorkspaceOrigin(
-				{
-					site: "https://site.example",
-					workspace: "https://app.example",
-				},
-				"https://site.example",
-			),
-		).toBe("https://app.example");
 		expect(safeReturnPath("/WEB")).toBe("/WEB");
 		expect(safeReturnPath("//evil.example")).toBe("/");
 	});

@@ -1,10 +1,7 @@
-import { Link } from "@tanstack/solid-router";
-import { createMemo, createSignal, For, Show } from "solid-js";
 import { Button, Dialog } from "@kuau/ui";
-import { Icon } from "../components/chrome";
-import { PriorityGlyph, StateGlyph } from "../components/glyphs";
-import { SiteFrame, SiteIcon } from "./frame";
-import "./landing.css";
+import { PriorityGlyph, StateGlyph } from "@kuau/web/glyphs";
+import { createMemo, createSignal, For, Show } from "solid-js";
+import { SiteIcon } from "../frame";
 
 const states = [
 	{ name: "Todo", category: "unstarted", action: "Claim as agent" },
@@ -75,67 +72,8 @@ const tickets = [
 ];
 type Ticket = (typeof tickets)[number];
 
-function Intro(props: { ticket: Ticket; onOpen: (ticket: Ticket) => void }) {
-	const state = () => states[props.ticket.state]!;
-	return (
-		<section class="intro">
-			<div>
-				<h1>
-					Issue tracking for
-					<br />
-					people and <span>agents.</span>
-				</h1>
-				<p>
-					Let agents claim work and send it back for review.
-					Everything runs in your own Cloudflare account.
-				</p>
-				<div class="intro-links">
-					<Link to="/docs">
-						Get started <SiteIcon name="arrow" />
-					</Link>
-					<Link to="/docs/$topic" params={{ topic: "deploy" }}>
-						<SiteIcon name="cloud" />
-						Deploy to Cloudflare
-					</Link>
-				</div>
-			</div>
-			<div class="handoff">
-				<button
-					class="handoff-ticket"
-					type="button"
-					onClick={() => props.onOpen(props.ticket)}
-					aria-label={`Open ${props.ticket.key} · ${props.ticket.title} · ${state().name}`}
-					aria-haspopup="dialog"
-				>
-					<span class="sample-key">
-						<PriorityGlyph priority={props.ticket.priority} />
-						{props.ticket.key}
-					</span>
-					<span class="sample-title">{props.ticket.title}</span>
-					<span class="handoff-state">
-						<StateGlyph
-							category={state().category}
-							name={state().name}
-						/>
-						{state().name}
-					</span>
-					<span class="sample-label" data-tone={props.ticket.tone}>
-						{props.ticket.label}
-					</span>
-				</button>
-				<span class="handoff-pointer human" aria-hidden="true">
-					Jane
-				</span>
-				<span class="handoff-pointer agent" aria-hidden="true">
-					<SiteIcon name="agent" /> Agent
-				</span>
-			</div>
-		</section>
-	);
-}
-
 // An isolated example. A visitor can try a handoff without an account or writes.
-function Demo() {
+export function IssuesDemo() {
 	const [issues, setIssues] = createSignal(tickets);
 	const [mode, setMode] = createSignal<"board" | "list">("list");
 	const [selected, setSelected] = createSignal<Ticket>();
@@ -156,19 +94,13 @@ function Demo() {
 	}
 	return (
 		<>
-			<Intro ticket={issues()[0]!} onOpen={setSelected} />
-			<section class="example" aria-label="Interactive example workspace">
+			<section class="demo" aria-label="Example issues">
 				<header>
-					<div class="example-name">
-						<span>
-							<SiteIcon name="layers" />
-						</span>
-						Web <i>/</i> Issues <small>Demo</small>
-					</div>
+					<span class="demo-place">Web / Issues</span>
 					<div
 						role="group"
 						aria-label="Example layout"
-						class="example-mode"
+						class="demo-mode"
 					>
 						<For each={["list", "board"] as const}>
 							{(layout) => (
@@ -179,7 +111,7 @@ function Demo() {
 									}
 									onClick={() => setMode(layout)}
 								>
-									<Icon name={layout} />
+									<SiteIcon name={layout} />
 									{layout === "board" ? "Board" : "List"}
 								</button>
 							)}
@@ -271,12 +203,11 @@ function Demo() {
 				</div>
 				<footer>
 					<span>
-						Open an issue to try a handoff. Changes stay in this
-						demo.
+						Open an issue to hand it from an agent to a person.
 					</span>
 					<Show when={changed()}>
 						<button onClick={() => setIssues(tickets)}>
-							Reset demo
+							Reset
 						</button>
 					</Show>
 				</footer>
@@ -324,34 +255,5 @@ function Demo() {
 				</Show>
 			</section>
 		</>
-	);
-}
-
-export default function Landing() {
-	return (
-		<SiteFrame title="Issue tracking for people and agents" compact>
-			<main class="site-width">
-				<Demo />
-			</main>
-			<footer class="site-width site-footer">
-				<span>
-					<a href="https://github.com/peculiarnewbie/bolt-issues">
-						Source on GitHub
-					</a>{" "}
-					· MIT license
-				</span>
-				<nav aria-label="Explore Issues">
-					<Link to="/docs/$topic" params={{ topic: "workspace" }}>
-						Workspace guide
-					</Link>
-					<Link to="/docs/$topic" params={{ topic: "embedding" }}>
-						Embed Issues
-					</Link>
-					<Link to="/docs/$topic" params={{ topic: "ui" }}>
-						Components
-					</Link>
-				</nav>
-			</footer>
-		</SiteFrame>
 	);
 }

@@ -1,5 +1,4 @@
-import { readInstall } from "../worker/install.ts";
-import { guideMarkdown } from "./guide-markdown.ts";
+import { guideMarkdown } from "./guide-files.ts";
 import { selectTools } from "../selection.ts";
 import { defineConfig } from "vite";
 import solid from "@solidjs/vite-plugin";
@@ -9,23 +8,8 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 const tools = selectTools(process.env.KUAU_TOOLS);
 const hasApp = tools.length > 0;
 const worker = "http://localhost:8787";
-const install = process.env.KUAU_INSTALL
-	? readInstall(process.env.KUAU_INSTALL)
-	: undefined;
 
 export default defineConfig({
-	// Only these public origins belong in the browser bundle. They differ only
-	// with Access, which keeps the workspace on its own address.
-	define: {
-		__ISSUES_SITE__: JSON.stringify(
-			install?.access && install.publicHostname
-				? {
-						site: "https://" + install.publicHostname,
-						workspace: "https://" + install.access.hostname,
-					}
-				: null,
-		),
-	},
 	// Compile the package’s TSX and StyleX in the same pass as the app.
 	optimizeDeps: { exclude: ["@kuau/ui"] },
 	plugins: [
@@ -36,11 +20,10 @@ export default defineConfig({
 				handler: (html) =>
 					html
 						.replace("/src/main.tsx", "/src/empty.ts")
-						.replace(/<meta name="description"[^>]*>/, "")
-						.replace("<title>Kuau</title>", "<title>Kuau</title>"),
+						.replace(/<meta name="description"[^>]*>/, ""),
 			},
 		},
-		hasApp && guideMarkdown(),
+		hasApp && guideMarkdown({ api: true }),
 		hasApp && tanstackRouter({ target: "solid", autoCodeSplitting: true }),
 		stylex.vite({ useCSSLayers: true }),
 		solid(),

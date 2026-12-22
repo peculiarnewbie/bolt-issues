@@ -43,6 +43,11 @@ export function parseInstall(value: Record<string, unknown>) {
 		throw new Error(
 			"Use an exact custom domain for publicHostname, without a scheme or path.",
 		);
+	// Access protects exactly one address, so there is no second one to serve.
+	if (access && publicHostname !== undefined)
+		throw new Error(
+			"Remove publicHostname: with Access, people use access.hostname. The public site is its own Worker now, see apps/site/README.md.",
+		);
 	return {
 		...signIn(value, access),
 		name: value.name,

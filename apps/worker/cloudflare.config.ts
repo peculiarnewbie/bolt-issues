@@ -23,13 +23,11 @@ export default defineConfig({
 	worker: {
 		name,
 		previewUrls: false,
-		// With Access, a public site is optional and the workspace stays behind
-		// Access on workers.dev, which cf would otherwise disable for a custom
-		// domain. With the built-in sign-in the custom domain is the only
-		// address, so sign-in cookies and redirects have one home.
+		// A custom domain is the only address, so sign-in cookies and redirects
+		// have one home. Access stays on workers.dev (install.ts).
 		...(install?.publicHostname && {
 			domains: [install.publicHostname],
-			workersDev: install.access !== undefined,
+			workersDev: false,
 		}),
 		// The newest date the pinned Wrangler's workerd supports.
 		compatibilityDate: "2026-11-30",

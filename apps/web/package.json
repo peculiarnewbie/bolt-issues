@@ -3,6 +3,9 @@
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
+	"exports": {
+		"./glyphs": "./src/components/glyphs.tsx"
+	},
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build"
@@ -25,7 +28,6 @@
 		"@solidjs/vite-plugin": "3.0.1",
 		"@stylexjs/unplugin": "0.19.2",
 		"@tanstack/router-plugin": "1.170.1",
-		"marked": "18.4.1",
 		"vite": "8.4.2"
 	}
 }

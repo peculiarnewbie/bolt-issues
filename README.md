@@ -105,6 +105,7 @@ keeps the original ledger. Turning Issues off leaves existing data in D1.
 Re-enabling it reconnects to that data.
 
 ```sh
+bun run test:site                # the public site in Chromium
 bun run test:profiles            # each build, local D1 and R2, upgrade and retries
 bun run test:profiles --browser  # also exercise the built app in Chromium
 ```

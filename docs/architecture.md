@@ -54,6 +54,7 @@ apps/
   worker/       the deployable Worker: composes core + enabled modules
   web/          Solid 2 single-page app
   web-react/    the same app in React, to show a frontend can be swapped
+  site/         the public site: static, deployed on its own
 packages/
   core/         domain: schema, issue service, sync, event log, ports
   api/          Elysia routes for the core, op() helper, permission macro

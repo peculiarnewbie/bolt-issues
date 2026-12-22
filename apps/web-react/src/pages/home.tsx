@@ -22,7 +22,8 @@ export function HomePage() {
 
 	useEffect(() => {
 		if (me && to) navigate(to, { replace: true });
-	}, [me, to, navigate]);
+		else if (!me && !loading) navigate("/sign-in", { replace: true });
+	}, [me, loading, to, navigate]);
 
 	if (loading || (me && !metaLoaded) || (me && home)) {
 		return (
@@ -40,45 +41,7 @@ export function HomePage() {
 		);
 	}
 
-	if (!me) {
-		return (
-			<div className="visitor-shell">
-				<header className="visitor-nav">
-					<div className="visitor-nav-inner">
-						<Link className="visitor-brand" to="/">
-							<span className="mark" aria-hidden="true" />
-							Kuau
-						</Link>
-						<div className="visitor-action">
-							<Link to="/sign-in" className="ui-button">
-								Sign in
-							</Link>
-						</div>
-					</div>
-				</header>
-				<main className="visitor-card">
-					<h1>
-						{home
-							? `${home.title} for people and coding agents`
-							: "Issue tracking for people and coding agents"}
-					</h1>
-					<p className="muted">
-						{home
-							? "Sign in to open the workspace."
-							: "Sign in to access your teams, live-synced issue lists, boards, schedules, and agent workflows."}
-					</p>
-					<div className="inline">
-						<Link
-							to="/sign-in"
-							className="ui-button ui-button-primary ui-button-large"
-						>
-							Sign in to workspace
-						</Link>
-					</div>
-				</main>
-			</div>
-		);
-	}
+	if (!me) return null;
 
 	return (
 		<Directory

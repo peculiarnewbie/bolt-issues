@@ -2,6 +2,7 @@ import { parseKey } from "@kuau/core/wire";
 import { Link, useLocation } from "@tanstack/solid-router";
 import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
 import { Button, Dialog, Notice, SearchField } from "@kuau/ui";
+import { guideLink } from "../../../guides";
 import { api, detailOf } from "../api";
 import { loadDirectory, loadPeople, teams } from "../directory";
 import { hasModule, home, loadMeta, meta } from "../meta";
@@ -288,10 +289,10 @@ export function Sidebar() {
 					</For>
 				</Show>
 			</div>
-			<Link class="nav-item sidebar-docs" to="/docs">
+			<a class="nav-item sidebar-docs" href={guideLink("start")}>
 				<Icon name="book" />
 				Documentation
-			</Link>
+			</a>
 			<Link class="nav-item" to="/tokens">
 				<Icon name="key" />
 				Access tokens

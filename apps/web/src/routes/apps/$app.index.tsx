@@ -17,6 +17,7 @@ import {
 	startCommands,
 } from "@kuau/client/apps";
 import { Button, Card, Notice, Spinner } from "@kuau/ui";
+import { guideLink } from "../../../../guides";
 import { AppBar, Icon } from "../../components/chrome";
 import { requireSession } from "../../session";
 
@@ -181,13 +182,9 @@ function Start(props: { store: ReturnType<typeof createAppStore> }) {
 							</Link>{" "}
 							with repos.write, and any username. What an app can
 							do is in{" "}
-							<Link
-								class="text-link"
-								to="/docs/$topic"
-								params={{ topic: "apps" }}
-							>
+							<a class="text-link" href={guideLink("apps")}>
 								the guide
-							</Link>
+							</a>
 							.
 						</p>
 					</div>

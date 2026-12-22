@@ -1,6 +1,7 @@
 import { homeWithoutIssues, type IssueSummary } from "@kuau/client/api";
 import { parseKey } from "@kuau/core/wire";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { guideLink } from "../../../guides";
 import { api, detailOf, useDirectory, useMeta, useSession } from "../hooks";
 import { getEnabledModuleNavItems, isModuleEnabled } from "../modules";
 import { Link, useLocation } from "../router";
@@ -245,10 +246,10 @@ export function Sidebar() {
 					</>
 				)}
 			</div>
-			<Link className="nav-item sidebar-docs" to="/docs">
+			<a className="nav-item sidebar-docs" href={guideLink("start")}>
 				<Icon name="book" />
 				Documentation
-			</Link>
+			</a>
 			<Link className="nav-item" to="/tokens">
 				<Icon name="key" />
 				Access tokens

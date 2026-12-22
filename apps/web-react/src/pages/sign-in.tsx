@@ -1,6 +1,6 @@
 import { safeReturnPath } from "@kuau/client/api";
 import { useEffect, useState, type FormEvent } from "react";
-import { api, detailOf, useMeta, workspaceOrigin } from "../hooks";
+import { api, detailOf, useMeta, useSession } from "../hooks";
 import { Link, useNavigate } from "../router";
 import { Button, Field, LinkButton, Notice, Spinner } from "../ui";
 
@@ -11,6 +11,7 @@ export function SignInPage(props: {
 	initialError: string | undefined;
 }) {
 	const { meta, loaded } = useMeta();
+	const { me } = useSession();
 	const navigate = useNavigate();
 	const back = safeReturnPath(props.returnTo);
 	const [error, setError] = useState(props.initialError ?? "");
@@ -23,14 +24,10 @@ export function SignInPage(props: {
 	}, []);
 
 	useEffect(() => {
-		if (workspaceOrigin) {
-			window.location.assign(workspaceOrigin + "/");
-			return;
-		}
-		if (meta?.signIn.includes("access")) {
+		// Access signs people in before the page loads.
+		if (me && meta?.signIn.includes("access"))
 			navigate("/", { replace: true });
-		}
-	}, [meta, navigate]);
+	}, [me, meta, navigate]);
 
 	const methods = meta?.signIn ?? [];
 	const has = (method: string) => methods.includes(method);
@@ -82,6 +79,18 @@ export function SignInPage(props: {
 							<>
 								{(oauth.length > 0 || has("email")) && <hr />}
 								<LocalSignIn onError={setError} onDone={done} />
+							</>
+						)}
+						{has("access") && (
+							<>
+								<p className="note">
+									Cloudflare Access signed you in, but this
+									account can't open this workspace. Ask its
+									owner to add you.
+								</p>
+								<LinkButton href="/" size="large">
+									Try again
+								</LinkButton>
 							</>
 						)}
 						{methods.length === 0 && (

@@ -4,8 +4,9 @@ import {
 	redirect,
 	useNavigate,
 } from "@tanstack/solid-router";
-import { createEffect, createSignal, For, Show, lazy } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import { Button, Dialog, Field, Empty, Notice, Spinner } from "@kuau/ui";
+import { guideLink } from "../../../guides";
 import { api } from "../api";
 import { AppBar, Icon } from "../components/chrome";
 import { createMutation, saved } from "../components/mutation";
@@ -17,12 +18,12 @@ export const Route = createFileRoute("/")({
 	loader: async () => {
 		const [person] = await Promise.all([session(), loadMeta()]);
 		const other = home();
-		if (person && other) throw redirect({ to: other.to });
+		if (!person) throw redirect({ to: "/sign-in" });
+		if (other) throw redirect({ to: other.to });
 	},
 	component: Home,
 });
 
-const Landing = lazy(() => import("../site/landing"));
 function Home() {
 	const navigate = useNavigate();
 	createEffect(
@@ -32,7 +33,7 @@ function Home() {
 		},
 	);
 	return (
-		<Show when={me()} fallback={<Landing />}>
+		<Show when={me()}>
 			{(person) => (
 				<Directory
 					owner={person().id}
@@ -121,13 +122,12 @@ function Directory(props: { owner: string; read: boolean; admin: boolean }) {
 													Create a team
 												</Button>
 											</Show>
-											<Link
-												to="/docs/$topic"
-												params={{ topic: "workspace" }}
+											<a
+												href={guideLink("workspace")}
 												class="text-link"
 											>
 												Read the workspace guide →
-											</Link>
+											</a>
 										</Empty>
 									}
 								>

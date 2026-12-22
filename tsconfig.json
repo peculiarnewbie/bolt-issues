@@ -32,6 +32,9 @@
 			"path": "apps/web"
 		},
 		{
+			"path": "apps/site"
+		},
+		{
 			"path": "apps/web-react"
 		}
 	]

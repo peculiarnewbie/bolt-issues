@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/solid-router";
-import { Guides } from "../site/guides";
+import { Guides } from "../guides";
 export const Route = createFileRoute("/docs/$topic")({
 	caseSensitive: true,
 	component: Guide,
