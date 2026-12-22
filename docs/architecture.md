@@ -1,6 +1,8 @@
 # Architecture
 
-Status: draft, 2026-12-11. Phase 0 is done; phase 1 is under way.
+Status: 2026-12-22. Issues, Git, media, apps, sign-in and access tokens are
+built and have run on a real Cloudflare account. Sections marked **Not built**
+are plans.
 
 bolt-issues is an issue tracker for teams whose agents do as much of the
 work as the people do. It runs on Cloudflare: each organisation deploys
@@ -51,7 +53,7 @@ The repo:
 apps/
   worker/       the deployable Worker: composes core + enabled modules
   web/          Solid 2 single-page app
-  cli/          `bolt`: login, issue commands, CI runner
+  web-react/    the same app in React, to show a frontend can be swapped
 packages/
   core/         domain: schema, issue service, sync, event log, ports
   api/          Elysia routes for the core, op() helper, permission macro
@@ -60,11 +62,9 @@ packages/
   ui/           component kit
 modules/
   git/          Git hosting on Cloudflare Artifacts: repos, PRs, merges
-  github/       GitHub App: events in, PR status, check statuses out
-  ci/           CI on Containers and self-hosted runners
   media/        files on R2: images, video, anything
   apps/         repositories that run: sandboxed pages and servers
-executor/       the Executor app definition
+examples/       a host that embeds the issue engine
 docs/
 ```
 
@@ -348,6 +348,8 @@ on means adding its bindings and deploying.
 
 ### 7.3 git: hosting on Cloudflare Artifacts
 
+[The guide](git.md) covers using it.
+
 - One Artifacts namespace per deployment; one repo per project.
 - Clones and fetches go straight to Artifacts with a short read token.
   Pushes to a pull request go through the Worker's smart-HTTP proxy,
@@ -355,18 +357,19 @@ on means adding its bindings and deploying.
   Nobody holds a write token for `main`.
 - Pull requests are `refs/pr/<n>/head` in the repo itself. Numbers come
   from a per-repo counter.
-- Artifacts has no merge or ref API, so test merges, merges and tags run
-  as Git commands in a container (`git-<repo>`), started by a Workflow.
-  `main` only ever moves forward.
+- Merging isn't built yet. Artifacts has no merge API.
 - Reviews are per head. An approval counts only from a session that
   couldn't push to the pull request, so an agent can review another
   agent's work but not its own.
-- `cf.artifacts.repo.pushed` events go to a Workflow that records the push
-  and appends `push` / `pr.pushed` to the log.
+- The proxy records each accepted push and appends `pr.pushed` to the log.
+  Nothing consumes pull request events yet: linking them to issues, as §6
+  describes, isn't built.
 - Its web pages: repo browser, history and blame (from a commit index in
   D1), pull request list and page, checks.
 
 ### 7.4 ci: Containers and self-hosted runners
+
+**Not built.**
 
 - A repo opts in with `.bolt/ci.json` on its default branch: steps,
   instance size, and which branches and pull requests trigger it.
@@ -386,6 +389,8 @@ on means adding its bindings and deploying.
   uses a self-hosted runner.
 
 ### 7.5 github
+
+**Not built.**
 
 A GitHub App per deployment. Webhooks (`pull_request`, `push`,
 `check_suite`) become events. Installation tokens back `CodeHost.access`.
@@ -577,6 +582,8 @@ module implements and the Worker hands over.
 
 ### 10.2 CLI (`bolt`)
 
+**Not built.** Git, the web app and the HTTP API cover what works today.
+
 - `bolt login` (device authorization). Tokens go in the OS keychain, or a
   0600 file where there's none.
 - `bolt issue list | show | create | edit | comment | next | claim |
@@ -587,6 +594,8 @@ check | release | link | attach`, all with `--json`. Text output ends
   typed from the Worker.
 
 ### 10.3 Executor
+
+**Not built.**
 
 Agents connect through Executor (executor.sh). We don't ship an MCP server
 of our own. `executor/` holds our Executor app, written the way the
@@ -660,22 +669,16 @@ What the numbers say:
 
 ## 12. Order of work
 
-0. Repo, toolchain, deploy skeleton (Worker, static app, D1, SyncRoom,
-   self-applying migrations), and today's speed measured. Done
-   2026-12-11, except a first real deploy.
-1. Core: schema, issue service, event log and ports, sync, API and
-   OpenAPI, people sign-in, the client store, and the list, board and
-   issue pages. Done so far: everything up to the API (36 operations,
-   leases included), people sign-in, the client store, the list page
-   and a first issue page. Left: the full issue page, the board, creating
-   issues.
-2. Agents: personal access tokens, device flow, `bolt` with the
-   issue commands, the Executor app on Explore. The full OAuth server
-   follows when a hosted instance or Executor needs it.
-3. Code hosts: the github module, then the git module on Artifacts.
-4. CI: the engine, Containers, self-hosted runners.
-5. Media, projects and progress, the timeline and calendar,
-   saved views.
+Done: the core, the issue tracker, sync, the API, sign-in, access tokens, Git
+hosting, media and apps.
+
+Next:
+
+1. Merge pull requests, and report checks on them.
+2. Link pull requests to issues and move issues forward.
+3. A People page for what `invitePerson` and `updatePerson` do.
+4. CI, the GitHub module, device authorization and the OAuth server, when
+   someone needs them.
 
 ## 13. Open
 

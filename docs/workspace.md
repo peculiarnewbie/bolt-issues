@@ -20,12 +20,12 @@ default list and clears the search.
 All five layouts use the same open issues. Switching layouts keeps your
 search and filters.
 
-| Layout | Use it to |
-| --- | --- |
-| List | Scan titles grouped by state or priority. |
-| Table | Compare assignees, labels and recent changes side by side. |
-| Board | See each open state as a column. Use its plus button to start an issue in that state. |
-| Timeline | See start and due dates across the weeks in a month. A single date occupies one day. |
+| Layout   | Use it to                                                                                                                   |
+| -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| List     | Scan titles grouped by state or priority.                                                                                   |
+| Table    | Compare assignees, labels and recent changes side by side.                                                                  |
+| Board    | See each open state as a column. Use its plus button to start an issue in that state.                                       |
+| Timeline | See start and due dates across the weeks in a month. A single date occupies one day.                                        |
 | Calendar | Place issues by due date, start date or creation date. Open the missing-date count below the calendar for unscheduled work. |
 
 Set dates and change state in the issue's **Properties**. The calendar and
@@ -56,11 +56,11 @@ sidebar search. Closing an issue keeps its history.
 
 ## Keyboard shortcuts
 
-| Key | Action |
-| --- | --- |
-| `Ctrl K` or `⌘ K` | Search across teams |
-| `/` | Focus the team's local search |
-| `c` | Create an issue if you can write |
-| `j` and `k` | Move between rows in a list or table |
-| `Enter` | Open the focused row |
-| `Escape` | Clear local search or dismiss a dialog |
+| Key               | Action                                 |
+| ----------------- | -------------------------------------- |
+| `Ctrl K` or `⌘ K` | Search across teams                    |
+| `/`               | Focus the team's local search          |
+| `c`               | Create an issue if you can write       |
+| `j` and `k`       | Move between rows in a list or table   |
+| `Enter`           | Open the focused row                   |
+| `Escape`          | Clear local search or dismiss a dialog |

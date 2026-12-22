@@ -10,9 +10,9 @@ From a signed-in local workspace, try this read-only example in the
 browser console. Same-origin requests include your session cookie.
 
 ```js
-const response = await fetch("/api/v1/teams?overview=true")
-if (!response.ok) throw new Error((await response.json()).detail)
-console.table(await response.json())
+const response = await fetch("/api/v1/teams?overview=true");
+if (!response.ok) throw new Error((await response.json()).detail);
+console.table(await response.json());
 ```
 
 Outside the browser, send an [access token](sign-in.md#access-tokens) as
@@ -25,15 +25,15 @@ and metadata.
 
 ## Read and search
 
-| Request | Result |
-| --- | --- |
-| `GET /api/v1/teams` | Team keys and names. Add `?overview=true` for counts. |
-| `GET /api/v1/issues?team=WEB&agentReady=true` | Open issues marked ready for an agent. |
-| `GET /api/v1/issues?search=filters&closed=true` | Matching titles across teams, including closed work. |
-| `GET /api/v1/issues/WEB-1` | One issue with criteria, links, sub-issues and recent history. |
-| `GET /api/v1/issues/WEB-1/history` | Issue events, newest first. |
-| `GET /api/v1/issues/WEB-1/comments` | The comment thread. |
-| `GET /api/v1/sync/teams/WEB` | Team snapshot, including workflow IDs and categories in `states`. |
+| Request                                         | Result                                                            |
+| ----------------------------------------------- | ----------------------------------------------------------------- |
+| `GET /api/v1/teams`                             | Team keys and names. Add `?overview=true` for counts.             |
+| `GET /api/v1/issues?team=WEB&agentReady=true`   | Open issues marked ready for an agent.                            |
+| `GET /api/v1/issues?search=filters&closed=true` | Matching titles across teams, including closed work.              |
+| `GET /api/v1/issues/WEB-1`                      | One issue with criteria, links, sub-issues and recent history.    |
+| `GET /api/v1/issues/WEB-1/history`              | Issue events, newest first.                                       |
+| `GET /api/v1/issues/WEB-1/comments`             | The comment thread.                                               |
+| `GET /api/v1/sync/teams/WEB`                    | Team snapshot, including workflow IDs and categories in `states`. |
 
 Issue lists return 50 results by default. Use `limit` up to 200 and
 increase `offset` to fetch the next page. Resolve assignee IDs with
@@ -55,18 +55,19 @@ installation where you can write to the `WEB` team. It prints the allocated
 issue key and team version.
 
 ```js
-const id = crypto.randomUUID()
-const create = () => fetch("/api/v1/issues", {
-  method: "POST",
-  headers: { "Content-Type": "application/json", "Mutation-Id": id },
-  body: JSON.stringify({
-    team: "WEB",
-    title: "Keep filters when returning to the list",
-    criteria: ["The selected label is still applied."],
-    agentReady: true
-  })
-})
-console.log(await (await create()).json())
+const id = crypto.randomUUID();
+const create = () =>
+	fetch("/api/v1/issues", {
+		method: "POST",
+		headers: { "Content-Type": "application/json", "Mutation-Id": id },
+		body: JSON.stringify({
+			team: "WEB",
+			title: "Keep filters when returning to the list",
+			criteria: ["The selected label is still applied."],
+			agentReady: true,
+		}),
+	});
+console.log(await (await create()).json());
 ```
 
 Use `PATCH /api/v1/issues/WEB-1` with only the fields to change. For

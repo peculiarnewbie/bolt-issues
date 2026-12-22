@@ -27,11 +27,11 @@ token with `apps.read`, `apps.write`, `repos.read` and `repos.write`.
 
 ## What's in the repository
 
-| Path | What it is |
-| --- | --- |
-| `public/` | What browsers load, starting with `index.html`. |
-| `server/index.js` | The server, if the app needs one. |
-| `app.json` | Optional. Names other places for the two above. |
+| Path              | What it is                                      |
+| ----------------- | ----------------------------------------------- |
+| `public/`         | What browsers load, starting with `index.html`. |
+| `server/index.js` | The server, if the app needs one.               |
+| `app.json`        | Optional. Names other places for the two above. |
 
 Anything else stays in the repository and is never served.
 
@@ -82,12 +82,12 @@ The page calls it with plain `fetch("./votes")`. WebSockets work too:
 `new WebSocket(new URL("./live", document.baseURI))` reaches the same `fetch`,
 and `this.ctx.acceptWebSocket()` lets the app sleep between messages.
 
-| In the server | What it gives |
-| --- | --- |
-| `this.ctx.storage.sql` | The app's database. |
-| `this.env.FILES` | The app's own files: `get(name)`, `put(name, body, { type })`, `delete(name)`, `list({ prefix })`. Up to 32 MiB each. |
+| In the server                                             | What it gives                                                                                                                   |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `this.ctx.storage.sql`                                    | The app's database.                                                                                                             |
+| `this.env.FILES`                                          | The app's own files: `get(name)`, `put(name, body, { type })`, `delete(name)`, `list({ prefix })`. Up to 32 MiB each.           |
 | `x-user-id`, `x-user-name`, `x-user-email`, `x-user-role` | Who's calling. They're always set and a page can't fake them. The name is percent-encoded, as headers can't carry every letter. |
-| `x-app-data` | `live`, or the commit when it's a version someone is trying. |
+| `x-app-data`                                              | `live`, or the commit when it's a version someone is trying.                                                                    |
 
 It can import other files in its folder: `.js`, `.mjs`, `.json`, `.wasm`, and
 `.txt`, `.html` and `.sql` as text. There's no `node_modules`, so bundle what
@@ -105,7 +105,8 @@ days.
 Live follows `main`. The next person to open the app after a push gets the new
 version, and the server moves with it on the same database, so keep changes to
 your tables compatible. To roll back, press **Make live** on an older version.
-Pushes then don't go live until you press **Follow the latest again**.
+Pushes then don't go live until you press **Follow the latest again**. A tab
+that already has the app open keeps its page until the app is opened again.
 
 If you set the repository to require approvals or checks, `main` stops taking
 direct pushes. A new app's repository requires neither.
@@ -152,13 +153,13 @@ An app does learn the name, email and role of everyone who opens it.
 
 ## Requests
 
-| Request | Result |
-| --- | --- |
-| `GET /api/v1/apps` | Every app. |
-| `POST /api/v1/apps` | Makes one, with its repository. `existingRepo` uses one that's there. |
-| `GET /api/v1/apps/team-lunch` | What's live, and any problems. |
-| `PATCH /api/v1/apps/team-lunch` | Renames it, or holds a commit live with `pinnedCommit`. |
-| `DELETE /api/v1/apps/team-lunch` | Deletes the app and its data. The repository stays. |
-| `GET /api/v1/apps/team-lunch/versions` | Its commits. `from` takes a branch or commit. |
-| `POST /api/v1/apps/team-lunch/open` | An address to use it at. `version` opens another commit. |
-| `GET /api/v1/apps/team-lunch/logs` | What its server printed and threw. |
+| Request                                | Result                                                                |
+| -------------------------------------- | --------------------------------------------------------------------- |
+| `GET /api/v1/apps`                     | Every app.                                                            |
+| `POST /api/v1/apps`                    | Makes one, with its repository. `existingRepo` uses one that's there. |
+| `GET /api/v1/apps/team-lunch`          | What's live, and any problems.                                        |
+| `PATCH /api/v1/apps/team-lunch`        | Renames it, or holds a commit live with `pinnedCommit`.               |
+| `DELETE /api/v1/apps/team-lunch`       | Deletes the app and its data. The repository stays.                   |
+| `GET /api/v1/apps/team-lunch/versions` | Its commits. `from` takes a branch or commit.                         |
+| `POST /api/v1/apps/team-lunch/open`    | An address to use it at. `version` opens another commit.              |
+| `GET /api/v1/apps/team-lunch/logs`     | What its server printed and threw.                                    |

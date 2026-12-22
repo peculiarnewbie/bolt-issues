@@ -28,6 +28,13 @@ export const chapters = [
 		section: "Integration",
 	},
 	{
+		source: "docs/git.md",
+		key: "git",
+		name: "Git hosting",
+		icon: "code",
+		section: "Integration",
+	},
+	{
 		source: "docs/apps.md",
 		key: "apps",
 		name: "Apps",

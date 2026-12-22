@@ -10,7 +10,7 @@
 		"build": "bun scripts/build.mjs && cf build",
 		"bundle": "bun scripts/build.mjs",
 		"deploy:dry-run": "bun ../../scripts/build-web.mjs && bun scripts/build.mjs && cf deploy --dry-run",
-		"deploy": "bun ../../scripts/build-web.mjs && bun scripts/build.mjs && cf deploy"
+		"deploy": "bun scripts/require-install.ts && bun ../../scripts/build-web.mjs && bun scripts/build.mjs && cf deploy"
 	},
 	"dependencies": {
 		"@bolt-issues/api": "workspace:*",

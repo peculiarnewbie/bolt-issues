@@ -1,0 +1,40 @@
+name: Check
+on:
+    pull_request:
+    push:
+        branches: [main]
+permissions:
+    contents: read
+concurrency:
+    group: check-${{ github.ref }}
+    cancel-in-progress: true
+jobs:
+    check:
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - name: Types, tests and generated files
+                      run: |
+                          bun check
+                          bun test
+                          bun fmt --check
+                          bun scripts/migrations.ts --check
+                          bun scripts/cloudflare-config.ts --check
+                    - name: Every build in a browser
+                      run: bun run test:profiles --browser
+                    - name: Packed libraries
+                      run: |
+                          bun run test:embedded
+                          bun run test:ui
+        name: ${{ matrix.name }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+            - run: bun install --frozen-lockfile
+            - run: echo "CHROMIUM_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+            - run: ${{ matrix.run }}

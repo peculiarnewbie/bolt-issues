@@ -2,7 +2,7 @@
 name: deploy-bolt-issues
 description: Install, upgrade, verify or roll back this repository's Issues Worker in an operator's own Cloudflare account using the pinned cf CLI. Use for live installations and deployment rehearsals.
 metadata:
-  version: "1.2.0"
+    version: "1.2.0"
 ---
 
 # Deploy Bolt Issues

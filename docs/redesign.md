@@ -13,17 +13,11 @@ to repeat the deployment. You own the code, data, access policies and bill.
 That request is the design test. The team keeps its repository where it is,
 chooses the integration and needs no account with the project maintainers.
 
-The [original architecture](architecture.md) describes the issue tracker.
-Stages 01 and 02 now run locally. The [build selection](../apps/selection.ts)
-supports `issues` and `none`. The [profile tests](../apps/worker/scripts/test-profiles.mjs)
-exercise both Workers, safe retries and the populated database upgrade.
-Use `bun run test:profiles --browser` to include the browser workflow.
-Stage 03 adds the [deployment guide](deploy.md), a hostname-based Access
-adapter and a [live upgrade check](../apps/worker/scripts/test-live.mjs).
-The standalone adapter currently admits one named owner and optional
-read-only service identities. Embedded hosts supply their own policy.
-Git hosting, CI, broader identity mappings and the connector APIs below
-remain proposals.
+> **This is the proposal the project was reorganised around, kept for its
+> reasoning.** For what exists, read the [README](../README.md) and
+> [architecture](architecture.md). Choosing tools, installing with an agent,
+> embedding Issues, Git hosting and media are built. CI, outbound webhooks,
+> `/api/v1/capabilities` and the connectors aren't.
 
 **Read by goal**
 
@@ -41,12 +35,12 @@ remain proposals.
 
 ## 1. What we ship
 
-| Deliverable | What the person installing it gets |
-| --- | --- |
-| One application | A Worker with a static web app and the selected tools. One D1 database by default. |
-| One deployment guide for agents | A versioned `SKILL.md`, the same steps in plain documentation, tested configurations and verification commands. |
-| Independent tools | Each owns its operations, data, permissions, jobs and optional UI. A host application can consume one without adopting the whole app. |
-| Integration contracts | Typed commands, event schemas, scoped HTTP access, signed outbound webhooks and small, replaceable examples. |
+| Deliverable                     | What the person installing it gets                                                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| One application                 | A Worker with a static web app and the selected tools. One D1 database by default.                                                    |
+| One deployment guide for agents | A versioned `SKILL.md`, the same steps in plain documentation, tested configurations and verification commands.                       |
+| Independent tools               | Each owns its operations, data, permissions, jobs and optional UI. A host application can consume one without adopting the whole app. |
+| Integration contracts           | Typed commands, event schemas, scoped HTTP access, signed outbound webhooks and small, replaceable examples.                          |
 
 The project operates no central service. We do not register installations,
 hold Cloudflare credentials, manage tenants, broker logins or run a separate
@@ -143,13 +137,13 @@ a bare `cf deploy` in an unbuilt checkout can miss those steps.
 
 ## 3. What each installation contains
 
-| Selection | Resources in addition to the shared Worker, assets and D1 | First useful verification |
-| --- | --- | --- |
-| None | None | Authorized discovery works. Home offers setup guidance. No issue tables, team request, sockets or module jobs. |
-| Issues | Team sync Durable Object and lease expiry schedule | Create an issue, claim it and see an edit in another tab. |
-| Git | Artifacts namespace, merge Workflow and Git operations Container | Create a repository, push a proposed change, review and merge it without CI. |
-| CI | Run Workflow, execution Container and R2 storage for inputs, outputs and logs | Submit an immutable source archive and run a test without any repository integration. |
-| Attachments | R2 object storage | Upload and retrieve an authorized file independently of an issue. |
+| Selection   | Resources in addition to the shared Worker, assets and D1                     | First useful verification                                                                                      |
+| ----------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| None        | None                                                                          | Authorized discovery works. Home offers setup guidance. No issue tables, team request, sockets or module jobs. |
+| Issues      | Team sync Durable Object and lease expiry schedule                            | Create an issue, claim it and see an edit in another tab.                                                      |
+| Git         | Artifacts namespace, merge Workflow and Git operations Container              | Create a repository, push a proposed change, review and merge it without CI.                                   |
+| CI          | Run Workflow, execution Container and R2 storage for inputs, outputs and logs | Submit an immutable source archive and run a test without any repository integration.                          |
+| Attachments | R2 object storage                                                             | Upload and retrieve an authorized file independently of an issue.                                              |
 
 Provision each shared resource once. The scheduler runs only when a job or
 delivery consumer needs it. A combined installation is the union of its
@@ -213,12 +207,12 @@ against the expected issuer, audience, signing keys and validity times.
 Reject missing or invalid assertions. Keep same-origin checks for browser
 writes and socket upgrades.
 
-| Caller | Identity and authority |
-| --- | --- |
-| Person | Access handles sign-in through the team's identity provider. Map the verified issuer and subject to a stable local ID. |
-| Agent or external system | Give each independent caller a [service token](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/) and a Service Auth policy. Map the verified service identity to explicit application permissions. |
-| Scheduled task or integration | Give it a named internal identity with only the operations and resources it needs. Record the triggering event and initiating actor separately. |
-| Embedded installation | The host supplies a trusted identity adapter and permission policy. It can keep its existing sign-in and transport. |
+| Caller                        | Identity and authority                                                                                                                                                                                                                                 |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Person                        | Access handles sign-in through the team's identity provider. Map the verified issuer and subject to a stable local ID.                                                                                                                                 |
+| Agent or external system      | Give each independent caller a [service token](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/) and a Service Auth policy. Map the verified service identity to explicit application permissions. |
+| Scheduled task or integration | Give it a named internal identity with only the operations and resources it needs. Record the triggering event and initiating actor separately.                                                                                                        |
+| Embedded installation         | The host supplies a trusted identity adapter and permission policy. It can keep its existing sign-in and transport.                                                                                                                                    |
 
 A service token identifies a machine. Its [application token](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/application-token/)
 can have an empty `sub`. Use the verified service identifier, such as
@@ -323,11 +317,11 @@ Expose the missing requirement to the operator without exposing secret values.
 
 ## 6. Three ways to integrate
 
-| Need | Interface | Product redeploy? |
-| --- | --- | --- |
-| Call a tool from an existing system | Authenticated HTTP operations, typed client if desired | No |
-| React to a tool from an existing system | Authorized event subscription and signed outbound webhook | No, once delivery support is installed |
-| Add a provider, custom UI or local policy | Reviewed TypeScript adapter in the deployment checkout | Yes |
+| Need                                      | Interface                                                 | Product redeploy?                      |
+| ----------------------------------------- | --------------------------------------------------------- | -------------------------------------- |
+| Call a tool from an existing system       | Authenticated HTTP operations, typed client if desired    | No                                     |
+| React to a tool from an existing system   | Authorized event subscription and signed outbound webhook | No, once delivery support is installed |
+| Add a provider, custom UI or local policy | Reviewed TypeScript adapter in the deployment checkout    | Yes                                    |
 
 Use a **command** to request a change, a **capability** to obtain an operation
 from a provider and an **event** to describe a fact that already happened.
@@ -383,19 +377,19 @@ uploaded files. The example digest is illustrative.
 
 ```json
 {
-  "source": "acme-builds/ci",
-  "id": "event_18",
-  "kind": "ci.run.completed",
-  "schemaVersion": 1,
-  "subject": "ci:run_18",
-  "at": "2026-12-12T10:01:00Z",
-  "correlationId": "release-push-284",
-  "payload": {
-    "runId": "run_18",
-    "attempt": 1,
-    "outcome": "passed",
-    "digest": "sha256:67ce153ab51a8c008bb6e2a96e8600daf5d4a0037bec7320315f82e7cc35ca7d"
-  }
+	"source": "acme-builds/ci",
+	"id": "event_18",
+	"kind": "ci.run.completed",
+	"schemaVersion": 1,
+	"subject": "ci:run_18",
+	"at": "2026-12-12T10:01:00Z",
+	"correlationId": "release-push-284",
+	"payload": {
+		"runId": "run_18",
+		"attempt": 1,
+		"outcome": "passed",
+		"digest": "sha256:67ce153ab51a8c008bb6e2a96e8600daf5d4a0037bec7320315f82e7cc35ca7d"
+	}
 }
 ```
 
@@ -408,12 +402,12 @@ Use a trusted workflow definition independent of the revision being tested.
 
 ### Other recipes people can choose
 
-| Input | Optional policy | Command |
-| --- | --- | --- |
-| Pull request opened | Parse issue keys and distinguish fixes from mentions | Link matching issues |
-| Change merged | Move forward only when the last fixing change has landed | Update issue state |
-| Failed run | Group by project and failure signature | Open or update one issue |
-| Issue claimed | Apply the team's naming rule | Suggest a branch |
+| Input               | Optional policy                                          | Command                  |
+| ------------------- | -------------------------------------------------------- | ------------------------ |
+| Pull request opened | Parse issue keys and distinguish fixes from mentions     | Link matching issues     |
+| Change merged       | Move forward only when the last fixing change has landed | Update issue state       |
+| Failed run          | Group by project and failure signature                   | Open or update one issue |
+| Issue claimed       | Apply the team's naming rule                             | Suggest a branch         |
 
 Publish these as small examples with fixtures. Teams can change the rules
 without forking the engines. Installing Git alongside Issues has no implicit
@@ -423,12 +417,12 @@ permission to move work. A check can come from any CI system.
 
 An agent should be able to answer four questions using the live installation.
 
-| Question | Contract |
-| --- | --- |
-| What is installed? | `GET /api/v1/meta` with active names, versions and discovery links. Preserve existing fields. |
-| Who am I and what may I do? | `GET /api/v1/me` with verified actor, credential kind and effective permissions. |
-| What can I call? | `GET /openapi.json` for the enabled operations, schemas, permission requirements and agent annotations. |
-| What can I connect? | Proposed `GET /api/v1/capabilities` for versioned capabilities, provider IDs, accepted inputs, emitted event schemas and example payloads. |
+| Question                    | Contract                                                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| What is installed?          | `GET /api/v1/meta` with active names, versions and discovery links. Preserve existing fields.                                              |
+| Who am I and what may I do? | `GET /api/v1/me` with verified actor, credential kind and effective permissions.                                                           |
+| What can I call?            | `GET /openapi.json` for the enabled operations, schemas, permission requirements and agent annotations.                                    |
+| What can I connect?         | Proposed `GET /api/v1/capabilities` for versioned capabilities, provider IDs, accepted inputs, emitted event schemas and example payloads. |
 
 Publish the event and operation descriptions from the same declarations
 used by the build and validators. Keep deployment-only requirements in the
@@ -560,12 +554,12 @@ from the open list.
 
 ### Separate confirmed state from what the user sees
 
-| Responsibility | What it owns |
-| --- | --- |
-| Source | Pull, subscribe, reconnect and translate the transport protocol |
+| Responsibility  | What it owns                                                        |
+| --------------- | ------------------------------------------------------------------- |
+| Source          | Pull, subscribe, reconnect and translate the transport protocol     |
 | Confirmed cache | Server rows, tombstones, metadata and the cursor persisted together |
-| Pending changes | Ordered field patches, mutation IDs and acknowledgements |
-| Solid adapter | Derived visible rows and minimal field-level updates |
+| Pending changes | Ordered field patches, mutation IDs and acknowledgements            |
+| Solid adapter   | Derived visible rows and minimal field-level updates                |
 
 Always apply incoming server rows to confirmed state, including rows being
 edited. Reapply only the still-pending fields for display. Persist confirmed
@@ -675,14 +669,14 @@ authorized operators. Correlate a command, event, run and delivery by ID.
 
 ## 12. Delivery order and proof
 
-| Phase | Work | Exit condition |
-| --- | --- | --- |
-| 1. Establish a safe baseline | Fix the clock-dependent lease test, atomic claims, parent invalidation, mutation receipts, optimistic reconciliation and missing response schemas. | Failure injection leaves no partial claim. A duplicate create returns the same issue. Concurrent edits converge. Existing operation IDs remain stable. |
-| 2. Make Issues optional | Separate shared and issue migrations, introduce the typed registration path, move issue-specific operations and UI behind it. | An empty install and an Issues-only install both build. A populated database upgrades without losing data. |
-| 3. Prove agent installation | Add the deployment skill, Access adapter, owner configuration, upgrade instructions and real-account smoke tests. | An agent deploys Issues from a clean checkout, verifies access and live updates, reruns setup and upgrades without creating a second database. |
-| 4. Prove independence with CI | Accept immutable uploads, run a trusted workflow, expose results, signed delivery and discovery. | An agent connects an external system to CI without enabling Git or Issues. Duplicate delivery starts one intended run. |
-| 5. Add independent Git hosting | Ship repositories, proposed changes, reviews and merges. Provide opt-in connectors for checks and issue automation. | Git works alone. An external check and the bundled CI can satisfy the same policy. |
-| 6. Prove reuse and extend | Run the external-consumer fixture, add the first independently consumed release and optional attachments. | A second application uses the client or a tool without importing the standalone Worker or replacing its authentication. |
+| Phase                          | Work                                                                                                                                               | Exit condition                                                                                                                                         |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. Establish a safe baseline   | Fix the clock-dependent lease test, atomic claims, parent invalidation, mutation receipts, optimistic reconciliation and missing response schemas. | Failure injection leaves no partial claim. A duplicate create returns the same issue. Concurrent edits converge. Existing operation IDs remain stable. |
+| 2. Make Issues optional        | Separate shared and issue migrations, introduce the typed registration path, move issue-specific operations and UI behind it.                      | An empty install and an Issues-only install both build. A populated database upgrades without losing data.                                             |
+| 3. Prove agent installation    | Add the deployment skill, Access adapter, owner configuration, upgrade instructions and real-account smoke tests.                                  | An agent deploys Issues from a clean checkout, verifies access and live updates, reruns setup and upgrades without creating a second database.         |
+| 4. Prove independence with CI  | Accept immutable uploads, run a trusted workflow, expose results, signed delivery and discovery.                                                   | An agent connects an external system to CI without enabling Git or Issues. Duplicate delivery starts one intended run.                                 |
+| 5. Add independent Git hosting | Ship repositories, proposed changes, reviews and merges. Provide opt-in connectors for checks and issue automation.                                | Git works alone. An external check and the bundled CI can satisfy the same policy.                                                                     |
+| 6. Prove reuse and extend      | Run the external-consumer fixture, add the first independently consumed release and optional attachments.                                          | A second application uses the client or a tool without importing the standalone Worker or replacing its authentication.                                |
 
 Run the build, import-boundary checks, served OpenAPI checks, migrations and
 route tests for all eight subsets of Issues, Git and CI, including none.
