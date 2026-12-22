@@ -357,7 +357,12 @@ on means adding its bindings and deploying.
   Nobody holds a write token for `main`.
 - Pull requests are `refs/pr/<n>/head` in the repo itself. Numbers come
   from a per-repo counter.
-- Merging isn't built yet. Artifacts has no merge API.
+- Artifacts has no merge API, so the Worker merges: it finds the common
+  ancestor, merges folder by folder and pushes a pack with the new folders and
+  the merge commit. A file both sides changed is a conflict to solve in Git.
+  The push names the commit the branch was at, so it fails if that moved.
+- Checks come from outside, through `reportCheck`. Like an approval, one can't
+  come from a credential that pushed the pull request.
 - Reviews are per head. An approval counts only from a session that
   couldn't push to the pull request, so an agent can review another
   agent's work but not its own.
@@ -674,10 +679,9 @@ hosting, media and apps.
 
 Next:
 
-1. Merge pull requests, and report checks on them.
-2. Link pull requests to issues and move issues forward.
-3. A People page for what `invitePerson` and `updatePerson` do.
-4. CI, the GitHub module, device authorization and the OAuth server, when
+1. Link pull requests to issues and move issues forward.
+2. A People page for what `invitePerson` and `updatePerson` do.
+3. CI, the GitHub module, device authorization and the OAuth server, when
    someone needs them.
 
 ## 13. Open

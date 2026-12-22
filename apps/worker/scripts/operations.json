@@ -73,7 +73,9 @@
 		"listRepoChanges",
 		"listRepoCommits",
 		"listRepos",
+		"mergePullRequest",
 		"removeContributor",
+		"reportCheck",
 		"submitPrReview",
 		"updatePullRequest",
 		"updateRepoSettings"

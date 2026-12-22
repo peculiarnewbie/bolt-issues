@@ -83,6 +83,7 @@ function PrDetailPage() {
 
 	const updateMutation = createMutation();
 	const closeMutation = createMutation();
+	const mergeMutation = createMutation();
 	const commentMutation = createMutation();
 
 	let seq = 0;
@@ -227,6 +228,26 @@ function PrDetailPage() {
 					await gitApi.closePullRequest(
 						current.repo,
 						current.number,
+						options,
+					),
+				);
+				await reload();
+			},
+		);
+	};
+
+	const mergePr = (head: string) => {
+		const current = pr();
+		if (!current) return;
+		setActionError(null);
+		void mergeMutation.run(
+			{ repo: current.repo, number: current.number, head },
+			async (options) => {
+				saved(
+					await gitApi.mergePullRequest(
+						current.repo,
+						current.number,
+						head,
 						options,
 					),
 				);
@@ -411,13 +432,15 @@ function PrDetailPage() {
 								when={
 									actionError() ||
 									updateMutation.error() ||
-									closeMutation.error()
+									closeMutation.error() ||
+									mergeMutation.error()
 								}
 							>
 								<Notice error>
 									{actionError() ||
 										updateMutation.error() ||
-										closeMutation.error()}
+										closeMutation.error() ||
+										mergeMutation.error()}
 								</Notice>
 							</Show>
 
@@ -511,6 +534,9 @@ function PrDetailPage() {
 												busy={reviewBusy()}
 												reviewError={reviewError()}
 												onSubmitReview={submitReview}
+												canMerge={ctx.canAdmin()}
+												merging={mergeMutation.pending()}
+												onMerge={mergePr}
 											/>
 										)}
 									</Show>

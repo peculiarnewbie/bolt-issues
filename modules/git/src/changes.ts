@@ -6,6 +6,7 @@ export type GitCommit = Omit<
 	"parents" | "committer" | "committedAt"
 > & {
 	parents?: readonly string[];
+	committedAt?: number;
 };
 
 export interface GitRead {

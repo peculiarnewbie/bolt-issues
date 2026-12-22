@@ -5,6 +5,7 @@ import { Problem } from "@bolt-issues/core";
 import type { ArtifactsWorkerBinding } from "./artifacts";
 import {
 	BlameSchema,
+	CheckSchema,
 	CommitSha,
 	ContributorSchema,
 	HISTORY_CURSOR_RE,
@@ -680,6 +681,69 @@ export const gitRoutes = <Env extends GitEnv>({
 					asGitActor(actor),
 					params.repo,
 					params.number,
+					body,
+				),
+		)
+		.post(
+			"/repos/:repo/pulls/:number/merge",
+			{
+				headers: mutationHeaders,
+				...pullsOp({
+					id: "mergePullRequest",
+					summary: "Merge a pull request",
+					description:
+						"Merges a ready pull request into its base branch with a merge " +
+						"commit. Maintainers only. Call getPrReadiness first and send the " +
+						"`head` you checked: a 409 says what's in the way, such as a newer " +
+						"push, a missing approval or files that both sides changed. An app's " +
+						"repository goes live with the merge.",
+					permission: "repos.write",
+					agent: "destructive",
+				}),
+				params: t.Object({
+					repo: RepoNameParam,
+					number: PrNumberParam,
+				}),
+				body: t.Object({ head: CommitSha }),
+				response: PullRequestSchema,
+			},
+			({ actor, params, body }) =>
+				gitServiceFor(services).mergePullRequest(
+					asGitActor(actor),
+					params.repo,
+					params.number,
+					body.head,
+				),
+		)
+		.post(
+			"/repos/:repo/commits/:commit/checks",
+			{
+				headers: mutationHeaders,
+				...pullsOp({
+					id: "reportCheck",
+					summary: "Report a check on a commit",
+					description:
+						"Records the result of a check, such as a CI run, on a commit. " +
+						"Reporting the same `context` again replaces it. A pull request that " +
+						"requires the check can merge once it's passing on its head. " +
+						"Maintainers only, and not with a session or token that pushed the " +
+						"pull request.",
+					permission: "repos.write",
+					agent: "write",
+				}),
+				params: t.Object({ repo: RepoNameParam, commit: CommitSha }),
+				body: t.Object({
+					context: CheckSchema.properties.context,
+					state: CheckSchema.properties.state,
+					url: t.Optional(t.String({ maxLength: 2000 })),
+				}),
+				response: CheckSchema,
+			},
+			({ actor, params, body }) =>
+				gitServiceFor(services).reportCheck(
+					asGitActor(actor),
+					params.repo,
+					params.commit,
 					body,
 				),
 		)

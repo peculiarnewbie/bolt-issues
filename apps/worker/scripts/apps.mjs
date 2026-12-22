@@ -115,6 +115,8 @@ export async function checkout(cloneUrl, token) {
 	await git("config", "user.name", "Jane");
 	await git("config", "user.email", "jane@example.com");
 	return {
+		dir,
+		git,
 		async push(files, message, branch = "main") {
 			for (const [path, text] of Object.entries(files)) {
 				const to = join(dir, path);
