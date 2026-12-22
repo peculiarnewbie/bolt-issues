@@ -33,9 +33,17 @@ const englishOnly = {
 	},
 };
 
-const issues = selectTools(process.env.BOLT_TOOLS).includes("issues");
-const entry = issues ? "src/index.ts" : "src/empty.ts";
-const routes = issues ? "src/app.ts" : "src/empty-app.ts";
+const tools = selectTools(process.env.BOLT_TOOLS);
+const issues = tools.includes("issues");
+const git = tools.includes("git");
+const [entry, routes] =
+	issues && git
+		? ["src/full-index.ts", "src/full-app.ts"]
+		: issues
+			? ["src/index.ts", "src/app.ts"]
+			: git
+				? ["src/git-index.ts", "src/git-app.ts"]
+				: ["src/empty.ts", "src/empty-app.ts"];
 // Check the same route graph that the ahead-of-time compiler will consume.
 const { checkContract } = await import("@bolt-issues/api");
 const { app } = await import("../" + routes);
@@ -66,6 +74,8 @@ for (const id of baseline.shared)
 for (const id of baseline.issues)
 	if (published.has(id) !== issues)
 		violations.push("Wrong profile for " + id);
+for (const id of baseline.git)
+	if (published.has(id) !== git) violations.push("Wrong profile for " + id);
 if (violations.length) throw new Error(violations.join("\n"));
 const options = {
 	entryPoints: [entry],

@@ -4,21 +4,19 @@ import type { TeamCache } from "@bolt-issues/client";
 import { api } from "../api";
 import { Icon } from "./chrome";
 import {
+	activeFilterCount,
 	defaults,
+	findActiveSavedView,
 	groupBy,
 	layouts,
 	parseSaved,
 	PRIORITY,
+	VIEW_SCOPES,
 	type SavedView,
 	type View,
-} from "./issue-rows";
+} from "@bolt-issues/client/views";
 import { createMutation, saved } from "./mutation";
 
-const scopes = [
-	["open", "All issues"],
-	["mine", "Assigned to me"],
-	["ready", "Agent-ready"],
-] as const;
 export function ViewToolbar(props: {
 	cache: TeamCache;
 	view: View;
@@ -83,24 +81,14 @@ export function ViewToolbar(props: {
 			setDialog(false);
 		});
 	}
-	const active = createMemo(() =>
-		views().find((item) =>
-			Object.keys(defaults).every(
-				(k) =>
-					item.view[k as keyof View] === props.view[k as keyof View],
-			),
-		),
-	);
-	const count = () =>
-		[props.view.state, props.view.priority, props.view.label].filter(
-			Boolean,
-		).length;
+	const active = createMemo(() => findActiveSavedView(views(), props.view));
+	const count = () => activeFilterCount(props.view);
 	const toggle = (which: "display" | "filter") =>
 		setMenu((m) => (m === which ? undefined : which));
 	return (
 		<>
 			<div class="views" role="group" aria-label="Issue views">
-				<For each={scopes}>
+				<For each={VIEW_SCOPES}>
 					{([scope, name]) => (
 						<button
 							type="button"

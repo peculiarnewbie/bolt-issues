@@ -19,8 +19,13 @@ export type Actor = {
 /** A request's actor, and a refreshed session cookie to send back. */
 export type Authenticated = { actor: Actor; setCookie?: string };
 
+/** A known account this deployment won't let in, and what to do about it. */
+export type Refusal = { actor?: undefined; refused: string };
+
 /**
  * Finds the actor for a request from its cookie or `Authorization`
  * header. Returns null when the request carries no valid credential.
  */
-export type Authenticate = (request: Request) => Promise<Authenticated | null>;
+export type Authenticate = (
+	request: Request,
+) => Promise<Authenticated | Refusal | null>;

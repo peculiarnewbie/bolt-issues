@@ -17,10 +17,16 @@
 			"path": "packages/ui"
 		},
 		{
+			"path": "modules/git"
+		},
+		{
 			"path": "apps/worker"
 		},
 		{
 			"path": "apps/web"
+		},
+		{
+			"path": "apps/web-react"
 		}
 	]
 }

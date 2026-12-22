@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { accessPolicy } from "./src/access-policy.ts";
+import { accessPolicy, type AccessPolicy } from "./src/access-policy.ts";
 
 // Keep account-specific settings out of the published checkout. The same
 // input drives dry runs, initial provisioning and upgrades.
@@ -20,10 +20,12 @@ export function parseInstall(value: Record<string, unknown>) {
 		throw new Error(
 			"Check the Worker name, account ID and D1 ID in BOLT_INSTALL.",
 		);
-	const access = accessPolicy(value.access);
+	const access =
+		value.access === undefined ? undefined : accessPolicy(value.access);
 	if (
-		!access.hostname.startsWith(value.name + ".") ||
-		!access.hostname.endsWith(".workers.dev")
+		access &&
+		(!access.hostname.startsWith(value.name + ".") ||
+			!access.hostname.endsWith(".workers.dev"))
 	)
 		throw new Error(
 			"Use the selected Worker's exact workers.dev hostname.",
@@ -42,10 +44,39 @@ export function parseInstall(value: Record<string, unknown>) {
 			"Use an exact custom domain for publicHostname, without a scheme or path.",
 		);
 	return {
+		...signIn(value, access),
 		name: value.name,
 		accountId: value.accountId,
 		databaseId: value.databaseId,
 		publicHostname,
-		access,
 	};
+}
+
+/**
+ * Cloudflare Access when `access` is there, otherwise the built-in sign-in
+ * with `ownerEmail`. Its secrets are set on the Worker, never written here.
+ */
+function signIn(value: Record<string, unknown>, access?: AccessPolicy) {
+	const { ownerEmail, allowedDomains = [] } = value;
+	if (access) {
+		if (ownerEmail !== undefined || value.allowedDomains !== undefined)
+			throw new Error(
+				"With Access, set access.ownerEmail. ownerEmail and allowedDomains belong to the built-in sign-in.",
+			);
+		return { access };
+	}
+	if (
+		typeof ownerEmail !== "string" ||
+		!/^[^@\s]+@[^@\s]+$/.test(ownerEmail) ||
+		!Array.isArray(allowedDomains) ||
+		!allowedDomains.every(
+			(domain): domain is string =>
+				typeof domain === "string" &&
+				/^(?:[a-z0-9-]+\.)+[a-z]{2,63}$/.test(domain),
+		)
+	)
+		throw new Error(
+			"Set ownerEmail to the owner's address, and allowedDomains to a list like example.com.",
+		);
+	return { access, ownerEmail: ownerEmail.toLowerCase(), allowedDomains };
 }

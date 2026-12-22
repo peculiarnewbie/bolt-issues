@@ -1,4 +1,5 @@
 import { Button, Card, Notice, TextArea } from "@bolt-issues/ui";
+import { formatEventText } from "@bolt-issues/client/views";
 import { createSignal, For, Show } from "solid-js";
 import { api } from "../api";
 import { nameOf } from "../directory";
@@ -108,37 +109,6 @@ export function Criteria(props: Props) {
 		</Card>
 	);
 }
-const actions: Record<string, string> = {
-	created: "created this issue",
-	commented: "commented",
-	criterion_added: "added a criterion",
-	criterion_checked: "checked a criterion",
-	criterion_unchecked: "unchecked a criterion",
-	claimed: "claimed this issue",
-	released: "released this issue",
-};
-function eventText(event: Detail["events"][number]) {
-	if (event.kind === "updated")
-		return (
-			"changed " +
-			Object.keys(event.detail)
-				.map(
-					(key) =>
-						({
-							stateId: "state",
-							assigneeId: "assignee",
-							agentReady: "agent readiness",
-							labelIds: "labels",
-							startDate: "start date",
-							dueDate: "due date",
-							body: "description",
-						})[key] ?? key,
-				)
-				.join(", ")
-		);
-	return actions[event.kind] ?? event.kind.replaceAll("_", " ");
-}
-
 type HistoryPage = Pick<Detail, "events" | "nextBefore">;
 
 function History(props: { detail: Detail }) {
@@ -209,7 +179,7 @@ function History(props: { detail: Detail }) {
 									? nameOf(event.actorId)
 									: "System"}
 							</strong>{" "}
-							{eventText(event)}
+							{formatEventText(event)}
 						</span>
 						<span class="quiet">{event.label ?? event.via}</span>
 						<Time at={event.createdAt} />

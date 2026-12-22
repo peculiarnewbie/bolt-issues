@@ -1,14 +1,9 @@
-import { accessPolicy } from "./access-policy";
 import { Elysia, t, type AnyElysia } from "elysia";
 import { openapi } from "@elysia/openapi";
 import { createAuth, operations, createProblems } from "@bolt-issues/api";
-import {
-	getPerson,
-	peopleRoutes,
-	signInMethods,
-	signInRoutes,
-} from "@bolt-issues/auth";
-import { authConfig, authenticate, authServices } from "./authenticate";
+import { getPerson, peopleRoutes, signInRoutes } from "@bolt-issues/auth";
+import { authServices } from "./auth-config";
+import { authenticate, signIn } from "./sign-in";
 import { services } from "./services";
 
 // No runtime `cloudflare:*` imports in this file or anything it imports:
@@ -19,16 +14,23 @@ const people = authServices(services);
 
 function directory() {
 	const current = services();
-	if (current.env.ACCESS_POLICY === undefined) return people();
-	const { ownerEmail } = accessPolicy(JSON.parse(current.env.ACCESS_POLICY));
-	return { db: current.db, config: { ownerEmail, now: () => new Date() } };
+	return { db: current.db, config: signIn(current).people };
 }
 const op = operations("meta");
 
+export type ApplicationOptions = {
+	issues: boolean;
+	git: boolean;
+};
+
 export function application<Routes extends AnyElysia>(
 	routes: Routes,
-	issues: boolean,
+	options: boolean | ApplicationOptions,
 ) {
+	const { issues, git } =
+		typeof options === "boolean"
+			? { issues: options, git: false }
+			: options;
 	const v1 = new Elysia({ prefix: "/api/v1" })
 		.use(auth)
 		.use(routes)
@@ -49,20 +51,27 @@ export function application<Routes extends AnyElysia>(
 					name: t.String(),
 					modules: t.Array(t.String()),
 					signIn: t.Array(t.String()),
+					signInName: t.Optional(t.String()),
 					versionId: t.Optional(t.String()),
 				}),
 			},
-			() => ({
-				name: "bolt-issues",
-				...(services().env.RELEASE && {
-					versionId: services().env.RELEASE!.id,
-				}),
-				modules: issues && services().env.SYNC_ROOM ? ["issues"] : [],
-				signIn:
-					services().env.ACCESS_POLICY !== undefined
-						? ["access"]
-						: signInMethods(authConfig(services())),
-			}),
+			() => {
+				const { methods, name: host } = signIn(services());
+				return {
+					name: "bolt-issues",
+					...(services().env.RELEASE && {
+						versionId: services().env.RELEASE!.id,
+					}),
+					modules: [
+						...(issues && services().env.SYNC_ROOM
+							? ["issues"]
+							: []),
+						...(git && services().env.ARTIFACTS ? ["git"] : []),
+					],
+					signIn: [...methods],
+					...(host && { signInName: host }),
+				};
+			},
 		);
 
 	return new Elysia({ normalize: false })

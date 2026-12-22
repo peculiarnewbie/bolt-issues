@@ -1,6 +1,12 @@
 import type { JSX } from "@solidjs/web";
 import { Link } from "@tanstack/solid-router";
 import { createSignal, Show } from "solid-js";
+import { initialsOf } from "@bolt-issues/client/api";
+import {
+	formatFullDateTime,
+	formatShortDate,
+	shortDate,
+} from "@bolt-issues/client/dates";
 import { PageBar } from "@bolt-issues/ui";
 import { person, nameOf } from "../directory";
 
@@ -23,6 +29,20 @@ const icons = {
 	plus: "M5 12h14M12 5v14",
 	logout: "M10 3H4v18h6M9 12h12m-5-5 5 5-5 5",
 	chevron: "M9 5l7 7-7 7",
+	repo: "M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2V5zm0 14a2 2 0 0 1 2-2h12",
+	branch: "M6 3v12m0 0a3 3 0 1 0 3 3 3 3 0 0 0-3-3zm12-6a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm0 0c0 6-6 6-12 6",
+	commit: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM3 12h5m8 0h5",
+	pullRequest:
+		"M6 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm0 6v12m12-6a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm0 0V9a3 3 0 0 0-3-3h-3m2-2-2 2 2 2",
+	settings:
+		"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-2.1a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V19a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+	folder: "M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z",
+	file: "M6 3h8l5 5v13H6V3zm8 0v5h5",
+	copy: "M8 8h11v13H8V8zm-3 8H4V4h11v1",
+	check: "M5 13l4 4L19 7",
+	blame: "M4 6h6M4 12h6M4 18h6M14 6h6M14 12h6M14 18h6",
+	refresh: "M21 12a9 9 0 1 1-2.6-6.4L21 8m0-5v5h-5",
+	code: "M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16",
 };
 export function Icon(props: { name: keyof typeof icons }) {
 	return (
@@ -42,13 +62,7 @@ export function Icon(props: { name: keyof typeof icons }) {
 	);
 }
 export function Avatar(props: { id: string | null }) {
-	const initials = () =>
-		nameOf(props.id)
-			.split(/\s+/)
-			.slice(0, 2)
-			.map((w) => w[0])
-			.join("")
-			.toUpperCase();
+	const initials = () => initialsOf(nameOf(props.id));
 	return (
 		<span
 			class={props.id ? "avatar" : "avatar unassigned"}
@@ -138,18 +152,11 @@ export function LabelChip(props: { label: { color: string; name: string } }) {
 		</span>
 	);
 }
-export const shortDate = new Intl.DateTimeFormat(undefined, {
-	month: "short",
-	day: "numeric",
-});
-const fullTime = new Intl.DateTimeFormat(undefined, {
-	dateStyle: "medium",
-	timeStyle: "short",
-});
+export { shortDate };
 export function Time(props: { at: string }) {
 	return (
-		<time datetime={props.at} title={fullTime.format(new Date(props.at))}>
-			{shortDate.format(new Date(props.at))}
+		<time datetime={props.at} title={formatFullDateTime(props.at)}>
+			{formatShortDate(props.at)}
 		</time>
 	);
 }

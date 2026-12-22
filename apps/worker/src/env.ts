@@ -1,4 +1,5 @@
 import type { AuthEnv } from "@bolt-issues/auth";
+import type { ArtifactsWorkerBinding } from "@bolt-issues/git";
 import type { SyncRoom } from "./sync-room";
 
 /**
@@ -10,6 +11,7 @@ export interface Env extends AuthEnv {
 	ACCESS_POLICY?: string;
 	RELEASE?: WorkerVersionMetadata;
 	SYNC_ROOM?: DurableObjectNamespace<SyncRoom>;
+	ARTIFACTS?: ArtifactsWorkerBinding;
 	/** Turns on email codes, with EMAIL_FROM as the sender. */
 	EMAIL?: SendEmail;
 	EMAIL_FROM?: string;

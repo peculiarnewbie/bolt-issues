@@ -90,7 +90,7 @@ test("a public site leaves the Access hostname and API boundary intact", async (
 			parseInstall({ ...install, publicHostname: host }),
 		).toThrow();
 	}
-	const gate = accessGate(parsed.access, keys);
+	const gate = accessGate(parsed.access!, keys);
 	const svc = await setup();
 	const req = request(await sign());
 	expect((await gate(svc, req))?.status).toBe(401);

@@ -1,12 +1,15 @@
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
-import { eq } from "drizzle-orm";
-import { users } from "@bolt-issues/core";
 import {
 	permissionsFor,
 	type Authenticated,
 	type Services,
 } from "@bolt-issues/api";
-import { fromAnotherSite } from "@bolt-issues/auth";
+import {
+	admitIdentity,
+	fromAnotherSite,
+	identityUserId,
+	type SignInAdapter,
+} from "@bolt-issues/auth";
 import { accessPolicy, type AccessPolicy } from "./access-policy";
 import type { Env } from "./env";
 import { permissionTable } from "./grants";
@@ -25,16 +28,6 @@ const deny = (status: number, detail: string) =>
 			},
 		},
 	);
-
-async function stableId(issuer: string, kind: string, subject: string) {
-	const bytes = await crypto.subtle.digest(
-		"SHA-256",
-		new TextEncoder().encode(JSON.stringify([issuer, kind, subject])),
-	);
-	return Array.from(new Uint8Array(bytes), (b) =>
-		b.toString(16).padStart(2, "0"),
-	).join("");
-}
 
 /** The standalone adapter owns verification. No Access dependency crosses into Issues. */
 export function accessGate(
@@ -101,43 +94,31 @@ export function accessGate(
 				403,
 				"Ask the deployment owner to grant access to this identity.",
 			);
-		if (service && (write || !services.env.SYNC_ROOM))
-			return deny(403, "This service has read-only Issues access.");
-		const userId = await stableId(
-			policy.issuer,
-			service ? "service" : "person",
-			subject,
-		);
-		const address = service ? userId + "@service.invalid" : email;
-		const role = service ? "viewer" : "admin";
-		const { db } = services;
-		const read = async () =>
-			(await db.select().from(users).where(eq(users.id, userId)))[0];
-		let user = await read();
-		if (!user) {
-			// Never join an existing account by an email collision.
-			await db
-				.insert(users)
-				.values({
-					id: userId,
-					email: address,
-					role,
-					name: service ? "Read-only agent" : email.split("@")[0]!,
-					createdAt: new Date().toISOString(),
-				})
-				.onConflictDoNothing();
-			user = await read();
-		}
 		if (
-			!user ||
-			user.disabledAt ||
-			user.email !== address ||
-			user.role !== role
+			service &&
+			(write || (!services.env.SYNC_ROOM && !services.env.ARTIFACTS))
 		)
-			return deny(
-				403,
-				"Check this identity's directory mapping with the owner.",
-			);
+			return deny(403, "This service has read-only access.");
+		const role = service ? "viewer" : "admin";
+		const identity = {
+			issuer: policy.issuer,
+			kind: service ? ("service" as const) : ("person" as const),
+			subject,
+		};
+		const who = await admitIdentity(
+			services.db,
+			{
+				...identity,
+				email: service
+					? (await identityUserId(identity)) + "@service.invalid"
+					: email,
+				name: service ? "Read-only agent" : undefined,
+				role,
+			},
+			{ now: () => new Date(), ownerEmail: null },
+		);
+		if ("refused" in who) return deny(403, who.refused);
+		const { userId } = who;
 		verified.set(request, {
 			actor: {
 				userId,
@@ -147,7 +128,16 @@ export function accessGate(
 				permissions: permissionsFor(
 					permissionTable(services.env),
 					role,
-					service ? ["issues.read"] : undefined,
+					service
+						? [
+								...(services.env.SYNC_ROOM
+									? (["issues.read"] as const)
+									: []),
+								...(services.env.ARTIFACTS
+									? (["repos.read"] as const)
+									: []),
+							]
+						: undefined,
 				),
 			},
 		});
@@ -155,10 +145,21 @@ export function accessGate(
 }
 
 let gate: ReturnType<typeof accessGate> | undefined;
-/** Called before discovery, API and socket routes. No cookie fallback in Access mode. */
-export function checkAccess(services: Services<Env>, request: Request) {
-	const value = services.env.ACCESS_POLICY;
-	if (value === undefined) return;
-	gate ??= accessGate(accessPolicy(JSON.parse(value)));
-	return gate(services, request);
+
+/** Cloudflare Access in front of the whole deployment. No cookie fallback. */
+export function accessSignIn(
+	services: Services<Env>,
+	value: string,
+): SignInAdapter {
+	const policy = accessPolicy(JSON.parse(value));
+	return {
+		methods: ["access"],
+		gate: (request) => (gate ??= accessGate(policy))(services, request),
+		authenticate: (request) => Promise.resolve(accessActor(request)),
+		people: {
+			now: () => new Date(),
+			ownerEmail: policy.ownerEmail,
+			managedBy: { name: "Cloudflare Access", roles: true },
+		},
+	};
 }

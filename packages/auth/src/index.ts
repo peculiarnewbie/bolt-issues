@@ -1,8 +1,10 @@
+export * from "./adapter";
 export * from "./auth-sql";
 export { authenticate, fromAnotherSite } from "./authenticate";
 export * from "./config";
 export { Keys } from "./crypto";
 export { sendCode, verifyCode } from "./email-codes";
+export * from "./identity";
 export { migrations as authMigrations } from "./migrations.generated";
 export * from "./people";
 export { admit, SignInRefused, type Admitted, type Profile } from "./policy";

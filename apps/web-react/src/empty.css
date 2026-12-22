@@ -1,0 +1,47 @@
+:root {
+	color-scheme: light dark;
+	font:
+		16px/1.6 system-ui,
+		sans-serif;
+	background: light-dark(#fff, #161616);
+	color: light-dark(#181818, #fafafa);
+}
+body {
+	margin: 0;
+}
+.empty-install {
+	max-width: 34rem;
+	margin: 14vh auto;
+	padding: 1.5rem;
+}
+.install-name {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	font-weight: 600;
+}
+.install-name::before {
+	content: "";
+	width: 24px;
+	height: 24px;
+	background: url("./mark.svg") center/contain no-repeat;
+}
+.empty-install h1 {
+	margin: 34px 0 16px;
+	font-size: clamp(2rem, 6vw, 3rem);
+	line-height: 1.1;
+	letter-spacing: -0.05em;
+}
+.empty-install p {
+	color: light-dark(#5c5c5c, #bcbcbc);
+	overflow-wrap: anywhere;
+}
+.empty-install pre {
+	background: light-dark(#f5f5f5, #222);
+	padding: 17px;
+	white-space: pre-wrap;
+	border-radius: 9px;
+}
+.empty-install code {
+	font-size: 14px;
+}

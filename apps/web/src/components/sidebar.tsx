@@ -3,7 +3,8 @@ import { Link, useLocation } from "@tanstack/solid-router";
 import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
 import { Button, Dialog, Notice, SearchField } from "@bolt-issues/ui";
 import { api, detailOf } from "../api";
-import { loadDirectory, teams } from "../directory";
+import { loadDirectory, loadPeople, teams } from "../directory";
+import { hasModule, isGitOnly, loadMeta, meta } from "../meta";
 import { me, signOut } from "../session";
 import { Avatar, drawer, Icon, setDrawer, ToggleNavigation } from "./chrome";
 
@@ -133,11 +134,27 @@ function Search(props: { dismiss: () => void }) {
 export function Sidebar() {
 	const [searching, setSearching] = createSignal(false);
 	const location = useLocation();
-	const owner = () =>
-		me()?.permissions.includes("issues.read") ? me()?.id : undefined;
-	createEffect(owner, (id) => {
-		if (id) loadDirectory(id);
+	const gitEnabled = () =>
+		hasModule("git") && !!me()?.permissions.includes("repos.read");
+	const issuesEnabled = () => {
+		const info = meta();
+		const allowed = !!me()?.permissions.includes("issues.read");
+		if (!allowed) return false;
+		if (!info) return true;
+		return info.modules.includes("issues");
+	};
+	const owner = () => (issuesEnabled() ? me()?.id : undefined);
+	onSettled(() => {
+		void loadMeta();
 	});
+	createEffect(
+		() => ({ id: me()?.id, issues: issuesEnabled(), git: gitEnabled() }),
+		({ id, issues, git }) => {
+			if (!id) return;
+			if (issues) loadDirectory(id);
+			else if (git) loadPeople(id);
+		},
+	);
 	createEffect(
 		() => location().pathname,
 		() => {
@@ -162,8 +179,9 @@ export function Sidebar() {
 	const navigation = () => (
 		<nav aria-label="Workspace" class="workspace-nav">
 			<div class="brand-row">
-				<Link to="/" class="brand">
-					<span class="mark" aria-hidden="true" /> Issues
+				<Link to={isGitOnly() ? "/repos" : "/"} class="brand">
+					<span class="mark" aria-hidden="true" />{" "}
+					{isGitOnly() ? "Repos" : "Issues"}
 				</Link>
 				<ToggleNavigation />
 			</div>
@@ -182,8 +200,12 @@ export function Sidebar() {
 						{navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl"} K
 					</kbd>
 				</button>
-				<div class="nav-links">
+			</Show>
+			<div class="nav-links">
+				<Show when={owner() || gitEnabled()}>
 					<div class="nav-heading">Workspace</div>
+				</Show>
+				<Show when={owner()}>
 					<Link
 						to="/"
 						class="nav-item"
@@ -192,9 +214,23 @@ export function Sidebar() {
 						<Icon name="teams" />
 						All teams
 					</Link>
-					<Show when={teams()?.length}>
-						<div class="nav-heading">Teams</div>
-					</Show>
+				</Show>
+				<Show when={gitEnabled()}>
+					<Link
+						to="/repos"
+						class="nav-item"
+						data-selected={
+							location().pathname.startsWith("/repos")
+								? "true"
+								: undefined
+						}
+					>
+						<Icon name="repo" />
+						Repos
+					</Link>
+				</Show>
+				<Show when={owner() && teams()?.length}>
+					<div class="nav-heading">Teams</div>
 					<For each={teams()}>
 						{(team) => (
 							<Link
@@ -216,8 +252,8 @@ export function Sidebar() {
 							</Link>
 						)}
 					</For>
-				</div>
-			</Show>
+				</Show>
+			</div>
 			<Link class="nav-item sidebar-docs" to="/docs">
 				<Icon name="book" />
 				Documentation

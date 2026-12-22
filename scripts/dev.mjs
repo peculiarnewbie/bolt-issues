@@ -12,10 +12,15 @@ import { randomBytes } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { webAppDir } from "../apps/selection.ts";
 
 const root = join(import.meta.dirname, "..");
 const worker = join(root, "apps/worker");
-const web = join(root, "apps/web");
+const web = join(root, webAppDir());
+if (!existsSync(web)) {
+	console.error(`UI app directory not found: ${web}`);
+	process.exit(1);
+}
 
 const devVars = join(worker, ".dev.vars");
 const current = existsSync(devVars) ? readFileSync(devVars, "utf8") : "";
@@ -70,4 +75,4 @@ process.on("SIGTERM", () => stop());
 
 start("build", worker, "bun", ["scripts/build.mjs", "--watch"]);
 start("worker", worker, "node_modules/.bin/cf", ["dev"]);
-start("web", web, "node_modules/.bin/vite", ["dev"]);
+start("web", web, "bun", ["run", "dev"]);

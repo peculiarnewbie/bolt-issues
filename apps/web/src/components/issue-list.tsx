@@ -5,7 +5,12 @@ import type { TeamCache } from "@bolt-issues/client";
 import type { SyncedIssue } from "@bolt-issues/core/wire";
 import { Avatar, Icon, LabelChip, Time } from "./chrome";
 import { PriorityGlyph, StateGlyph } from "./glyphs";
-import { type Group, type View, PRIORITY } from "./issue-rows";
+import {
+	flattenGroupRows,
+	type Group,
+	type View,
+	PRIORITY,
+} from "@bolt-issues/client/views";
 import { nameOf } from "../directory";
 import { VirtualList } from "./virtual-list";
 
@@ -138,11 +143,7 @@ export function IssueList(props: {
 	const groups = createMemo(
 		() => new Map(props.groups.map((g) => [g.key, g])),
 	);
-	const rows = createMemo(() =>
-		props.groups.flatMap((g) =>
-			g.key === "all" ? g.ids : ["group:" + g.key, ...g.ids],
-		),
-	);
+	const rows = createMemo(() => flattenGroupRows(props.groups));
 	return (
 		<Show
 			when={props.layout === "board"}

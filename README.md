@@ -24,8 +24,7 @@ The agent asks which account, Worker name and owner email to use. Both
 paths use the pinned Cloudflare CLI. `bun install --frozen-lockfile`
 installs it locally. No global `cf` install is required. Run
 `bun run cf --version` to verify the CLI and `bun run cf whoami` to
-check the active login. The standalone Access adapter supports an explicit
-owner and optional read-only service tokens.
+check the active login.
 
 **Available today.** Build an empty installation or enable Issues.
 The team overview shows open work, progress, review, agent readiness and
@@ -53,7 +52,9 @@ Access, integration contracts and the migration plan.
 
 ## Develop
 
-Start with Git, Bun 1.4.5 and Node.js (for example, 24.22).
+Start with Git, Bun 1.4.5 and Node.js (for example, 24.22.0). Bun runs
+the project scripts. The Cloudflare CLI needs Node.js to load
+`cloudflare.config.ts` for local development and deployment.
 
 ```sh
 git clone https://github.com/peculiarnewbie/bolt-issues.git
@@ -121,12 +122,13 @@ lease renewal. Omitting the header keeps the original behavior.
 
 ## Sign-in
 
-With `BOLT_INSTALL`, the standalone Worker uses the configured Access
-application and disables cookie sign-in endpoints. The following settings
-apply to the original cookie adapter when `BOLT_INSTALL` is unset.
-Use Worker secrets for credentials and `.dev.vars` for local development.
-The cookie adapter requires `AUTH_SECRET` and enables each sign-in method
-when its variables are set.
+People sign in with GitHub, Google or an email code. A deployment can use
+[Cloudflare Access](docs/deploy.md#option-cloudflare-access) or
+[its own application's accounts](docs/sign-in.md) instead. The settings below
+are for the built-in sign-in. Use Worker secrets for credentials and
+`.dev.vars` for local development. With `BOLT_INSTALL`, the owner, allowed
+domains and address come from that file. The built-in sign-in requires
+`AUTH_SECRET` and enables each method when its variables are set.
 
 | Variable                                   | What it does                                                                                                                             |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |

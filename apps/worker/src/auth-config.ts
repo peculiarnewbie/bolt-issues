@@ -1,16 +1,10 @@
-import { accessActor } from "./access";
 import { permissionTable } from "./grants";
 import {
-	authenticate as fromSession,
 	configFromEnv,
 	type AuthConfig,
 	type AuthServices,
 } from "@bolt-issues/auth";
-import {
-	permissionsFor,
-	type Authenticated,
-	type Services,
-} from "@bolt-issues/api";
+import { permissionsFor, type Services } from "@bolt-issues/api";
 import type { Env } from "./env";
 
 let config: AuthConfig | undefined;
@@ -42,11 +36,3 @@ export const authServices =
 		const current = services();
 		return { db: current.db, config: authConfig(current) };
 	};
-
-export const authenticate = (
-	services: Services<Env>,
-	request: Request,
-): Promise<Authenticated | null> =>
-	services.env.ACCESS_POLICY !== undefined
-		? Promise.resolve(accessActor(request))
-		: fromSession(services.db, authConfig(services), request);

@@ -2,8 +2,8 @@ import { useNavigate } from "@tanstack/solid-router";
 import { For, Show } from "solid-js";
 import { Button, Dialog, Field, TextArea, Notice } from "@bolt-issues/ui";
 import type { TeamCache } from "@bolt-issues/client";
+import { parseCriteriaText, PRIORITY } from "@bolt-issues/client/views";
 import { api } from "../api";
-import { PRIORITY } from "./issue-rows";
 import { createMutation, saved } from "./mutation";
 
 export function NewIssue(props: {
@@ -26,10 +26,7 @@ export function NewIssue(props: {
 			body: String(form.get("body")),
 			priority: Number(text("priority")),
 			agentReady: form.has("ready"),
-			criteria: text("criteria")
-				.split("\n")
-				.map((line) => line.replace(/^[-*]\s*(\[ \]\s*)?/, "").trim())
-				.filter(Boolean),
+			criteria: parseCriteriaText(text("criteria")),
 			...(props.parent && { parentKey: props.parent }),
 			...(form.has("mine") && { assigneeId: props.owner }),
 			...(text("state") && { stateId: text("state") }),

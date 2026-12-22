@@ -17,6 +17,9 @@ export interface Permissions {
 	"issues.write": true;
 	"teams.admin": true;
 	"people.admin": true;
+	"repos.read": true;
+	"repos.write": true;
+	"repos.admin": true;
 }
 
 export type Permission = keyof Permissions & string;
@@ -56,6 +59,27 @@ export const CORE_PERMISSIONS = {
 		role: "admin",
 		tokens: false,
 		description: "Invite people and change their roles.",
+	},
+} as const satisfies PermissionTable;
+
+export const GIT_PERMISSIONS = {
+	"repos.read": {
+		role: "viewer",
+		tokens: true,
+		description:
+			"Read repositories, code, commits, pull requests, comments and reviews.",
+	},
+	"repos.write": {
+		role: "member",
+		tokens: true,
+		description:
+			"Create and update pull requests, push to PR refs, comment and review.",
+	},
+	"repos.admin": {
+		role: "admin",
+		tokens: true,
+		description:
+			"Create repositories and change repository settings and contributors.",
 	},
 } as const satisfies PermissionTable;
 

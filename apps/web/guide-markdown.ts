@@ -50,14 +50,18 @@ function render(markdown: string, source: string) {
 		);
 	};
 	renderer.code = (token) => {
-		const label = token.lang === "text prompt" ? "Copy prompt" : "Copy";
-		return (
-			'<div class="guide-code"><button type="button" data-snippet>' +
-			label +
-			"</button>" +
-			block(token) +
-			"</div>"
-		);
+		const label =
+			token.lang === "text prompt" ? "Copy prompt" : "Copy code";
+		return `<div class="guide-code">${block(token)}
+			<button type="button" data-snippet title="${label}" aria-label="${label}">
+				<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
+					stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+					<rect x="8" y="8" width="13" height="13" rx="2.5"/>
+					<path d="M15 5V4.5A2.5 2.5 0 0 0 12.5 2h-8A2.5 2.5 0 0 0 2 4.5v8A2.5 2.5 0 0 0 4.5 15H5"/>
+				</svg>
+				<span role="status"></span>
+			</button>
+		</div>`;
 	};
 	// Resolve checkout-relative references against each guide's real file.
 	renderer.link = (token) => {

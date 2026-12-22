@@ -106,11 +106,20 @@ export async function checkBrowser(base, profile) {
 				await page.evaluate(() => navigator.clipboard.readText()),
 				/^# Get started/,
 			);
-			await page.locator(".guide-code button").first().click();
-			await page
-				.locator(".guide-code button")
-				.filter({ hasText: "Copied" })
-				.waitFor();
+			const snippet = page.locator(".guide-code").first();
+			const checkCopyLayout = async () => {
+				const code = await snippet.locator("code").boundingBox();
+				const icon = await snippet.locator("svg").boundingBox();
+				assert(code && icon);
+				assert(code.x + code.width <= icon.x);
+				assert(Math.abs(icon.y - code.y) < icon.height / 2);
+			};
+			await checkCopyLayout();
+			await snippet
+				.getByRole("button", { name: "Copy code" })
+				.locator("svg")
+				.click();
+			await snippet.getByText("Copied", { exact: true }).waitFor();
 			assert.match(
 				await page.evaluate(() => navigator.clipboard.readText()),
 				/git clone https:\/\/github\.com\/peculiarnewbie\/bolt-issues\.git\s+cd bolt-issues[\s\S]*bun run dev/,
@@ -161,7 +170,7 @@ export async function checkBrowser(base, profile) {
 				await page.request.get(new URL("/llms.txt", base).href)
 			).text();
 			const guides = [...index.matchAll(/\((\/docs\/([a-z]+)\.md)\)/g)];
-			assert.equal(guides.length, 7);
+			assert.equal(guides.length, 8);
 			for (const [, path, topic] of guides) {
 				const raw = await page.request.get(new URL(path, base).href);
 				assert.equal(raw.status(), 200);
@@ -189,6 +198,7 @@ export async function checkBrowser(base, profile) {
 			await page
 				.getByRole("heading", { name: "HTTP API", exact: true })
 				.waitFor();
+			await checkCopyLayout();
 			assert(
 				await page.evaluate(
 					() => document.body.scrollWidth <= innerWidth,

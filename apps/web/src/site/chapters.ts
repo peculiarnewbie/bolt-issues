@@ -35,6 +35,13 @@ export const chapters = [
 		section: "Self-hosting",
 	},
 	{
+		source: "docs/sign-in.md",
+		key: "auth",
+		name: "Sign-in",
+		icon: "guide",
+		section: "Self-hosting",
+	},
+	{
 		source: "examples/embedded-issues/README.md",
 		key: "embedding",
 		name: "Embed Issues",

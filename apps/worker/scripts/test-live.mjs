@@ -8,6 +8,10 @@ import { join } from "node:path";
 
 assert(process.env.BOLT_INSTALL, "Set BOLT_INSTALL to the installation file.");
 const install = readInstall(process.env.BOLT_INSTALL);
+assert(
+	install.access,
+	"This test signs in through Cloudflare Access. BOLT_INSTALL has no access settings.",
+);
 const base = "https://" + install.access.hostname;
 const team = "DEMO";
 const issue = team + "-1";

@@ -18,6 +18,7 @@ import {
 	listPeople,
 	removeInvite,
 	updatePerson,
+	type PeopleConfig,
 } from "./people";
 import { admit, SignInRefused, type Profile } from "./policy";
 import { PROVIDERS } from "./providers";
@@ -44,7 +45,7 @@ const HIDDEN = { detail: { hide: true } } as const;
 const STATE_SECONDS = 10 * 60;
 
 /** Only paths on this site, never `//elsewhere` or the API. */
-const safeReturn = (path: string | null | undefined) =>
+export const safeReturn = (path: string | null | undefined) =>
 	path &&
 	path.startsWith("/") &&
 	!path.startsWith("//") &&
@@ -306,7 +307,7 @@ export const peopleRoutes = (
 	auth: Auth,
 	services: () => {
 		db: DrizzleD1Database;
-		config: Pick<AuthConfig, "now" | "ownerEmail">;
+		config: PeopleConfig;
 	},
 	issues = true,
 ) =>

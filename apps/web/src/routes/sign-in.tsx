@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/solid-router";
 import { createSignal, For, Show, untrack } from "solid-js";
+import { safeReturnPath } from "@bolt-issues/client/api";
 import { Button, Field, LinkButton, Notice } from "@bolt-issues/ui";
 import { SiteFrame } from "../site/frame";
 import { api, detailOf, signIn } from "../api";
@@ -16,7 +17,10 @@ export const Route = createFileRoute("/sign-in")({
 		if (workspaceOrigin) throw redirect({ href: workspaceOrigin + "/" });
 		const { data } = await api.meta.get();
 		if (data?.signIn.includes("access")) throw redirect({ to: "/" });
-		return { methods: data?.signIn ?? [] };
+		return {
+			methods: data?.signIn ?? [],
+			host: data?.signInName ?? "your account",
+		};
 	},
 	component: SignIn,
 });
@@ -26,10 +30,7 @@ const PROVIDERS = { github: "GitHub", google: "Google" } as const;
 function SignIn() {
 	const data = Route.useLoaderData();
 	const search = Route.useSearch();
-	const back = () => {
-		const path = search().return ?? "/";
-		return path.startsWith("/") && !path.startsWith("//") ? path : "/";
-	};
+	const back = () => safeReturnPath(search().return);
 	// Only the first value: later messages come from the forms.
 	const [error, setError] = createSignal(untrack(() => search().error) ?? "");
 	const has = (method: string) => data().methods.includes(method as never);
@@ -43,6 +44,14 @@ function SignIn() {
 				<h1>Sign in to Issues</h1>
 				<Show when={error()}>
 					<Notice error>{error()}</Notice>
+				</Show>
+				<Show when={has("host")}>
+					<LinkButton
+						href={`/api/auth/host/start?return=${encodeURIComponent(back())}`}
+						size="large"
+					>
+						Continue with {data().host}
+					</LinkButton>
 				</Show>
 				<For each={oauth()}>
 					{(provider) => (

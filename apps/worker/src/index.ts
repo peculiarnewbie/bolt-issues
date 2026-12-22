@@ -1,4 +1,4 @@
-import { checkAccess } from "./access";
+import { authenticate, checkSignIn } from "./sign-in";
 import { env, waitUntil } from "cloudflare:workers";
 import {
 	sharedMigrations,
@@ -9,14 +9,14 @@ import {
 import { createIssues } from "@bolt-issues/core/issues";
 import { authMigrations } from "@bolt-issues/auth";
 import { app } from "./app";
-import { authenticate } from "./authenticate";
 import { startServices } from "./services";
 
 export { SyncRoom } from "./sync-room";
 export type { App } from "./app";
 
-const services = startServices(env, waitUntil);
-const enabled = !!env.SYNC_ROOM;
+const { ARTIFACTS: _unusedArtifacts, ...bindings } = env;
+const services = startServices(bindings, waitUntil);
+const enabled = !!bindings.SYNC_ROOM;
 const MIGRATIONS = [
 	...sharedMigrations,
 	...authMigrations,
@@ -42,7 +42,7 @@ export default {
 		if (!env.DB)
 			return problem(503, "Restore the DB binding and redeploy.");
 		await migrate(services.env.DB, MIGRATIONS);
-		const denied = await checkAccess(services, request);
+		const denied = await checkSignIn(services, request);
 		if (denied) return denied;
 		if (!enabled) return missingRoom(request);
 		const live = LIVE.exec(new URL(request.url).pathname);

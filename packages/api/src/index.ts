@@ -1,4 +1,4 @@
-export type { Actor, Authenticate, Authenticated } from "./actor";
+export type { Actor, Authenticate, Authenticated, Refusal } from "./actor";
 export { createAuth, type Auth } from "./auth";
 export { checkContract } from "./contract";
 export {

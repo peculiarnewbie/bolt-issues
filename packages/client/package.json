@@ -7,8 +7,19 @@
 		"src"
 	],
 	"exports": {
+		".": "./src/index.ts",
+		"./api": "./src/api.ts",
 		"./cache": "./src/cache.ts",
-		".": "./src/index.ts"
+		"./dates": "./src/dates.ts",
+		"./store": "./src/store.ts",
+		"./views": "./src/views.ts",
+		"./styles/tokens.css": "./src/styles/tokens.css",
+		"./styles/app.css": "./src/styles/app.css",
+		"./styles/workspace.css": "./src/styles/workspace.css",
+		"./styles/schedule.css": "./src/styles/schedule.css",
+		"./styles/issue-detail.css": "./src/styles/issue-detail.css",
+		"./styles/glyphs.css": "./src/styles/glyphs.css",
+		"./styles/team-tabs.css": "./src/styles/team-tabs.css"
 	},
 	"peerDependenciesMeta": {
 		"solid-js": {
