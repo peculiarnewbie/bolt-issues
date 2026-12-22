@@ -45,6 +45,14 @@ export {
 } from "./git-read";
 export * from "./git-sql";
 export { migrations as gitMigrations } from "./migrations.generated";
+export {
+	CannotMerge,
+	compareHistory,
+	mergeTrees,
+	objectId,
+	writeCommit,
+	writePack,
+} from "./merge";
 export { prRange } from "./pr-range";
 export {
 	MAX_COMMAND_BYTES,

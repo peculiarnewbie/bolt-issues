@@ -46,6 +46,9 @@ export function ReadinessPanel(props: {
 	canReview: boolean;
 	busy: boolean;
 	reviewError: string | null;
+	canMerge: boolean;
+	merging: boolean;
+	onMerge: (head: string) => void;
 	onSubmitReview: (
 		verdict: ReviewVerdict,
 		head: string,
@@ -156,6 +159,20 @@ export function ReadinessPanel(props: {
 					</ul>
 				</Show>
 
+				<Show when={props.canMerge && ready() && props.readiness.head}>
+					{(head) => (
+						<div class="flow">
+							<Button
+								variant="primary"
+								loading={props.merging}
+								onClick={() => props.onMerge(head())}
+							>
+								Merge {shortSha(head())}
+							</Button>
+						</div>
+					)}
+				</Show>
+
 				<Show when={props.canReview && props.readiness.head}>
 					{(head) => (
 						<div class="stack">
@@ -171,7 +188,11 @@ export function ReadinessPanel(props: {
 							/>
 							<div class="flow">
 								<Button
-									variant="primary"
+									variant={
+										props.canMerge && ready()
+											? "secondary"
+											: "primary"
+									}
 									loading={props.busy}
 									onClick={() => void submit("approve")}
 								>

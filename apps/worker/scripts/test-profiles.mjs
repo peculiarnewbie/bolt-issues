@@ -14,6 +14,7 @@ import { coreMigrations, migrate } from "@bolt-issues/core";
 import { createIssues } from "@bolt-issues/core/issues";
 import { authMigrations } from "@bolt-issues/auth";
 import { checkApps } from "./apps.mjs";
+import { checkGit } from "./git.mjs";
 import baseline from "./operations.json" with { type: "json" };
 
 const root = join(import.meta.dirname, "../../..");
@@ -22,16 +23,25 @@ const secret = crypto.randomUUID();
 const copies = await mkdtemp(join(tmpdir(), "worker-assets-"));
 process.on("exit", () => rmSync(copies, { recursive: true, force: true }));
 
+let web;
 async function build(profile) {
 	// Never use the operator’s live Access or database settings in local fixtures.
 	const { BOLT_INSTALL: _ignored, ...env } = process.env;
-	const result = Bun.spawnSync(["bun", "run", "build"], {
-		cwd: root,
-		env: { ...env, BOLT_TOOLS: profile },
-		stdout: "inherit",
-		stderr: "inherit",
-	});
-	assert.equal(result.exitCode, 0);
+	const run = (...command) => {
+		const result = Bun.spawnSync(["bun", ...command], {
+			cwd: root,
+			env: { ...env, BOLT_TOOLS: profile },
+			stdout: "inherit",
+			stderr: "inherit",
+		});
+		assert.equal(result.exitCode, 0);
+	};
+	// The web app asks the Worker for its tools, so every selection gets the
+	// same one, except none.
+	const page = profile === "none" ? "none" : "app";
+	if (web !== page) run("scripts/build-web.mjs");
+	web = page;
+	run("run", "--cwd", "apps/worker", "build");
 	const config = await Bun.file(join(output, "worker.config.json")).json();
 	const enabled = profile.includes("issues");
 	const media = profile.includes("media");
@@ -154,12 +164,16 @@ async function disabled(call) {
 
 async function browser(config, profile) {
 	if (!process.argv.includes("--browser")) return;
-	const { checkAppPages, checkBrowser, checkMedia } =
+	const { checkAppPages, checkBrowser, checkMedia, checkMerge } =
 		await import("./browser.mjs");
 	await withWorker(config, async ({ base, call, login }) => {
 		if (profile.includes("apps")) {
 			await login();
 			return checkAppPages(await base(), call);
+		}
+		if (profile === "git") {
+			await login();
+			return checkMerge(await base(), call);
 		}
 		return profile.includes("media")
 			? checkMedia(await base())
@@ -169,11 +183,14 @@ async function browser(config, profile) {
 
 const empty = await build("none");
 const withMedia = await build("issues,media");
+const onlyGit = await build("git");
+const onlyMedia = await build("media");
 const withApps = await build("git,media,apps");
 const full = await build("issues");
 const checks = [
 	browser(empty, "none"),
 	browser(withMedia, "issues,media"),
+	browser(onlyGit, "git"),
 	browser(withApps, "git,media,apps"),
 	browser(full, "issues"),
 ];
@@ -282,6 +299,16 @@ check(withMedia, async ({ call, login, base, cookie }) => {
 		console.log("Missing MEDIA disables media and nothing else.");
 	});
 }
+check(onlyGit, checkGit);
+check(onlyMedia, async ({ call, login }) => {
+	await login();
+	assert.deepEqual((await call(meta)).modules, ["media"]);
+	await call("/media/web/a.txt", { method: "PUT", raw: "alone" });
+	assert.equal((await call("/api/v1/media/folders")).folders[0].files, 1);
+	await call(teams, { status: 404 });
+	await call("/api/v1/repos", { status: 404 });
+	console.log("Media works on its own.");
+});
 check(withApps, checkApps);
 {
 	const { LOADER, ...missing } = withApps.env;

@@ -496,6 +496,21 @@ export const gitApi = {
 			},
 		),
 
+	mergePullRequest: (
+		repo: string,
+		number: number,
+		head: string,
+		options?: MutationHeaders,
+	) =>
+		requestJson<PullRequest>(
+			`/api/v1/repos/${enc(repo)}/pulls/${number}/merge`,
+			{
+				method: "POST",
+				body: { head },
+				headers: mutationHeaders(options),
+			},
+		),
+
 	// 25. listPrComments
 	listPrComments: (repo: string, number: number) =>
 		requestJson<{ comments: PrComment[] }>(

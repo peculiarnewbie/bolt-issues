@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import {
@@ -52,6 +52,14 @@ import {
 	type PrStatus,
 	type ReviewVerdict,
 } from "./git-sql";
+import {
+	CannotMerge,
+	compareHistory,
+	mergeTrees,
+	objectId,
+	pushRef,
+	writeCommit,
+} from "./merge";
 import { prRange } from "./pr-range";
 import {
 	refusal,
@@ -93,6 +101,8 @@ export type GitServiceDeps = {
 	artifacts: ArtifactsWorkerBinding;
 	listRefs?: ListRefs;
 	now?: () => Date;
+	/** How a merge reaches Artifacts. */
+	fetch?: (request: Request) => Promise<Response>;
 };
 
 const PUSH_TOKEN_TTL_SECONDS = 600;
@@ -126,6 +136,12 @@ function randomHex(byteCount = 32): string {
 	return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** The commit that brought `head` in as a merged parent. */
+const mergeOf = (
+	commits: readonly { hash: string; parents?: readonly string[] }[],
+	head: string,
+) => commits.find((c) => c.parents?.slice(1).includes(head))?.hash;
+
 function prView(row: typeof pullRequests.$inferSelect) {
 	return {
 		repo: row.repo,
@@ -153,12 +169,14 @@ export class GitService {
 	readonly index: CommitIndex;
 	private readonly listRefs: ListRefs | undefined;
 	private readonly now: () => Date;
+	private readonly fetch: (request: Request) => Promise<Response>;
 
 	constructor(deps: GitServiceDeps) {
 		this.db = deps.db;
 		this.artifacts = deps.artifacts;
 		this.listRefs = deps.listRefs;
 		this.now = deps.now ?? (() => new Date());
+		this.fetch = deps.fetch ?? ((request) => fetch(request));
 		const d1 =
 			deps.d1 ?? (deps.db as unknown as { $client: D1Database }).$client;
 		this.index = new CommitIndex(d1, deps.artifacts);
@@ -1970,11 +1988,44 @@ export class GitService {
 					via: input.via,
 				});
 		}
+		for (const { ref, old, new: tip } of pushed)
+			if (ref.startsWith("refs/heads/") && old !== ZERO && tip !== ZERO)
+				await this.recordPushedMerges(input, ref.slice(11), old, tip);
 		if (pushed.some(({ ref }) => ref.startsWith("refs/heads/")))
 			await this.db
 				.update(repos)
 				.set({ updatedAt: this.isoNow() })
 				.where(eq(repos.name, repo));
+	}
+
+	/** Pull requests whose commits someone merged and pushed themselves. */
+	private async recordPushedMerges(
+		by: Pick<GitPushed, "repo" | "userId" | "via">,
+		branch: string,
+		old: string,
+		tip: string,
+	): Promise<void> {
+		const open = await this.db
+			.select()
+			.from(pullRequests)
+			.where(
+				and(
+					eq(pullRequests.repo, by.repo),
+					eq(pullRequests.baseBranch, branch),
+					eq(pullRequests.status, "open"),
+				),
+			);
+		if (!open.some((pr) => pr.head)) return;
+		const { ahead } = await withRepo(this.artifacts, by.repo, (r) =>
+			compareHistory(r, tip, old),
+		);
+		for (const pr of open)
+			if (pr.head && ahead.has(pr.head))
+				await this.recordMerge(
+					pr,
+					mergeOf([...ahead.values()], pr.head) ?? pr.head,
+					by,
+				);
 	}
 
 	private async recordPrPush(input: {
@@ -2028,7 +2079,269 @@ export class GitService {
 		]);
 	}
 
+	// --- Merging ---
+
+	/**
+	 * Merges a pull request that's ready. The merge commit is pushed only
+	 * while the branch is where this read it, so two merges, or a merge and a
+	 * push, can't lose each other's work.
+	 */
+	async mergePullRequest(
+		actor: GitActor,
+		repoName: string,
+		number: number,
+		head: string,
+	) {
+		const repoRow = await this.requireRepo(repoName);
+		if ((await this.resolveAccess(repoName, actor)) !== "maintainer")
+			throw new Problem(
+				403,
+				"Only the repository's maintainers can merge. Ask one of them, or ask an admin to make you one.",
+			);
+		const pr = await this.refreshPrHead(
+			await this.requirePr(repoName, number),
+		);
+		// The answer to a merge may have been lost, so asking again is fine.
+		if (pr.status === "merged" && pr.head === head) return prView(pr);
+		if (pr.status !== "open")
+			throw conflict(`Pull request #${number} is already ${pr.status}.`);
+		if (pr.head !== head)
+			throw conflict(
+				pr.head
+					? `Pull request #${number} is at ${pr.head} now, not ${head}. Read it again before merging.`
+					: `Nothing has been pushed to pull request #${number} yet.`,
+			);
+		const readiness = await this.computeReadiness(repoRow, pr);
+		if (readiness.state !== "ready")
+			throw conflict(
+				`Pull request #${number} can't be merged yet. ${readiness.reasons.map((r) => r.detail).join(" ")}`,
+			);
+
+		const [person] = await this.db
+			.select({ name: users.name, email: users.email })
+			.from(users)
+			.where(eq(users.id, actor.userId));
+		const mergeCommit = await withRepo(
+			this.artifacts,
+			repoName,
+			async (r) => {
+				const main = await r.log({ ref: pr.baseBranch, limit: 100 });
+				const [tip] = main;
+				const [theirs] = await r.log({ ref: head, limit: 1 });
+				if (!tip || theirs?.hash !== head)
+					throw conflict(
+						"The branches couldn't be read from Artifacts. Try again.",
+					);
+				const { bases } = await compareHistory(r, tip.hash, head);
+				if (bases.length !== 1)
+					throw new CannotMerge(
+						bases.length
+							? `The two branches were merged into each other more than once. Merge ${pr.baseBranch} into the pull request, push it, and try again.`
+							: `The pull request doesn't share any history with ${pr.baseBranch}.`,
+					);
+				const base = bases[0]!;
+				if (base === head) {
+					// Merged already, but it wasn't recorded.
+					const merged = mergeOf(main, head);
+					if (merged) return merged;
+					throw new CannotMerge(
+						`${pr.baseBranch} already has these commits, so there's nothing to merge. Close the pull request.`,
+					);
+				}
+				const [from] =
+					base === tip.hash
+						? [tip]
+						: await r.log({ ref: base, limit: 1 });
+				if (from?.hash !== base)
+					throw conflict(
+						"The branches couldn't be read from Artifacts. Try again.",
+					);
+				const merged =
+					base === tip.hash
+						? {
+								tree: theirs.treeHash,
+								objects: new Map(),
+								conflicts: [],
+							}
+						: await mergeTrees(
+								r,
+								from.treeHash,
+								tip.treeHash,
+								theirs.treeHash,
+							);
+				if (merged.conflicts.length) {
+					const listed = merged.conflicts.slice(0, 10).join(", ");
+					const more = merged.conflicts.length - 10;
+					throw new CannotMerge(
+						`${pr.baseBranch} and the pull request both changed ${listed}${more > 0 ? ` and ${more} more` : ""}. Merge ${pr.baseBranch} into the pull request, push it, and try again.`,
+					);
+				}
+				const commit = writeCommit({
+					tree: merged.tree,
+					parents: [tip.hash, head],
+					author: person ?? { name: "Unknown", email: "" },
+					at: this.now(),
+					message: `${pr.title} (#${number})\n\n${pr.body}`,
+				});
+				const id = await objectId(commit);
+				const [info, token] = await Promise.all([
+					r.info(),
+					r.createToken("write", 60),
+				]);
+				try {
+					const moved = await pushRef({
+						remote: repoRow.remote || info.remote || "",
+						token: tokenSecret(token),
+						ref: `refs/heads/${pr.baseBranch}`,
+						old: tip.hash,
+						new: id,
+						objects: [commit, ...merged.objects.values()],
+						fetch: this.fetch,
+					});
+					if (!moved)
+						throw conflict(
+							`${pr.baseBranch} moved while this was merging, or Artifacts refused it. Try again.`,
+						);
+				} finally {
+					await r.revokeToken(token.id).catch(() => {});
+				}
+				return id;
+			},
+		).catch((error) => {
+			if (error instanceof CannotMerge) throw conflict(error.message);
+			throw error;
+		});
+		return prView(await this.recordMerge(pr, mergeCommit, actor));
+	}
+
+	private async recordMerge(
+		pr: typeof pullRequests.$inferSelect,
+		mergeCommit: string,
+		by: { userId: string; via: string },
+	): Promise<typeof pullRequests.$inferSelect> {
+		const { repo, number } = pr;
+		const now = this.isoNow();
+		const merged = {
+			status: "merged" as const,
+			mergeCommit,
+			mergedAt: now,
+			updatedAt: now,
+		};
+		await this.db.batch([
+			this.db
+				.update(pullRequests)
+				.set(merged)
+				.where(
+					and(
+						eq(pullRequests.repo, repo),
+						eq(pullRequests.number, number),
+						ne(pullRequests.status, "merged"),
+					),
+				),
+			this.db
+				.update(prPushTokens)
+				.set({ revokedAt: now })
+				.where(
+					and(
+						eq(prPushTokens.repo, repo),
+						eq(prPushTokens.number, number),
+						isNull(prPushTokens.revokedAt),
+					),
+				),
+			this.db
+				.update(repos)
+				.set({ updatedAt: now })
+				.where(eq(repos.name, repo)),
+			this.db
+				.insert(prEvents)
+				.values({
+					// One merge, however many times it's recorded.
+					id: `merged:${repo}#${number}`,
+					repo,
+					number,
+					kind: "merged",
+					actorId: by.userId,
+					via: by.via,
+					head: mergeCommit,
+					detail: `Merged into ${pr.baseBranch}`,
+					createdAt: now,
+				})
+				.onConflictDoNothing(),
+			appendEvent(this.db, {
+				id: `git:pr.merged:${repo}#${number}`,
+				source: "git",
+				kind: "pr.merged",
+				subject: `git:${repo}#${number}`,
+				payload: {
+					title: pr.title,
+					body: pr.body,
+					url: `/repos/${repo}/pulls/${number}`,
+					head: pr.head ?? "",
+					base: pr.baseCommit,
+					author: pr.authorId,
+					sha: mergeCommit,
+				},
+				at: now,
+			}),
+		]);
+		return this.requirePr(repo, number);
+	}
+
 	// --- Checks & Core Ports ---
+
+	/**
+	 * A result from outside, such as a CI service. It can let a merge through,
+	 * so like an approval it can't come from who pushed the commit.
+	 */
+	async reportCheck(
+		actor: GitActor,
+		repoName: string,
+		commit: string,
+		input: { context: string; state: CheckState; url?: string },
+	) {
+		await this.requireRepo(repoName);
+		if ((await this.resolveAccess(repoName, actor)) !== "maintainer")
+			throw new Problem(
+				403,
+				"Only the repository's maintainers can report checks. Use a maintainer's token.",
+			);
+		const url = input.url ?? null;
+		if (url !== null && !/^https?:\/\//.test(url))
+			throw invalid("Send an http or https address as the url.");
+		const found = await withRepo(this.artifacts, repoName, (r) =>
+			r.log({ ref: commit, limit: 1 }),
+		);
+		if (found[0]?.hash !== commit)
+			throw notFound(
+				`Commit ${commit} was not found in "${repoName}". Push it first.`,
+			);
+		const [pushedIt] = await this.db
+			.select({ number: pullRequests.number })
+			.from(pullRequests)
+			.innerJoin(
+				prPushers,
+				and(
+					eq(prPushers.repo, pullRequests.repo),
+					eq(prPushers.number, pullRequests.number),
+				),
+			)
+			.where(
+				and(
+					eq(pullRequests.repo, repoName),
+					eq(pullRequests.head, commit),
+					eq(prPushers.credentialId, actor.credentialId),
+				),
+			)
+			.limit(1);
+		if (pushedIt)
+			throw new Problem(
+				403,
+				`This session or token pushed to pull request #${pushedIt.number}, so it can't report its checks. Use another token.`,
+			);
+		const { context, state } = input;
+		await this.recordCheck(repoName, commit, context, state, url);
+		return { commit, context, state, url };
+	}
 
 	async recordCheck(
 		repoName: string,

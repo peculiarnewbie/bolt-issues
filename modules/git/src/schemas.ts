@@ -93,6 +93,16 @@ export const CheckStateSchema = t.Union([
 	t.Literal("failing"),
 ]);
 
+export const CheckSchema = t.Object({
+	commit: CommitSha,
+	context: t.String({
+		pattern: CHECK_CONTEXT_RE.source,
+		description: "The check's name, as required checks spell it: ci/test.",
+	}),
+	state: CheckStateSchema,
+	url: t.Union([t.String(), t.Null()]),
+});
+
 export const FileChangeStatusSchema = t.Union([
 	t.Literal("added"),
 	t.Literal("modified"),

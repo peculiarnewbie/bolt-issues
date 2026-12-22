@@ -49,6 +49,40 @@ A repository's settings say how many approvals a pull request needs, and which
 checks. A new repository needs one approval. While it needs any, its default
 branch takes no direct pushes after the first.
 
+## Merge it
+
+A maintainer presses **Merge**, or calls `mergePullRequest` with the `head` they
+checked. `getPrReadiness` says what's still missing. The result is a merge
+commit on the base branch, made in the Worker with no build machine.
+
+It never merges inside a file. When both sides changed the same one, it says
+which, and nothing changes. Merge the base branch into yours, push, and try
+again:
+
+```sh
+git fetch origin main
+git merge FETCH_HEAD
+git push origin HEAD:refs/pr/3/head
+```
+
+You can also merge with Git and push the base branch, where the settings allow
+direct pushes. The pull request is then marked as merged by itself.
+
+## Report checks
+
+Any CI service can report a result with `reportCheck`:
+
+```sh
+curl https://HOSTNAME/api/v1/repos/web/commits/COMMIT/checks \
+  -H "Authorization: Bearer TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "context": "ci/test", "state": "passing", "url": "https://ci.example.com/1" }'
+```
+
+`state` is `pending`, `passing` or `failing`. Add `ci/test` to the repository's
+required checks to hold merges until it passes. The token must belong to a
+maintainer, and can't be one that pushed the pull request.
+
 ## Who can do what
 
 | Permission    | What it allows                                          |
@@ -58,7 +92,8 @@ branch takes no direct pushes after the first.
 | `repos.admin` | Make repositories and change their settings and people. |
 
 An admin can make someone a **maintainer** of one repository. Maintainers can
-also push branches and tags, and to every pull request.
+also push branches and tags, push to every pull request, merge and report
+checks. Whoever makes a repository is its first maintainer.
 
 ## Limits
 

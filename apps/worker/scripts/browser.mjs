@@ -170,6 +170,65 @@ const attempt = async (run) => {
 `;
 
 /** The media page, the same in either web app (BOLT_UI). */
+/** A pull request someone else's token opened, merged from its page. */
+export async function checkMerge(base, call) {
+	const browser = await launch();
+	const { cloneUrl } = await call("/api/v1/repos", { body: { name: "web" } });
+	await call("/api/v1/repos/web/settings", {
+		method: "PATCH",
+		body: { requiredApprovals: 0 },
+	});
+	const repo = await checkout(
+		cloneUrl,
+		await tokenFor(call, ["repos.read", "repos.write"]),
+	);
+	try {
+		await repo.push({ "README.md": "Web\n" }, "First");
+		await call("/api/v1/repos/web/pulls", { body: { title: "Say hello" } });
+		await writeFile(join(repo.dir, "README.md"), "Hello\n");
+		await repo.git("commit", "-qam", "Say hello");
+		await repo.git("push", "-q", "origin", "HEAD:refs/pr/1/head");
+
+		const page = await browser.newPage({
+			viewport: { width: 1280, height: 900 },
+		});
+		const errors = [];
+		page.setDefaultTimeout(10000);
+		page.on("pageerror", (error) => errors.push(error.message));
+		await page.goto(base.href + "sign-in");
+		await page.evaluate(() =>
+			fetch("/api/auth/local", {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({
+					email: "jane@example.com",
+					name: "Jane",
+				}),
+			}),
+		);
+		const shot = async (name) => {
+			if (process.env.SCREENSHOTS)
+				await page.screenshot({
+					path: join(process.env.SCREENSHOTS, name + ".png"),
+				});
+		};
+		await page.goto(base.href + "repos/web/pr/1");
+		const button = page.getByRole("button", { name: /^Merge [0-9a-f]+$/ });
+		await button.waitFor();
+		await shot("merge-ready");
+		await button.click();
+		await page.getByText("Merged into main").waitFor();
+		await shot("merged");
+		assert.equal(await button.count(), 0);
+		await repo.git("fetch", "-q", "origin", "main");
+		assert.equal(await repo.git("show", "FETCH_HEAD:README.md"), "Hello");
+		assert.deepEqual(errors, []);
+		console.log("Browser merged a pull request.");
+	} finally {
+		await Promise.all([browser.close(), repo.close()]);
+	}
+}
+
 export async function checkMedia(base) {
 	const browser = await launch();
 	const dir = await mkdtemp(join(tmpdir(), "media-files-"));
