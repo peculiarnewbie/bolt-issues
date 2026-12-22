@@ -12,6 +12,7 @@ export interface Env extends AuthEnv {
 	RELEASE?: WorkerVersionMetadata;
 	SYNC_ROOM?: DurableObjectNamespace<SyncRoom>;
 	ARTIFACTS?: ArtifactsWorkerBinding;
+	MEDIA?: R2Bucket;
 	/** Turns on email codes, with EMAIL_FROM as the sender. */
 	EMAIL?: SendEmail;
 	EMAIL_FROM?: string;

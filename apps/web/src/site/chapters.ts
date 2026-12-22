@@ -28,6 +28,13 @@ export const chapters = [
 		section: "Integration",
 	},
 	{
+		source: "docs/media.md",
+		key: "media",
+		name: "Media",
+		icon: "layers",
+		section: "Integration",
+	},
+	{
 		source: "docs/deploy.md",
 		key: "deploy",
 		name: "Deploy to Cloudflare",

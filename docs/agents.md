@@ -8,7 +8,8 @@ the engine directly from your Worker.
 
 Open **Access tokens** and make one for this agent, named after it. Pick
 `issues.read` and `issues.write`, plus `repos.read` and `repos.write` if it
-works with code. The agent sends it on every request:
+works with code and `media.write` if it [uploads files](media.md). The agent
+sends it on every request:
 
 ```http
 GET /api/v1/me

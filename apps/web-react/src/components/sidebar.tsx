@@ -1,4 +1,4 @@
-import type { IssueSummary } from "@bolt-issues/client/api";
+import { homeWithoutIssues, type IssueSummary } from "@bolt-issues/client/api";
 import { parseKey } from "@bolt-issues/core/wire";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, detailOf, useDirectory, useMeta, useSession } from "../hooks";
@@ -137,10 +137,7 @@ export function Sidebar() {
 	const { drawer } = useNavState();
 
 	const issuesEnabled = !metaLoaded || isModuleEnabled(meta, "issues");
-	const gitOnly =
-		metaLoaded &&
-		isModuleEnabled(meta, "git") &&
-		!isModuleEnabled(meta, "issues");
+	const home = homeWithoutIssues(meta);
 	const canReadIssues =
 		issuesEnabled && !!me?.permissions.includes("issues.read");
 	const ownerId = canReadIssues ? me?.id : undefined;
@@ -178,9 +175,9 @@ export function Sidebar() {
 	const navigation = (
 		<nav aria-label="Workspace" className="workspace-nav">
 			<div className="brand-row">
-				<Link to={gitOnly ? "/repos" : "/"} className="brand">
+				<Link to={home?.to ?? "/"} className="brand">
 					<span className="mark" aria-hidden="true" />{" "}
-					{gitOnly ? "Repositories" : "Issues"}
+					{home?.title ?? "Issues"}
 				</Link>
 				<ToggleNavigation />
 			</div>

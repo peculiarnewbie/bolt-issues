@@ -14,7 +14,7 @@ import {
 } from "@bolt-issues/auth";
 import { accessPolicy, type AccessPolicy } from "./access-policy";
 import type { Env } from "./env";
-import { GIT_BASE_PATH } from "./git-path";
+import { GIT_BASE_PATH, MEDIA_BASE_PATH } from "./raw-paths";
 import { permissionTable } from "./grants";
 
 const verified = new WeakMap<Request, Authenticated>();
@@ -58,6 +58,13 @@ export function accessGate(
 				return deny(caller.status ?? 403, caller.refused);
 			return;
 		}
+		// Media answers these itself: a public folder's files, or a 401.
+		if (
+			!jwt &&
+			url.pathname.startsWith(MEDIA_BASE_PATH) &&
+			(request.method === "GET" || request.method === "HEAD")
+		)
+			return;
 		if (!jwt)
 			return deny(401, "Sign in through the configured Access hostname.");
 		const write = !["GET", "HEAD", "OPTIONS"].includes(request.method);
@@ -112,7 +119,12 @@ export function accessGate(
 			);
 		if (
 			service &&
-			(write || (!services.env.SYNC_ROOM && !services.env.ARTIFACTS))
+			(write ||
+				!(
+					services.env.SYNC_ROOM ||
+					services.env.ARTIFACTS ||
+					services.env.MEDIA
+				))
 		)
 			return deny(403, "This service has read-only access.");
 		const role = service ? "viewer" : "admin";
@@ -151,6 +163,9 @@ export function accessGate(
 									: []),
 								...(services.env.ARTIFACTS
 									? (["repos.read"] as const)
+									: []),
+								...(services.env.MEDIA
+									? (["media.read"] as const)
 									: []),
 							]
 						: undefined,

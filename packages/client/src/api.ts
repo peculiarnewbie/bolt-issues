@@ -151,6 +151,17 @@ export type Meta = {
 	versionId?: string;
 };
 
+/** The page to open first, and what to call it, when Issues isn't on. */
+export function homeWithoutIssues(
+	meta: Meta | null,
+): { to: "/repos" | "/media"; title: string } | null {
+	if (!meta || meta.modules.includes("issues")) return null;
+	if (meta.modules.includes("git"))
+		return { to: "/repos", title: "Repositories" };
+	if (meta.modules.includes("media")) return { to: "/media", title: "Media" };
+	return null;
+}
+
 export type TeamOverview = {
 	key: string;
 	name: string;

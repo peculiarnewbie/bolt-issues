@@ -1,10 +1,11 @@
 /** The build, Cloudflare configuration and web entry share this selection.
  * Set BOLT_TOOLS=none for the empty installation, or a comma-separated list
- * of tools (issues, git). An unset value keeps existing deployments on Issues.
+ * of tools (issues, git, media). An unset value keeps existing deployments on Issues.
  * Set BOLT_UI=solid (default) or BOLT_UI=react to choose the browser app.
  * Reject typos instead of silently disabling tools or switching UIs.
  */
-export type Tool = "issues" | "git";
+export type Tool = "issues" | "git" | "media";
+const allTools: readonly Tool[] = ["issues", "git", "media"];
 export const defaultTools: readonly Tool[] = ["issues"];
 
 export function selectTools(value: string | undefined): readonly Tool[] {
@@ -14,12 +15,13 @@ export function selectTools(value: string | undefined): readonly Tool[] {
 	const parts = trimmed.split(",").map((part) => part.trim());
 	const selected: Tool[] = [];
 	for (const part of parts) {
-		if (part !== "issues" && part !== "git") {
+		const tool = allTools.find((name) => name === part);
+		if (!tool)
 			throw new Error(
-				"Set BOLT_TOOLS to none, issues, git, or issues,git.",
+				"Set BOLT_TOOLS to none, or to any of issues, git and media " +
+					"with commas between them.",
 			);
-		}
-		if (!selected.includes(part)) selected.push(part);
+		if (!selected.includes(tool)) selected.push(tool);
 	}
 	return selected;
 }

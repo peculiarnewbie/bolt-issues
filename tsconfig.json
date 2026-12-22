@@ -20,6 +20,9 @@
 			"path": "modules/git"
 		},
 		{
+			"path": "modules/media"
+		},
+		{
 			"path": "apps/worker"
 		},
 		{

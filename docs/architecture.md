@@ -18,7 +18,7 @@ modules. Most teams keep their own source host and connect it instead.
    read acceptance criteria, tick them off, and every write records who
    made it and through what.
 3. **Modules are opt-in, but designed in.** Git hosting, CI, GitHub and
-   attachments are modules. They plug into a small set of ports (§7)
+   media are modules. They plug into a small set of ports (§7)
    that the core is built around from day one. A module is on when its
    Cloudflare bindings are configured, and the app works without any of
    them.
@@ -37,7 +37,7 @@ One deployment is one Worker with static assets:
 browser ──/assets, /*──▶ Workers Static Assets (the single-page app)
         ──/api/*──────▶ Worker: Elysia app
                           ├─ core routes (/api/v1/...)
-                          ├─ module routes (git, ci, github, attachments)
+                          ├─ module routes (git, ci, github, media)
                           ├─ OAuth endpoints (/oauth/*, /.well-known/*)
                           └─ sync: pull (HTTP), poke (WebSocket → SyncRoom)
                         D1 (one database)
@@ -62,7 +62,7 @@ modules/
   git/          Git hosting on Cloudflare Artifacts: repos, PRs, merges
   github/       GitHub App: events in, PR status, check statuses out
   ci/           CI on Containers and self-hosted runners
-  attachments/  images and video on R2
+  media/        files on R2: images, video, anything
 executor/       the Executor app definition
 docs/
 ```
@@ -391,12 +391,24 @@ A GitHub App per deployment. Webhooks (`pull_request`, `push`,
 `describe` reads pull requests through the API with a short cache. It
 consumes `check` events to post commit statuses.
 
-### 7.6 attachments
+### 7.6 media
 
-Images and video in R2, addressed by the SHA-256 of their bytes. The type
-is sniffed from the bytes (PNG, JPEG, GIF, WebP, MP4, WebM; never SVG or
-HTML), up to 20 MiB. Upload returns Markdown to paste. Files are served
-only to signed-in people, with a sandboxing CSP and `nosniff`.
+Files in one R2 bucket, for apps, pages and issues, with no tie to Git.
+[The guide](media.md) covers using it.
+
+- Every upload is a version with its own id, stored at `files/<id>` and never
+  changed. D1 holds which version a path serves, so replacing a file is one
+  row, and a reader never sees half of one.
+- `/media/<path>` serves the latest version, `?v=<id>` one of them forever.
+  Uploads are PUTs to the same address. Both are outside Elysia, because
+  their bodies are streams.
+- A folder, the first part of the path, is private unless an admin makes it
+  public. Without a session, a private file and a missing one answer the
+  same 401.
+- The type comes from the extension, never from the uploader. Anything that
+  could run code is served with a sandboxing CSP, everything with `nosniff`.
+- Deleting removes bytes before rows, so a failure leaves something to delete
+  again rather than bytes nothing points to.
 
 ## 8. API
 
@@ -632,7 +644,7 @@ What the numbers say:
    follows when a hosted instance or Executor needs it.
 3. Code hosts: the github module, then the git module on Artifacts.
 4. CI: the engine, Containers, self-hosted runners.
-5. Attachments, projects and progress, the timeline and calendar,
+5. Media, projects and progress, the timeline and calendar,
    saved views.
 
 ## 13. Open

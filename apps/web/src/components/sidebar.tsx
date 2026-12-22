@@ -4,7 +4,7 @@ import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
 import { Button, Dialog, Notice, SearchField } from "@bolt-issues/ui";
 import { api, detailOf } from "../api";
 import { loadDirectory, loadPeople, teams } from "../directory";
-import { hasModule, isGitOnly, loadMeta, meta } from "../meta";
+import { hasModule, home, loadMeta, meta } from "../meta";
 import { me, signOut } from "../session";
 import { Avatar, drawer, Icon, setDrawer, ToggleNavigation } from "./chrome";
 
@@ -136,6 +136,8 @@ export function Sidebar() {
 	const location = useLocation();
 	const gitEnabled = () =>
 		hasModule("git") && !!me()?.permissions.includes("repos.read");
+	const mediaEnabled = () =>
+		hasModule("media") && !!me()?.permissions.includes("media.read");
 	const issuesEnabled = () => {
 		const info = meta();
 		const allowed = !!me()?.permissions.includes("issues.read");
@@ -148,11 +150,15 @@ export function Sidebar() {
 		void loadMeta();
 	});
 	createEffect(
-		() => ({ id: me()?.id, issues: issuesEnabled(), git: gitEnabled() }),
-		({ id, issues, git }) => {
+		() => ({
+			id: me()?.id,
+			issues: issuesEnabled(),
+			others: gitEnabled() || mediaEnabled(),
+		}),
+		({ id, issues, others }) => {
 			if (!id) return;
 			if (issues) loadDirectory(id);
-			else if (git) loadPeople(id);
+			else if (others) loadPeople(id);
 		},
 	);
 	createEffect(
@@ -179,9 +185,9 @@ export function Sidebar() {
 	const navigation = () => (
 		<nav aria-label="Workspace" class="workspace-nav">
 			<div class="brand-row">
-				<Link to={isGitOnly() ? "/repos" : "/"} class="brand">
+				<Link to={home()?.to ?? "/"} class="brand">
 					<span class="mark" aria-hidden="true" />{" "}
-					{isGitOnly() ? "Repos" : "Issues"}
+					{home()?.title ?? "Issues"}
 				</Link>
 				<ToggleNavigation />
 			</div>
@@ -202,7 +208,7 @@ export function Sidebar() {
 				</button>
 			</Show>
 			<div class="nav-links">
-				<Show when={owner() || gitEnabled()}>
+				<Show when={owner() || gitEnabled() || mediaEnabled()}>
 					<div class="nav-heading">Workspace</div>
 				</Show>
 				<Show when={owner()}>
@@ -227,6 +233,12 @@ export function Sidebar() {
 					>
 						<Icon name="repo" />
 						Repos
+					</Link>
+				</Show>
+				<Show when={mediaEnabled()}>
+					<Link to="/media" class="nav-item">
+						<Icon name="image" />
+						Media
 					</Link>
 				</Show>
 				<Show when={owner() && teams()?.length}>

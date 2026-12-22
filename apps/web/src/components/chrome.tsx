@@ -26,6 +26,7 @@ const icons = {
 	calendar:
 		"M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m3 0h1m-9 3h1m3 0h1",
 	timeline: "M3 4h8v4H3zM8 10h8v4H8zM13 16h8v4h-8z",
+	image: "M4 4h16v16H4zM4 16l5-5 4 4 2-2 5 5M16 9a1 1 0 1 1-2 0 1 1 0 1 1 2 0",
 	plus: "M5 12h14M12 5v14",
 	logout: "M10 3H4v18h6M9 12h12m-5-5 5 5-5 5",
 	chevron: "M9 5l7 7-7 7",

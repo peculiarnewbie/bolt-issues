@@ -91,6 +91,10 @@ default, regenerate it with `bun run cf:config`.
   Worker lacks `SYNC_ROOM`, it logs the missing binding, withholds Issues
   grants and hides the tool from `/api/v1/meta` and `/openapi.json`.
   A missing `DB` binding returns 503.
+- `git` adds repositories and pull requests on Cloudflare Artifacts.
+- `media` adds [file storage](docs/media.md) in an R2 bucket.
+
+Put commas between the ones you want, like `BOLT_TOOLS=issues,media`.
 
 Keep the same D1 database when toggling Issues. The first request applies
 pending migrations. For the original combined schema the Worker checks the
@@ -99,7 +103,7 @@ keeps the original ledger. Turning Issues off leaves existing data in D1.
 Re-enabling it reconnects to that data.
 
 ```sh
-bun run test:profiles            # both builds, local D1, upgrade and retries
+bun run test:profiles            # each build, local D1 and R2, upgrade and retries
 bun run test:profiles --browser  # also exercise the built app in Chromium
 ```
 

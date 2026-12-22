@@ -27,19 +27,18 @@ function tokenServices() {
 }
 const op = operations("meta");
 
-export type ApplicationOptions = {
-	issues: boolean;
-	git: boolean;
-};
+/** The bindings that turn each tool on. */
+const TOOLS = {
+	issues: "SYNC_ROOM",
+	git: "ARTIFACTS",
+	media: "MEDIA",
+} as const;
 
 export function application<Routes extends AnyElysia>(
 	routes: Routes,
-	options: boolean | ApplicationOptions,
+	tools: readonly (keyof typeof TOOLS)[],
 ) {
-	const { issues, git } =
-		typeof options === "boolean"
-			? { issues: options, git: false }
-			: options;
+	const issues = tools.includes("issues");
 	const v1 = new Elysia({ prefix: "/api/v1" })
 		.use(auth)
 		.use(routes)
@@ -72,12 +71,9 @@ export function application<Routes extends AnyElysia>(
 					...(services().env.RELEASE && {
 						versionId: services().env.RELEASE!.id,
 					}),
-					modules: [
-						...(issues && services().env.SYNC_ROOM
-							? ["issues"]
-							: []),
-						...(git && services().env.ARTIFACTS ? ["git"] : []),
-					],
+					modules: tools.filter(
+						(tool) => services().env[TOOLS[tool]],
+					),
 					signIn: [...methods],
 					...(host && { signInName: host }),
 				};

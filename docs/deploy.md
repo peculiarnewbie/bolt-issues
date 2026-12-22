@@ -246,7 +246,7 @@ and delete its local secret file. Recheck anonymous denial.
 #### Agents and Git behind Access
 
 An [access token](sign-in.md#access-tokens) says who is calling, but Access
-still stops the request first. There are two ways through:
+still stops the request first. There are these ways through:
 
 - **An agent that can set headers** sends its Access service token's two
   headers together with `Authorization: Bearer TOKEN`. The access token
@@ -258,6 +258,11 @@ still stops the request first. There are two ways through:
   `/api/git/*`. The app then asks for an access token there itself, and answers 401 to
   everything else.
 
+- **Files anyone can open** need an override too: `/media/FOLDER/*` for each
+  public [media](media.md) folder. Don't open all of `/media/*`: Access
+  wouldn't tell the app who is signed in there, and private files would stop
+  opening.
+
 Leave every other path protected. After adding the override, check that
 `git ls-remote https://HOSTNAME/api/git/web.git` asks for a password, and that
 `/api/v1/me` still goes to Access. Access doesn't log requests to public paths.
@@ -265,6 +270,14 @@ Leave every other path protected. After adding the override, check that
 Pushes pass through the Worker, so one push can't be larger than your
 Cloudflare plan's [request body limit](https://developers.cloudflare.com/workers/platform/limits/)
 (100 MB on Free and Pro).
+
+### Media
+
+To store files, put `media` in `BOLT_TOOLS` in the next section, like
+`BOLT_TOOLS=issues,media`. The first deployment makes an R2 bucket named after
+the Worker, ending in `-media`. If the account has never used R2, turn it on
+once in the dashboard first. The dry run then also shows MEDIA. Keep `media`
+in every later deployment. Leaving it out hides the files without deleting them.
 
 ## 3. Check and deploy
 

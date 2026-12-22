@@ -20,6 +20,9 @@ export interface Permissions {
 	"repos.read": true;
 	"repos.write": true;
 	"repos.admin": true;
+	"media.read": true;
+	"media.write": true;
+	"media.admin": true;
 }
 
 export type Permission = keyof Permissions & string;
@@ -80,6 +83,24 @@ export const GIT_PERMISSIONS = {
 		tokens: true,
 		description:
 			"Create repositories and change repository settings and contributors.",
+	},
+} as const satisfies PermissionTable;
+
+export const MEDIA_PERMISSIONS = {
+	"media.read": {
+		role: "viewer",
+		tokens: true,
+		description: "See and download files in private media folders.",
+	},
+	"media.write": {
+		role: "member",
+		tokens: true,
+		description: "Upload, replace and delete media files.",
+	},
+	"media.admin": {
+		role: "admin",
+		tokens: true,
+		description: "Make a media folder public or private.",
 	},
 } as const satisfies PermissionTable;
 

@@ -61,6 +61,7 @@
         "@bolt-issues/auth": "workspace:*",
         "@bolt-issues/core": "workspace:*",
         "@bolt-issues/git": "workspace:*",
+        "@bolt-issues/media": "workspace:*",
         "@cloudflare/artifacts": "0.1.0",
         "@elysia/openapi": "2.0.0-rc.2",
         "drizzle-orm": "1.0.0-rc.6",
@@ -86,6 +87,19 @@
         "@bolt-issues/core": "workspace:*",
         "@cloudflare/artifacts": "0.1.0",
         "diff": "8.0.4",
+        "drizzle-orm": "1.0.0-rc.6",
+        "elysia": "2.0.0-rc.9",
+      },
+      "devDependencies": {
+        "drizzle-kit": "1.0.0-rc.6",
+      },
+    },
+    "modules/media": {
+      "name": "@bolt-issues/media",
+      "version": "0.0.0",
+      "dependencies": {
+        "@bolt-issues/api": "workspace:*",
+        "@bolt-issues/core": "workspace:*",
         "drizzle-orm": "1.0.0-rc.6",
         "elysia": "2.0.0-rc.9",
       },
@@ -213,6 +227,8 @@
     "@bolt-issues/core": ["@bolt-issues/core@workspace:packages/core"],
 
     "@bolt-issues/git": ["@bolt-issues/git@workspace:modules/git"],
+
+    "@bolt-issues/media": ["@bolt-issues/media@workspace:modules/media"],
 
     "@bolt-issues/ui": ["@bolt-issues/ui@workspace:packages/ui"],
 

@@ -4,15 +4,16 @@ import { checkContract } from "@bolt-issues/api";
 import { coreMigrations, migrate } from "@bolt-issues/core";
 import { testD1 } from "@bolt-issues/core/testing";
 import { authMigrations } from "@bolt-issues/auth";
-import { gitMigrations } from "@bolt-issues/git";
+import { gitMigrations, gitRoutes } from "@bolt-issues/git";
 import { MockArtifactsBinding } from "@bolt-issues/git/testing";
 import { resetAuthConfig } from "../src/auth-config";
 import type { Env } from "../src/env";
-import { app as fullApp } from "../src/full-app";
-import { app as gitApp } from "../src/git-app";
+import { app as fullApp } from "../src/app";
+import { application, auth } from "../src/application";
 import { handleGitRawRequest } from "../src/git-http";
 import { services, useServices } from "../src/services";
 
+const gitApp = application(gitRoutes({ auth, services }), ["git"]);
 let cookie = "";
 let artifacts: MockArtifactsBinding;
 

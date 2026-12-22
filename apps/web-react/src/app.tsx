@@ -6,6 +6,7 @@ import { Sidebar } from "./components/sidebar";
 import { Workspace } from "./components/workspace";
 import { registerGitModule } from "./git";
 import { useMeta, useSession, workspaceOrigin } from "./hooks";
+import { registerMediaModule } from "./media";
 import { matchEnabledModuleRoute } from "./modules";
 import {
 	matchAppRoute,
@@ -24,6 +25,7 @@ import { TokensPage } from "./pages/tokens";
 import { Button, Notice, Spinner } from "./ui";
 
 registerGitModule();
+registerMediaModule();
 
 type ErrorBoundaryState = { error: unknown };
 

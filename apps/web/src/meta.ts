@@ -1,5 +1,9 @@
 import { createSignal } from "solid-js";
-import { requestJson, type Meta } from "@bolt-issues/client/api";
+import {
+	homeWithoutIssues,
+	requestJson,
+	type Meta,
+} from "@bolt-issues/client/api";
 
 const [meta, setMeta] = createSignal<Meta | null>(null);
 let inflight: Promise<Meta | null> | null = null;
@@ -27,9 +31,4 @@ export function hasModule(name: string): boolean {
 	return meta()?.modules.includes(name) ?? false;
 }
 
-export function isGitOnly(current: Meta | null = meta()): boolean {
-	if (!current) return false;
-	return (
-		current.modules.includes("git") && !current.modules.includes("issues")
-	);
-}
+export const home = () => homeWithoutIssues(meta());

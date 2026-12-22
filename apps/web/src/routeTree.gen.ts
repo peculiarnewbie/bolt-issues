@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TeamRouteImport } from './routes/$team'
+import { Route as MediaRouteImport } from './routes/media'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as TokensRouteImport } from './routes/tokens'
 import { Route as WelcomeRouteImport } from './routes/welcome'
@@ -34,6 +35,11 @@ const IndexRoute = IndexRouteImport.update({
 const TeamRoute = TeamRouteImport.update({
   id: '/$team',
   path: '/$team',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MediaRoute = MediaRouteImport.update({
+  id: '/media',
+  path: '/media',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -110,6 +116,7 @@ const ReposRepoPrNumberRoute = ReposRepoPrNumberRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$team': typeof TeamRoute
+  '/media': typeof MediaRoute
   '/sign-in': typeof SignInRoute
   '/tokens': typeof TokensRoute
   '/welcome': typeof WelcomeRoute
@@ -128,6 +135,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$team': typeof TeamRoute
+  '/media': typeof MediaRoute
   '/sign-in': typeof SignInRoute
   '/tokens': typeof TokensRoute
   '/welcome': typeof WelcomeRoute
@@ -146,6 +154,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$team': typeof TeamRoute
+  '/media': typeof MediaRoute
   '/sign-in': typeof SignInRoute
   '/tokens': typeof TokensRoute
   '/welcome': typeof WelcomeRoute
@@ -166,6 +175,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$team'
+    | '/media'
     | '/sign-in'
     | '/tokens'
     | '/welcome'
@@ -184,6 +194,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$team'
+    | '/media'
     | '/sign-in'
     | '/tokens'
     | '/welcome'
@@ -201,6 +212,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$team'
+    | '/media'
     | '/sign-in'
     | '/tokens'
     | '/welcome'
@@ -220,6 +232,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   TeamRoute: typeof TeamRoute
+  MediaRoute: typeof MediaRoute
   SignInRoute: typeof SignInRoute
   TokensRoute: typeof TokensRoute
   WelcomeRoute: typeof WelcomeRoute
@@ -244,6 +257,13 @@ declare module '@tanstack/solid-router' {
       path: '/$team'
       fullPath: '/$team'
       preLoaderRoute: typeof TeamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/media': {
+      id: '/media'
+      path: '/media'
+      fullPath: '/media'
+      preLoaderRoute: typeof MediaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -372,6 +392,7 @@ const ReposRepoRouteWithChildren = ReposRepoRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   TeamRoute: TeamRoute,
+  MediaRoute: MediaRoute,
   SignInRoute: SignInRoute,
   TokensRoute: TokensRoute,
   WelcomeRoute: WelcomeRoute,

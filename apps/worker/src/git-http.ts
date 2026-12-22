@@ -10,12 +10,7 @@ import {
 } from "@bolt-issues/git";
 import { authenticate } from "./sign-in";
 import type { Env } from "./env";
-
-const problem = (status: number, detail: string) =>
-	Response.json(
-		{ type: "about:blank", status, detail },
-		{ status, headers: { "content-type": "application/problem+json" } },
-	);
+import { problem } from "./http";
 
 /**
  * Handles raw Git HTTP endpoints mounted outside Elysia's `/api/v1` router:
@@ -96,23 +91,4 @@ export async function handleGitRawRequest(
 	}
 
 	return null;
-}
-
-/** Filters disabled module operations out of `/openapi.json` when bindings are missing. */
-export async function filterOpenApiSpec(
-	response: Response,
-	disabledPermissions: readonly string[],
-): Promise<Response> {
-	const spec = (await response.json()) as {
-		paths: Record<string, Record<string, { "x-permission": string }>>;
-	};
-	for (const [url, methods] of Object.entries(spec.paths)) {
-		for (const [method, op] of Object.entries(methods)) {
-			if (disabledPermissions.includes(op["x-permission"])) {
-				delete methods[method];
-			}
-		}
-		if (!Object.keys(methods).length) delete spec.paths[url];
-	}
-	return Response.json(spec);
 }

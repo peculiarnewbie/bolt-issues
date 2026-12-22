@@ -68,7 +68,7 @@ test("HTTP requests in the guides exist in the installed API", async () => {
 		),
 		methods,
 	}));
-	for (const guide of ["api", "agents"]) {
+	for (const guide of ["api", "agents", "media"]) {
 		const markdown = await Bun.file(
 			new URL("../../../docs/" + guide + ".md", import.meta.url),
 		).text();

@@ -77,5 +77,15 @@
 		"submitPrReview",
 		"updatePullRequest",
 		"updateRepoSettings"
+	],
+	"media": [
+		"cancelMediaUpload",
+		"deleteMedia",
+		"deleteOldMediaVersions",
+		"finishMediaUpload",
+		"listMedia",
+		"listMediaFolders",
+		"startMediaUpload",
+		"updateMediaFolder"
 	]
 }

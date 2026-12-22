@@ -13,7 +13,7 @@ import { gitMigrations } from "@bolt-issues/git";
 import { MockArtifactsBinding } from "@bolt-issues/git/testing";
 import { resetAuthConfig } from "../src/auth-config";
 import type { Env } from "../src/env";
-import { app } from "../src/full-app";
+import { app } from "../src/app";
 import { handleGitRawRequest } from "../src/git-http";
 import { permissionTable } from "../src/grants";
 import { services, useServices } from "../src/services";

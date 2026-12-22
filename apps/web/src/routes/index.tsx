@@ -9,16 +9,15 @@ import { Button, Dialog, Field, Empty, Notice, Spinner } from "@bolt-issues/ui";
 import { api } from "../api";
 import { AppBar, Icon } from "../components/chrome";
 import { createMutation, saved } from "../components/mutation";
-import { isGitOnly, loadMeta, meta } from "../meta";
+import { home, loadMeta } from "../meta";
 import { session, me } from "../session";
 import { teams, teamError, loadTeams } from "../directory";
 
 export const Route = createFileRoute("/")({
 	loader: async () => {
-		const [person, info] = await Promise.all([session(), loadMeta()]);
-		if (person && isGitOnly(info)) {
-			throw redirect({ to: "/repos" });
-		}
+		const [person] = await Promise.all([session(), loadMeta()]);
+		const other = home();
+		if (person && other) throw redirect({ to: other.to });
 	},
 	component: Home,
 });
@@ -27,11 +26,9 @@ const Landing = lazy(() => import("../site/landing"));
 function Home() {
 	const navigate = useNavigate();
 	createEffect(
-		() => ({ person: me(), info: meta() }),
-		({ person, info }) => {
-			if (person && isGitOnly(info)) {
-				void navigate({ to: "/repos", replace: true });
-			}
+		() => (me() ? home() : null),
+		(other) => {
+			if (other) void navigate({ to: other.to, replace: true });
 		},
 	);
 	return (

@@ -10,6 +10,7 @@ const name = install?.name ?? "bolt-issues";
 const tools = selectTools(process.env.BOLT_TOOLS);
 const issues = tools.includes("issues");
 const git = tools.includes("git");
+const media = tools.includes("media");
 
 /**
  * The deployment. `cf` reads this file; Wrangler (for `wrangler types` and
@@ -36,7 +37,11 @@ export default defineConfig({
 		entrypoint: "dist/index.js",
 		assets: {
 			notFoundHandling: "single-page-application",
-			runWorkerFirst: ["/api/*", "/openapi.json"],
+			runWorkerFirst: [
+				"/api/*",
+				"/openapi.json",
+				...(media ? ["/media/*"] : []),
+			],
 		},
 		env: {
 			// Created on the first deploy; no id to copy anywhere.
@@ -77,6 +82,8 @@ export default defineConfig({
 					dev: { remote: false },
 				}),
 			}),
+			// Made on the first deploy too.
+			...(media && { MEDIA: bindings.r2({ name: name + "-media" }) }),
 			// Sign-in reads AUTH_SECRET and its optional variables (README,
 			// "Sign-in"). Declaring AUTH_SECRET a required secret here would
 			// make local development load only it from .dev.vars.

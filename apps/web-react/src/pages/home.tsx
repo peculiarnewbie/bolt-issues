@@ -1,3 +1,4 @@
+import { homeWithoutIssues } from "@bolt-issues/client/api";
 import { useEffect, useState, type FormEvent } from "react";
 import { AppBar, Icon } from "../components/chrome";
 import {
@@ -8,7 +9,6 @@ import {
 	useMutation,
 	useSession,
 } from "../hooks";
-import { isModuleEnabled } from "../modules";
 import { Link, useNavigate } from "../router";
 import { Button, Dialog, Empty, Field, Notice, Spinner } from "../ui";
 
@@ -17,25 +17,21 @@ export function HomePage() {
 	const { meta, loaded: metaLoaded } = useMeta();
 	const navigate = useNavigate();
 
-	const gitOnly =
-		metaLoaded &&
-		isModuleEnabled(meta, "git") &&
-		!isModuleEnabled(meta, "issues");
+	const home = homeWithoutIssues(meta);
+	const to = home?.to;
 
 	useEffect(() => {
-		if (me && gitOnly) {
-			navigate("/repos", { replace: true });
-		}
-	}, [me, gitOnly, navigate]);
+		if (me && to) navigate(to, { replace: true });
+	}, [me, to, navigate]);
 
-	if (loading || (me && !metaLoaded) || (me && gitOnly)) {
+	if (loading || (me && !metaLoaded) || (me && home)) {
 		return (
 			<main className="panel">
 				<div className="page-body">
 					<Spinner
 						label={
-							gitOnly
-								? "Opening repositories"
+							home
+								? `Opening ${home.title.toLowerCase()}`
 								: "Loading workspace"
 						}
 					/>
@@ -51,7 +47,7 @@ export function HomePage() {
 					<div className="visitor-nav-inner">
 						<Link className="visitor-brand" to="/">
 							<span className="mark" aria-hidden="true" />
-							{gitOnly ? "Repositories" : "Issues"}
+							{home?.title ?? "Issues"}
 						</Link>
 						<div className="visitor-action">
 							<Link to="/sign-in" className="ui-button">
@@ -62,13 +58,13 @@ export function HomePage() {
 				</header>
 				<main className="visitor-card">
 					<h1>
-						{gitOnly
-							? "Git hosting and code review for people and coding agents"
+						{home
+							? `${home.title} for people and coding agents`
 							: "Issue tracking for people and coding agents"}
 					</h1>
 					<p className="muted">
-						{gitOnly
-							? "Sign in to browse repositories, commit history, blame, and pull request reviews."
+						{home
+							? "Sign in to open the workspace."
 							: "Sign in to access your teams, live-synced issue lists, boards, schedules, and agent workflows."}
 					</p>
 					<div className="inline">

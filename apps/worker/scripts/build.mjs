@@ -1,14 +1,17 @@
 // Bundles the Worker with Elysia's ahead-of-time compiler. workerd forbids
 // generating code from strings, so Elysia can't compile routes at runtime.
 //
-// The compiler imports src/app.ts under Bun to read its routes, so app.ts
-// and everything it imports must not import `cloudflare:*` modules at
-// runtime (types are fine). src/index.ts holds those.
+// It writes two files for the selected tools, dist/routes.ts and
+// dist/entry.ts, so that a tool left out isn't in the bundle at all. The
+// compiler imports dist/routes.ts under Bun, so what that imports must not
+// import `cloudflare:*` modules at runtime (types are fine). src/worker.ts
+// holds those.
 //
 //   bun scripts/build.mjs [--watch]
 import { selectTools } from "../../selection.ts";
 import baseline from "./operations.json" with { type: "json" };
-import { dirname } from "node:path";
+import { mkdir } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import * as esbuild from "esbuild";
 import { aot } from "elysia/plugin/aot/esbuild";
 
@@ -34,19 +37,41 @@ const englishOnly = {
 };
 
 const tools = selectTools(process.env.BOLT_TOOLS);
-const issues = tools.includes("issues");
-const git = tools.includes("git");
-const [entry, routes] =
-	issues && git
-		? ["src/full-index.ts", "src/full-app.ts"]
-		: issues
-			? ["src/index.ts", "src/app.ts"]
-			: git
-				? ["src/git-index.ts", "src/git-app.ts"]
-				: ["src/empty.ts", "src/empty-app.ts"];
+const ROUTES = {
+	issues: ["coreRoutes", "@bolt-issues/api"],
+	git: ["gitRoutes", "@bolt-issues/git"],
+	media: ["mediaRoutes", "@bolt-issues/media"],
+};
+const dist = join(import.meta.dirname, "../dist");
+const routes = join(dist, "routes.ts");
+const entry = join(dist, "entry.ts");
+await mkdir(dist, { recursive: true });
+await Bun.write(
+	routes,
+	`import { Elysia } from "elysia";
+import { application, auth } from "../src/application";
+import { services } from "../src/services";
+${tools.map((tool) => `import { ${ROUTES[tool][0]} } from "${ROUTES[tool][1]}";`).join("\n")}
+
+export const app = application(
+	new Elysia()${tools.map((tool) => `.use(${ROUTES[tool][0]}({ auth, services }))`).join("")},
+	${JSON.stringify(tools)},
+);
+`,
+);
+await Bun.write(
+	entry,
+	`import { createWorker } from "../src/worker";
+import { app } from "./routes";
+${tools.map((tool) => `import { ${tool} } from "../src/parts/${tool}";`).join("\n")}
+${tools.includes("issues") ? 'export { SyncRoom } from "../src/sync-room";' : ""}
+
+export default createWorker(app, [${tools.join(", ")}]);
+`,
+);
 // Check the same route graph that the ahead-of-time compiler will consume.
 const { checkContract } = await import("@bolt-issues/api");
-const { app } = await import("../" + routes);
+const { app } = await import(routes);
 const violations = checkContract(app);
 // Compare against the public document as well as Elysia's route metadata.
 // New operations are allowed, removing a published ID breaks agent clients.
@@ -71,11 +96,10 @@ for (const methods of Object.values(document.paths)) {
 }
 for (const id of baseline.shared)
 	if (!published.has(id)) violations.push("Missing operation " + id);
-for (const id of baseline.issues)
-	if (published.has(id) !== issues)
-		violations.push("Wrong profile for " + id);
-for (const id of baseline.git)
-	if (published.has(id) !== git) violations.push("Wrong profile for " + id);
+for (const tool of ["issues", "git", "media"])
+	for (const id of baseline[tool])
+		if (published.has(id) !== tools.includes(tool))
+			violations.push("Wrong profile for " + id);
 if (violations.length) throw new Error(violations.join("\n"));
 const options = {
 	entryPoints: [entry],

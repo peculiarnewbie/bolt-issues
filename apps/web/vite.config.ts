@@ -54,6 +54,8 @@ export default defineConfig({
 		proxy: {
 			"/api": { target: worker, ws: true },
 			"/openapi.json": { target: worker },
+			// Files, but not the app's own /media page.
+			"^/media/.+": { target: worker },
 		},
 	},
 });

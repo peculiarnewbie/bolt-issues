@@ -4,7 +4,7 @@ import type { Env } from "./env";
 
 let current: Services<Env> | undefined;
 
-/** Called once per isolate by index.ts, before the first request. */
+/** Called once per isolate by worker.ts, before the first request. */
 export function startServices(
 	env: Env,
 	waitUntil: (promise: Promise<unknown>) => void,

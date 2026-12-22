@@ -1,8 +1,11 @@
 // Drive production assets served by Miniflare using an installed Chromium.
 import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { chromium } from "playwright-core";
 
-export async function checkBrowser(base, profile) {
+async function launch() {
 	const executablePath =
 		process.env.CHROMIUM_PATH ??
 		Bun.which("chromium") ??
@@ -11,7 +14,121 @@ export async function checkBrowser(base, profile) {
 		executablePath,
 		"Set CHROMIUM_PATH to the installed Chromium executable.",
 	);
-	const browser = await chromium.launch({ executablePath });
+	return chromium.launch({ executablePath });
+}
+
+/** The media page, the same in either web app (BOLT_UI). */
+export async function checkMedia(base) {
+	const browser = await launch();
+	const dir = await mkdtemp(join(tmpdir(), "media-files-"));
+	// From disk, because sending this much through the browser's debugger
+	// takes longer than everything else here.
+	const film = join(dir, "film.mp4");
+	await writeFile(film, new Uint8Array(33 * 1024 * 1024));
+	try {
+		const page = await browser.newPage();
+		const errors = [];
+		page.setDefaultTimeout(10000);
+		page.on("pageerror", (error) => errors.push(error.message));
+		page.on("dialog", (dialog) => dialog.accept());
+		await page
+			.context()
+			.grantPermissions(["clipboard-write", "clipboard-read"]);
+		const click = (name) =>
+			page.getByRole("button", { name, exact: true }).first().click();
+		const see = (text) =>
+			page
+				.locator("main")
+				.getByText(text)
+				.first()
+				.waitFor({ state: "visible" });
+		const copied = async (name) => {
+			await click(name);
+			await page.getByRole("button", { name: "Copied" }).waitFor();
+			const text = await page.evaluate(() =>
+				navigator.clipboard.readText(),
+			);
+			await page.getByRole("button", { name, exact: true }).waitFor();
+			return text;
+		};
+		const upload = (name, text) =>
+			page.locator('input[type="file"]').setInputFiles({
+				name,
+				mimeType: "image/svg+xml",
+				buffer: Buffer.from(text),
+			});
+		const svg = (color) =>
+			`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><circle cx="4" cy="4" r="4" fill="${color}"/></svg>`;
+
+		await page.goto(new URL("/sign-in", base).href);
+		await page
+			.getByLabel("Email", { exact: true })
+			.fill("jane@example.com");
+		await page.getByLabel("Name", { exact: true }).fill("Jane");
+		await click("Sign in locally");
+		await page.getByRole("link", { name: "Media", exact: true }).click();
+		await see("No files yet");
+		await click("Choose files");
+		await see("Name a folder to upload into.");
+		await page.getByLabel("Folder", { exact: true }).fill("web/img");
+		await upload("logo 1.svg", svg("red"));
+		await page.waitForURL("**/media?folder=web");
+		await page.getByRole("link", { name: "img/logo 1.svg" }).waitFor();
+		const fixed = await copied("Copy permanent URL");
+		// The picture really loads, from its private address.
+		await page.waitForFunction(
+			() => document.querySelector(".media-thumb img")?.naturalWidth > 0,
+		);
+
+		await page.getByLabel("Folder", { exact: true }).fill("web/img");
+		await upload("logo 1.svg", svg("blue"));
+		await click("Delete 1 old");
+		await page
+			.getByRole("button", { name: "Delete 1 old" })
+			.waitFor({ state: "detached" });
+		assert.equal((await page.request.get(fixed)).status(), 404);
+		const url = await copied("Copy URL");
+		assert.match(await (await page.request.get(url)).text(), /blue/);
+		assert.equal((await fetch(url)).status, 401);
+		await click("Make public");
+		await page.getByRole("button", { name: "Make private" }).waitFor();
+		assert.equal((await fetch(url)).status, 200);
+
+		// Large enough to go in parts.
+		await page.getByLabel("Folder", { exact: true }).fill("web");
+		await page.locator('input[type="file"]').setInputFiles(film);
+		await page.getByRole("button", { name: "Delete film.mp4" }).waitFor();
+		await page.setViewportSize({ width: 375, height: 790 });
+		assert(
+			await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+		);
+		if (process.env.SCREENSHOTS) {
+			const shot = (name) =>
+				page.screenshot({
+					path: `${process.env.SCREENSHOTS}/${name}.png`,
+				});
+			await shot("media-phone");
+			await page.setViewportSize({ width: 1280, height: 800 });
+			await shot("media-folder");
+			await page.getByRole("link", { name: "All folders" }).click();
+			await see("2 files");
+			await shot("media-folders");
+			await page.goBack();
+		}
+		await click("Delete film.mp4");
+		await page
+			.getByRole("link", { name: "film.mp4" })
+			.waitFor({ state: "detached" });
+		assert.deepEqual(errors, []);
+		console.log("The media page uploads, replaces, shares and deletes.");
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+		await browser.close();
+	}
+}
+
+export async function checkBrowser(base, profile) {
+	const browser = await launch();
 	try {
 		const page = await browser.newPage();
 		const sockets = [],
@@ -170,7 +287,7 @@ export async function checkBrowser(base, profile) {
 				await page.request.get(new URL("/llms.txt", base).href)
 			).text();
 			const guides = [...index.matchAll(/\((\/docs\/([a-z]+)\.md)\)/g)];
-			assert.equal(guides.length, 8);
+			assert.equal(guides.length, 9);
 			for (const [, path, topic] of guides) {
 				const raw = await page.request.get(new URL(path, base).href);
 				assert.equal(raw.status(), 200);
