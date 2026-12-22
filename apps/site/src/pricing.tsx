@@ -5,15 +5,14 @@ import {
 	checked,
 	freeUpTo,
 	largestDatabaseGb,
-	meters,
-	paidPlan,
 	sources,
 	usageOf,
 	type Allowance,
-	type Meter,
 	type Team,
 } from "./estimate";
 import { SiteFrame, SiteIcon } from "./frame";
+import { Limits, PlanBadge } from "./limits";
+import { amount, count, money, size } from "./numbers";
 import { modules, toggle, type Tool } from "./services";
 import "./pricing.css";
 
@@ -26,65 +25,8 @@ type Slider = {
 	show?: (value: number) => string;
 };
 
-const count = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
-const money = new Intl.NumberFormat("en", {
-	style: "currency",
-	currency: "USD",
-});
-const size = (gb: number) =>
-	gb < 1
-		? count.format(Math.ceil(gb * 1000)) + " MB"
-		: gb < 1000
-			? count.format(gb) + " GB"
-			: count.format(gb / 1000) + " TB";
-const compact = new Intl.NumberFormat("en", {
-	notation: "compact",
-	maximumFractionDigits: 1,
-});
-const amount = (meter: Meter, value: number) =>
-	meter.kind === "size" ? size(value) : compact.format(Math.ceil(value));
-const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 const each = ({ meter, period }: Allowance) =>
 	period ? `${meter.name} a ${period}` : `for ${meter.name}`;
-
-/** One row for each allowance: Free, Paid, and past that. */
-const million = (value: number) =>
-	value < 1e6
-		? count.format(value)
-		: value < 1e9
-			? value / 1e6 + " million"
-			: value / 1e9 + " billion";
-const price = (value: number) =>
-	"$" + (value < 0.1 ? value : value.toFixed(2).replace(/\.00$/, ""));
-const rows = meters.map((meter) => {
-	const computing = meter.key === "cpuMs";
-	const limit = (value: number, period: string) =>
-		meter.kind === "size"
-			? size(value)
-			: `${million(value)}${computing ? " ms" : ""} a ${period}`;
-	const unit =
-		meter.kind === "size"
-			? "GB"
-			: meter.unit === 1
-				? "version a day"
-				: million(meter.unit).replace("1 million", "million");
-	return {
-		meter,
-		name: computing ? "Computing time" : capital(meter.name),
-		free: meter.separate
-			? "Same as Paid"
-			: computing
-				? "10 ms a request"
-				: meter.free === 0
-					? "Not available"
-					: limit(meter.free!, "day"),
-		paid: limit(meter.included, "month"),
-		after:
-			meter.price === undefined
-				? "at most"
-				: `then ${price(meter.price)} per ${unit}`,
-	};
-});
 
 const people: Slider = {
 	key: "people",
@@ -171,6 +113,15 @@ const start = Object.fromEntries(
 	]),
 ) as Team;
 
+const basis = [
+	["200", "requests a person makes a day"],
+	["10 ms", "of computing for each request"],
+	["17", "rows written for each issue change"],
+	["1 KB", "kept for each issue change, for a year"],
+	["1.5", "Git operations for each push or pull"],
+	["1", "new version of each app a day"],
+] as const;
+
 /** One repository can't be larger than all of them. */
 function set(team: Team, key: keyof Team, value: number): Team {
 	const next = { ...team, [key]: value };
@@ -189,8 +140,6 @@ export default function Pricing() {
 	const usage = createMemo(() => usageOf(tools(), team()));
 	const estimate = createMemo(() => bill(usage()));
 	const database = () => usage().databaseGb;
-	const isOver = (meter: Meter) =>
-		estimate().over.some((item) => item.meter === meter);
 	const range = (slider: Slider) => {
 		const show = slider.show ?? count.format;
 		const place = () => slider.steps.indexOf(team()[slider.key]);
@@ -302,13 +251,7 @@ export default function Pricing() {
 							<strong>{money.format(estimate().total)}</strong> a
 							month, estimated
 						</p>
-						<div
-							class="plans"
-							data-paid={estimate().paid ? "yes" : "no"}
-						>
-							<span>Workers Free, $0</span>
-							<span>Workers Paid, ${paidPlan}</span>
-						</div>
+						<PlanBadge paid={estimate().paid} />
 						<div class="bill-plan">
 							<Show
 								when={estimate().paid}
@@ -416,137 +359,43 @@ export default function Pricing() {
 						</Link>
 					</section>
 				</div>
-				<section class="limits" aria-labelledby="limits-title">
-					<h2 id="limits-title">
-						What changes at ${paidPlan} a month
-					</h2>
+				<Limits tools={tools()} team={team()} />
+				<details class="basis">
+					<summary>How we estimate</summary>
+					<dl>
+						<For each={basis}>
+							{([value, label]) => (
+								<div>
+									<dt>{label}</dt>
+									<dd>{value}</dd>
+								</div>
+							)}
+						</For>
+					</dl>
 					<p>
-						Workers Free stops at its limits. Daily ones start again
-						at midnight UTC, and a full database or repository takes
-						no more until you make room. Workers Paid keeps going
-						and charges for what's past its allowance.
+						Free also allows 10 ms of computing per request. In a
+						local test most took 1 to 8 ms, and the first load of
+						300 issues took 25, so a large team can need Paid
+						sooner. Email, domains, tax, data kept by apps and
+						anything else in your account aren't counted.
 					</p>
-					<table data-paid={estimate().paid ? "yes" : "no"}>
-						<thead>
-							<tr>
-								<th scope="col">Allowance</th>
-								<th scope="col">Workers Free</th>
-								<th scope="col">Workers Paid</th>
-							</tr>
-						</thead>
-						<tbody>
-							<For each={rows}>
-								{(row) => (
-									<tr
-										data-over={
-											isOver(row.meter) ? "yes" : "no"
-										}
-									>
-										<th scope="row">
-											{row.name}
-											<small>{row.meter.service}</small>
-										</th>
-										<td>{row.free}</td>
-										<td>
-											{row.paid}
-											<small>{row.after}</small>
-										</td>
-									</tr>
-								)}
-							</For>
-						</tbody>
-					</table>
-					<ul>
-						<li>
-							<strong>Deploy again after you upgrade.</strong>{" "}
-							Cloudflare keeps the 10 ms limit on anything
-							deployed before.
-						</li>
-						<li>
-							Paid includes fewer Git operations and live requests
-							a month than Free allows if you use all of it every
-							day. Past that it charges instead of stopping.
-						</li>
-						<li>
-							Files are on R2, a separate subscription you add to
-							your account. It charges past its allowance on Free
-							too.
-						</li>
-					</ul>
-				</section>
-				<div class="small-print">
-					<section>
-						<h2>How this is worked out</h2>
-						<p>
-							Cloudflare's list prices and limits, checked on{" "}
-							{new Intl.DateTimeFormat("en", {
-								dateStyle: "long",
-								timeZone: "UTC",
-							}).format(new Date(checked))}
-							. A month is 30 days, all as busy as the one you
-							set. We guess on the high side:
-						</p>
-						<ul>
-							<li>
-								Each person makes 200 requests a day. Each takes
-								10 ms of computing and reads 100 database rows.
-							</li>
-							<li>
-								Each change to an issue writes 17 rows, keeps 1
-								KB and is fetched by everyone with that team
-								open, up to 20 people. The database is a year of
-								those.
-							</li>
-							<li>
-								Each push, pull or clone counts as 1.5 Git
-								operations, because of the short-lived
-								credentials it uses.
-							</li>
-							<li>
-								Each app gets one new version a day, and each
-								request to its server runs for 0.1 seconds.
-							</li>
-						</ul>
-					</section>
-					<section>
-						<h2>What to watch</h2>
-						<ul>
-							<li>
-								Free's 10 ms of computing a request isn't in the
-								estimate. In a local test, everyday requests
-								took 1 to 8 ms with the database included, and
-								loading a team of 300 issues for the first time
-								took 25. A large team, or merging a large pull
-								request, can need Workers Paid sooner.
-							</li>
-							<li>
-								Anything else in the same Cloudflare account
-								shares these allowances.
-							</li>
-							<li>
-								Sign-in emails, domains, tax and what apps keep
-								in their own databases aren't included.
-							</li>
-							<li>
-								Free allows 1,000 repositories. On Paid,
-								Cloudflare plans to charge for each one past
-								100,000.
-							</li>
-						</ul>
-						<p>
-							Cloudflare's own pages:{" "}
-							<For each={sources}>
-								{([name, href], i) => (
-									<>
-										{i() ? ", " : ""}
-										<a href={href}>{name}</a>
-									</>
-								)}
-							</For>
-							.
-						</p>
-					</section>
-				</div>
+					<p>
+						Cloudflare's prices on{" "}
+						{new Intl.DateTimeFormat("en", {
+							dateStyle: "long",
+							timeZone: "UTC",
+						}).format(new Date(checked))}
+						:{" "}
+						<For each={sources}>
+							{([name, href], i) => (
+								<>
+									{i() ? ", " : ""}
+									<a href={href}>{name}</a>
+								</>
+							)}
+						</For>
+					</p>
+				</details>
 			</main>
 		</SiteFrame>
 	);

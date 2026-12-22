@@ -97,6 +97,21 @@ try {
 	await page.keyboard.press("ArrowRight");
 	await see("32 MB for one repository. You use 50 MB.", bill);
 	await shows("$5.00");
+	await page.keyboard.press("ArrowLeft");
+	await shows("$0.00");
+	// Getting busier moves to Paid and its limits by itself, and back.
+	const limits = page.locator(".limits");
+	const plan = (paid) =>
+		page.locator(`.limits[data-paid="${paid}"]`).waitFor();
+	await plan("no");
+	await see("1K/day", limits);
+	await limits.getByRole("slider", { name: "Get busier" }).focus();
+	await page.keyboard.press("End");
+	await plan("yes");
+	await see("10K/mo", limits);
+	await page.keyboard.press("Home");
+	await plan("no");
+	await see("1K/day", limits);
 	await page.getByRole("switch", { name: "Git" }).uncheck();
 	await shows("$0.00");
 	await page.getByRole("switch", { name: "Media" }).check();

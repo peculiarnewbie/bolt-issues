@@ -193,6 +193,10 @@ export const meters: Meter[] = [
 	},
 ];
 
+/** A daily limit over a month, to compare with a monthly one. */
+export const monthly = (meter: Meter, free: number) =>
+	meter.kind === "count" ? free * month : free;
+
 /** One allowance, and how much of it is used in the same period. */
 export type Allowance = {
 	meter: Meter;
@@ -323,6 +327,18 @@ export function usageOf(tools: readonly Tool[], team: Team): Usage {
 		fileGb: on("media", team.files) + on("apps", team.apps * 0.02),
 	};
 }
+
+/** The same team doing more each day. What it stores for Git and files
+ * doesn't grow with it. */
+export const busier = (team: Team, times: number): Team => ({
+	...team,
+	people: Math.round(team.people * times),
+	changes: team.changes * times,
+	git: team.git * times,
+	views: team.views * times,
+	apps: Math.round(team.apps * times),
+	calls: team.calls * times,
+});
 
 /**
  * The furthest step before this slider takes the team over another limit of
