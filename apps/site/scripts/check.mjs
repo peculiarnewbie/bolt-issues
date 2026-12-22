@@ -77,41 +77,32 @@ try {
 	const total = bill.locator(".bill-total strong");
 	const shows = (amount) => see(amount, bill.locator(".bill-total"));
 	await shows("$0.00");
-	await bill.getByText(/This fits Workers Free/).waitFor();
+	await bill.getByText(/This fits Cloudflare's free plan/).waitFor();
 	await bill
-		.getByText(/requests a day/)
+		.getByText(/% of the free limit/)
 		.first()
 		.waitFor();
 	await page.getByRole("switch", { name: "Apps" }).check();
 	await shows("$5.00");
-	await see("no Apps.", bill);
-	// The allowances are now Paid's, by the month.
-	await bill.getByText(/of 30M ms of computing a month/).waitFor();
+	await see("Apps only run on the paid plan.", bill);
+	// The allowances are now the paid plan's.
+	await bill
+		.getByText(/% of what's included/)
+		.first()
+		.waitFor();
+	assert.equal(await bill.getByText(/free limit/).count(), 0);
 	await page.getByRole("switch", { name: "Apps" }).uncheck();
 	await shows("$0.00");
 	// Free takes one repository of up to 32 MB.
 	await page.getByRole("slider", { name: "Largest repository" }).focus();
 	await page.keyboard.press("ArrowRight");
-	await see("32 MB of 32 MB for one repository", bill);
+	await see("32 MB of 32 MB for the largest", bill);
 	await shows("$0.00");
 	await page.keyboard.press("ArrowRight");
-	await see("32 MB for one repository. You use 50 MB.", bill);
+	await see("One repository is 50 MB. Free takes up to 32 MB.", bill);
 	await shows("$5.00");
 	await page.keyboard.press("ArrowLeft");
 	await shows("$0.00");
-	// Getting busier moves to Paid and its limits by itself, and back.
-	const limits = page.locator(".limits");
-	const plan = (paid) =>
-		page.locator(`.limits[data-paid="${paid}"]`).waitFor();
-	await plan("no");
-	await see("1K/day", limits);
-	await limits.getByRole("slider", { name: "Get busier" }).focus();
-	await page.keyboard.press("End");
-	await plan("yes");
-	await see("10K/mo", limits);
-	await page.keyboard.press("Home");
-	await plan("no");
-	await see("1K/day", limits);
 	await page.getByRole("switch", { name: "Git" }).uncheck();
 	await shows("$0.00");
 	await page.getByRole("switch", { name: "Media" }).check();

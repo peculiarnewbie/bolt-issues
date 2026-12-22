@@ -21,7 +21,6 @@ export type Usage = {
 export type Meter = {
 	service: string;
 	key: keyof Usage;
-	name: string;
 	/** `day` limits reset at midnight UTC. Sizes have no period. */
 	kind: "count" | "size";
 	/** Where Workers Free stops: per day for counts. Left out when that isn't
@@ -62,7 +61,6 @@ export const meters: Meter[] = [
 	{
 		service: "Workers",
 		key: "requests",
-		name: "requests",
 		kind: "count",
 		free: 100_000,
 		included: 10e6,
@@ -72,7 +70,6 @@ export const meters: Meter[] = [
 	{
 		service: "Workers",
 		key: "cpuMs",
-		name: "ms of computing",
 		kind: "count",
 		included: 30e6,
 		price: 0.02,
@@ -81,7 +78,6 @@ export const meters: Meter[] = [
 	{
 		service: "D1",
 		key: "rowsRead",
-		name: "database rows read",
 		kind: "count",
 		free: 5e6,
 		included: 25e9,
@@ -91,7 +87,6 @@ export const meters: Meter[] = [
 	{
 		service: "D1",
 		key: "rowsWritten",
-		name: "database rows written",
 		kind: "count",
 		free: 100_000,
 		included: 50e6,
@@ -101,7 +96,6 @@ export const meters: Meter[] = [
 	{
 		service: "D1",
 		key: "databaseGb",
-		name: "the database",
 		kind: "size",
 		free: 0.5,
 		included: 5,
@@ -111,7 +105,6 @@ export const meters: Meter[] = [
 	{
 		service: "Durable Objects",
 		key: "objectRequests",
-		name: "live requests",
 		kind: "count",
 		free: 100_000,
 		included: 1e6,
@@ -122,7 +115,6 @@ export const meters: Meter[] = [
 	{
 		service: "Durable Objects",
 		key: "objectGbs",
-		name: "GB-seconds of running",
 		kind: "count",
 		free: 13_000,
 		included: 400_000,
@@ -133,7 +125,6 @@ export const meters: Meter[] = [
 	{
 		service: "Artifacts",
 		key: "gitOperations",
-		name: "Git operations",
 		kind: "count",
 		free: 1000,
 		included: 10_000,
@@ -143,7 +134,6 @@ export const meters: Meter[] = [
 	{
 		service: "Artifacts",
 		key: "gitGb",
-		name: "all repositories",
 		kind: "size",
 		free: 0.1,
 		included: 1,
@@ -153,7 +143,6 @@ export const meters: Meter[] = [
 	{
 		service: "Artifacts",
 		key: "largestRepoGb",
-		name: "one repository",
 		kind: "size",
 		free: 0.032,
 		included: 1,
@@ -162,7 +151,6 @@ export const meters: Meter[] = [
 	{
 		service: "Dynamic Workers",
 		key: "dynamicWorkers",
-		name: "app versions run",
 		kind: "count",
 		free: 0,
 		included: 1000,
@@ -172,7 +160,6 @@ export const meters: Meter[] = [
 	{
 		service: "R2",
 		key: "fileGb",
-		name: "files",
 		kind: "size",
 		included: 10,
 		price: 0.0185,
@@ -183,7 +170,6 @@ export const meters: Meter[] = [
 	{
 		service: "R2",
 		key: "fileReads",
-		name: "file reads",
 		kind: "count",
 		included: 10e6,
 		price: 0.36,
@@ -192,10 +178,6 @@ export const meters: Meter[] = [
 		separate: true,
 	},
 ];
-
-/** A daily limit over a month, to compare with a monthly one. */
-export const monthly = (meter: Meter, free: number) =>
-	meter.kind === "count" ? free * month : free;
 
 /** One allowance, and how much of it is used in the same period. */
 export type Allowance = {
@@ -327,18 +309,6 @@ export function usageOf(tools: readonly Tool[], team: Team): Usage {
 		fileGb: on("media", team.files) + on("apps", team.apps * 0.02),
 	};
 }
-
-/** The same team doing more each day. What it stores for Git and files
- * doesn't grow with it. */
-export const busier = (team: Team, times: number): Team => ({
-	...team,
-	people: Math.round(team.people * times),
-	changes: team.changes * times,
-	git: team.git * times,
-	views: team.views * times,
-	apps: Math.round(team.apps * times),
-	calls: team.calls * times,
-});
 
 /**
  * The furthest step before this slider takes the team over another limit of

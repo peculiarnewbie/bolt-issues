@@ -5,14 +5,14 @@ import {
 	checked,
 	freeUpTo,
 	largestDatabaseGb,
+	paidPlan,
 	sources,
 	usageOf,
-	type Allowance,
 	type Team,
 } from "./estimate";
 import { SiteFrame, SiteIcon } from "./frame";
-import { Limits, PlanBadge } from "./limits";
-import { amount, count, money, size } from "./numbers";
+import { count, money, size } from "./numbers";
+import { plain, reason, services, share } from "./plain";
 import { modules, toggle, type Tool } from "./services";
 import "./pricing.css";
 
@@ -24,9 +24,6 @@ type Slider = {
 	start: number;
 	show?: (value: number) => string;
 };
-
-const each = ({ meter, period }: Allowance) =>
-	period ? `${meter.name} a ${period}` : `for ${meter.name}`;
 
 const people: Slider = {
 	key: "people",
@@ -97,7 +94,7 @@ const sliders: Record<Tool, Slider[]> = {
 		},
 		{
 			key: "calls",
-			label: "Requests to their servers a day",
+			label: "Times apps load or save data a day",
 			steps: [
 				100, 500, 1000, 5000, 10_000, 50_000, 100_000, 500_000,
 				1_000_000, 5_000_000,
@@ -114,9 +111,9 @@ const start = Object.fromEntries(
 ) as Team;
 
 const basis = [
-	["200", "requests a person makes a day"],
-	["10 ms", "of computing for each request"],
-	["17", "rows written for each issue change"],
+	["200", "page loads and saves for each person a day"],
+	["10 ms", "of work for each load or save"],
+	["17", "database writes for each issue change"],
 	["1 KB", "kept for each issue change, for a year"],
 	["1.5", "Git operations for each push or pull"],
 	["1", "new version of each app a day"],
@@ -145,7 +142,7 @@ export default function Pricing() {
 		const place = () => slider.steps.indexOf(team()[slider.key]);
 		const last = slider.steps.length - 1;
 		const percent = (step: number) => `${(step / last) * 100}%`;
-		// Where this slider alone would end Workers Free. Apps are never on it.
+		// Where this slider alone would end the free plan. Apps are never on it.
 		const free = createMemo(() =>
 			freeUpTo(tools(), team(), slider.key, slider.steps),
 		);
@@ -175,9 +172,7 @@ export default function Pricing() {
 					}}
 				/>
 				<Show when={matters()}>
-					<small>
-						Workers Free up to {show(slider.steps[free()]!)}
-					</small>
+					<small>Free up to {show(slider.steps[free()]!)}</small>
 				</Show>
 			</label>
 		);
@@ -241,8 +236,8 @@ export default function Pricing() {
 						</For>
 						<p class="running-total" aria-hidden="true">
 							<strong>{money.format(estimate().total)}</strong> a
-							month, on Workers{" "}
-							{estimate().paid ? "Paid" : "Free"}
+							month, on Cloudflare's{" "}
+							{estimate().paid ? "paid" : "free"} plan
 						</p>
 					</form>
 					<section class="bill" aria-labelledby="bill-title">
@@ -251,32 +246,31 @@ export default function Pricing() {
 							<strong>{money.format(estimate().total)}</strong> a
 							month, estimated
 						</p>
-						<PlanBadge paid={estimate().paid} />
+						<div
+							class="plans"
+							data-paid={estimate().paid ? "yes" : "no"}
+						>
+							<span>Free plan, $0</span>
+							<span>Paid plan, ${paidPlan}</span>
+						</div>
 						<div class="bill-plan">
 							<Show
 								when={estimate().paid}
 								fallback={
 									<p>
-										This fits Workers Free, which never
-										charges: at a limit, it stops.{" "}
-										{estimate().total > 0 &&
-											"What you pay is for files on R2, the same on both plans."}
+										{estimate().total > 0
+											? "This fits Cloudflare's free plan. You only pay for files, which cost the same on both plans."
+											: "This fits Cloudflare's free plan. It never charges you: past a limit, it just stops."}
 									</p>
 								}
 							>
-								<p>You need Workers Paid, because Free has:</p>
+								<p>Why this needs the paid plan:</p>
 								<ul>
 									<For
 										each={estimate().over}
 										keyed={(item) => item.meter.key}
 									>
-										{(item) => (
-											<li>
-												{item().allowed
-													? `${amount(item().meter, item().allowed)} ${each(item())}. You use ${amount(item().meter, item().used)}.`
-													: "no Apps."}
-											</li>
-										)}
+										{(item) => <li>{reason(item())}</li>}
 									</For>
 								</ul>
 							</Show>
@@ -285,8 +279,8 @@ export default function Pricing() {
 							<li>
 								<span>
 									{estimate().paid
-										? "Workers Paid plan"
-										: "Workers Free plan"}
+										? "Cloudflare's paid plan"
+										: "Cloudflare's free plan"}
 								</span>
 								<span>{money.format(estimate().plan)}</span>
 							</li>
@@ -297,18 +291,9 @@ export default function Pricing() {
 								{(line) => (
 									<li>
 										<span>
-											{line().service}
+											{plain(line().service)}
 											<small>
-												{amount(
-													line().closest.meter,
-													line().closest.used,
-												)}{" "}
-												of{" "}
-												{amount(
-													line().closest.meter,
-													line().closest.allowed,
-												)}{" "}
-												{each(line().closest)}
+												{share(line().closest)}
 											</small>
 											<i
 												class="meter"
@@ -342,8 +327,8 @@ export default function Pricing() {
 						</ul>
 						<Show when={database() > largestDatabaseGb}>
 							<p class="bill-warning">
-								One database holds {largestDatabaseGb} GB at
-								most. At this pace you reach that in about{" "}
+								The database can hold {largestDatabaseGb} GB. At
+								this pace it's full in about{" "}
 								{Math.max(
 									1,
 									Math.floor(
@@ -359,7 +344,6 @@ export default function Pricing() {
 						</Link>
 					</section>
 				</div>
-				<Limits tools={tools()} team={team()} />
 				<details class="basis">
 					<summary>How we estimate</summary>
 					<dl>
@@ -373,11 +357,20 @@ export default function Pricing() {
 						</For>
 					</dl>
 					<p>
-						Free also allows 10 ms of computing per request. In a
-						local test most took 1 to 8 ms, and the first load of
-						300 issues took 25, so a large team can need Paid
-						sooner. Email, domains, tax, data kept by apps and
-						anything else in your account aren't counted.
+						The free plan also cuts off any load or save that needs
+						too much work. Everyday use stayed under that in a local
+						test, but loading 300 issues for the first time didn't,
+						so a large team can need the paid plan sooner. After you
+						upgrade, deploy again so the higher limit applies.
+						Email, domains, tax, data kept by apps and anything else
+						in your account aren't counted.
+					</p>
+					<p>
+						On Cloudflare's own bill:{" "}
+						{services
+							.map(([name, label]) => `${label} is ${name}`)
+							.join(", ")}
+						. The plans are called Workers Free and Workers Paid.
 					</p>
 					<p>
 						Cloudflare's prices on{" "}
