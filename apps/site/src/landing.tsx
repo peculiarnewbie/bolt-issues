@@ -31,8 +31,9 @@ export default function Landing() {
 							</Link>
 						</div>
 						<p class="hero-note">
-							It only runs on Cloudflare. A tool you leave out
-							isn't in the build: no routes, no tables, no pages.
+							Kuau itself is free. You only pay Cloudflare for
+							what it runs on, which is often nothing.{" "}
+							<Link to="/pricing">See what it costs</Link>
 						</p>
 					</div>
 					<Picker />

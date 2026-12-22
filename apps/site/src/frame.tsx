@@ -76,6 +76,7 @@ export function SiteFrame(props: {
 						<Link to="/docs" activeOptions={{ exact: true }}>
 							Docs
 						</Link>
+						<Link to="/pricing">Pricing</Link>
 						<Link to="/docs/$topic" params={{ topic: "agents" }}>
 							Agents
 						</Link>

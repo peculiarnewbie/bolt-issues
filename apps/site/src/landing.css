@@ -50,6 +50,14 @@
 	margin-top: 28px;
 	max-width: 31em;
 }
+.hero-note a {
+	color: var(--accent);
+	font-weight: 520;
+}
+.hero-note a:hover {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
 .hero-links,
 .hero-links a {
 	display: flex;
@@ -76,89 +84,6 @@
 }
 .hero-links a:last-child:hover {
 	color: var(--accent);
-}
-
-.picker h2 {
-	font-size: 15px;
-	letter-spacing: -0.02em;
-}
-.picker-tools {
-	display: grid;
-	grid-template-columns: repeat(4, 1fr);
-	gap: 8px;
-	margin: 12px 0;
-}
-.picker-tools label {
-	display: flex;
-	align-items: center;
-	gap: 9px;
-	min-height: 42px;
-	padding: 0 12px;
-	border: 1px solid var(--line);
-	border-radius: 8px;
-	font-weight: 520;
-	cursor: pointer;
-}
-.picker-tools label:hover {
-	border-color: var(--quiet);
-}
-.picker-tools label:has(:checked) {
-	border-color: var(--accent);
-	background: color-mix(in srgb, var(--accent) 9%, var(--paper));
-}
-.account {
-	border: 1px solid var(--line);
-	border-radius: 12px;
-	background: var(--soft);
-	overflow: hidden;
-}
-.account h3 {
-	font-size: 13px;
-	color: var(--sub);
-	font-weight: 500;
-	padding: 11px 16px;
-}
-.account ul {
-	list-style: none;
-	padding: 0;
-}
-.account li {
-	display: grid;
-	grid-template-columns: 146px 1fr;
-	gap: 12px;
-	padding: 9px 16px;
-	border-top: 1px solid var(--line);
-	background: var(--white);
-	font-size: 13.5px;
-	min-height: 40px;
-	transition: opacity 160ms;
-}
-.account li strong {
-	font-weight: 560;
-}
-.account li span {
-	color: var(--sub);
-}
-.account li[data-used="no"] {
-	background: none;
-}
-.account li[data-used="no"] > * {
-	color: var(--quiet);
-	font-weight: 440;
-}
-.landing .picker-setting {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: space-between;
-	gap: 4px 16px;
-	margin-top: 12px;
-	font-size: 12.5px;
-	max-width: none;
-	min-height: 20px;
-}
-.picker-setting code {
-	color: var(--ink);
-	overflow-wrap: anywhere;
 }
 
 .tour-tabs {
@@ -284,13 +209,6 @@
 	}
 }
 @media (max-width: 480px) {
-	.picker-tools {
-		grid-template-columns: repeat(2, 1fr);
-	}
-	.account li {
-		grid-template-columns: 124px 1fr;
-		padding-inline: 12px;
-	}
 	.tour-tabs button {
 		padding-inline: 10px;
 	}

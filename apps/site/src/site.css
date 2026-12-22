@@ -11,6 +11,7 @@
 	--line: var(--rule);
 	--soft: var(--fill);
 	--white: var(--field);
+	--slab: light-dark(#1d2536, #2b3242);
 	background: var(--paper);
 	color: var(--ink);
 	min-height: 100dvh;
@@ -103,7 +104,7 @@
 	}
 }
 @media (max-width: 520px) {
-	.site-nav nav a:not(:first-child) {
+	.site-nav nav a:nth-child(n + 3) {
 		display: none;
 	}
 }
@@ -125,4 +126,16 @@
 }
 .missing a {
 	color: var(--accent);
+}
+[data-tool="issues"] {
+	--tone: light-dark(#45649f, #9eb9ed);
+}
+[data-tool="git"] {
+	--tone: light-dark(#7a55b8, #c0a5f2);
+}
+[data-tool="media"] {
+	--tone: light-dark(#b3582f, #efa27c);
+}
+[data-tool="apps"] {
+	--tone: light-dark(#26785a, #7fd0ae);
 }

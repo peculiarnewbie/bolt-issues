@@ -1,0 +1,309 @@
+.picker {
+	--gap: 10px;
+	--lift: 0 -20px;
+	--drop: 420ms cubic-bezier(0.3, 1.55, 0.5, 1);
+	--wait: 130ms;
+}
+.picker h2 {
+	font-size: 15px;
+	letter-spacing: -0.02em;
+	margin-bottom: 34px;
+}
+.rack,
+.sockets {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--gap);
+	padding-inline: 14px;
+}
+.module {
+	position: relative;
+	display: grid;
+	cursor: pointer;
+	translate: var(--lift);
+	transition: translate 260ms ease-out;
+}
+.module[data-on="yes"] {
+	translate: 0 0;
+	transition: translate var(--drop);
+}
+.module[data-second="yes"] {
+	transition-delay: var(--wait);
+}
+.module[data-on="no"]:hover {
+	translate: 0 -11px;
+}
+/* The contacts, which disappear into the base. */
+.module::after {
+	content: "";
+	position: absolute;
+	inset: auto 26% -11px;
+	height: 12px;
+	border-radius: 0 0 3px 3px;
+	background: repeating-linear-gradient(
+		90deg,
+		var(--quiet) 0 3px,
+		transparent 3px 7px
+	);
+	opacity: 0.65;
+}
+.module-body {
+	display: flex;
+	flex-direction: column;
+	padding: 12px 12px 14px;
+	min-height: 212px;
+	border: 1px dashed color-mix(in srgb, var(--quiet) 55%, transparent);
+	border-radius: 12px 12px 5px 5px;
+	background: var(--paper);
+	color: var(--sub);
+	transition:
+		background-color 240ms,
+		border-color 240ms,
+		box-shadow 240ms;
+}
+.module[data-on="yes"] .module-body {
+	border: 1px solid color-mix(in srgb, var(--tone) 48%, var(--paper));
+	background: color-mix(in srgb, var(--tone) 11%, var(--white));
+	box-shadow: 0 8px 20px -12px
+		color-mix(in srgb, var(--tone) 60%, transparent);
+	color: var(--ink);
+}
+.module:hover .module-body {
+	border-color: var(--tone);
+}
+.site .module:has(:focus-visible) .module-body {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+.site .module input:focus-visible {
+	outline: none;
+}
+.module-top {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+.module-top svg {
+	color: var(--quiet);
+	transition: color 240ms;
+}
+.module[data-on="yes"] svg {
+	color: var(--tone);
+}
+.module input {
+	width: 15px;
+	height: 15px;
+	accent-color: var(--tone);
+	cursor: pointer;
+}
+.module-name {
+	margin-top: 9px;
+	font-size: 17px;
+	letter-spacing: -0.03em;
+}
+.module-services {
+	display: grid;
+	gap: 8px;
+	margin-top: 10px;
+	font-size: 11.5px;
+	line-height: 1.35;
+	letter-spacing: 0;
+	color: var(--sub);
+}
+.module-services b,
+.base b {
+	display: block;
+	font-weight: 570;
+	font-size: 12px;
+}
+.module[data-on="yes"] b {
+	color: var(--ink);
+}
+
+.base {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: end;
+	gap: 12px 20px;
+	padding: 24px 18px 16px;
+	border-radius: 6px 6px 14px 14px;
+	background: var(--slab);
+	color: #f4f6fb;
+	font-size: 12px;
+	line-height: 1.4;
+	box-shadow: inset 0 1px 0 light-dark(#46536f, #515d78);
+}
+.sockets {
+	position: absolute;
+	inset: 0 0 auto;
+}
+.sockets i {
+	justify-self: center;
+	width: 48%;
+	height: 5px;
+	border-radius: 0 0 4px 4px;
+	background: #0b0f18;
+	transition:
+		background-color 200ms,
+		box-shadow 200ms;
+}
+.sockets [data-tool="issues"] {
+	--light: #8fb0f2;
+}
+.sockets [data-tool="git"] {
+	--light: #c3a4ff;
+}
+.sockets [data-tool="media"] {
+	--light: #ffa679;
+}
+.sockets [data-tool="apps"] {
+	--light: #74ddb0;
+}
+.sockets i[data-on="yes"] {
+	background: var(--light);
+	box-shadow: 0 2px 14px 1px color-mix(in srgb, var(--light) 65%, transparent);
+	transition-delay: 170ms;
+}
+.base h3 {
+	grid-column: 1 / -1;
+	font-size: 14px;
+	font-weight: 560;
+	letter-spacing: -0.015em;
+}
+.base ul {
+	list-style: none;
+	padding: 0;
+	display: flex;
+	gap: 8px 24px;
+	color: #b3bccf;
+}
+.base b {
+	color: #f4f6fb;
+}
+.landing .base code {
+	font-size: 12px;
+	padding: 5px 9px;
+	border-radius: 6px;
+	background: #0b0f18;
+	color: #d5deef;
+	overflow-wrap: anywhere;
+}
+.hero .picker-note {
+	margin-top: 12px;
+	font-size: 13px;
+	max-width: none;
+}
+
+@keyframes plug-in {
+	0% {
+		translate: var(--lift);
+	}
+	62% {
+		translate: 0 3px;
+	}
+	100% {
+		translate: 0 0;
+	}
+}
+@keyframes light-up {
+	0%,
+	55% {
+		background: #0b0f18;
+		box-shadow: none;
+	}
+}
+[data-intro="yes"] .module[data-on="yes"] {
+	animation: plug-in 480ms calc(500ms + var(--place) * 380ms) ease-in both;
+}
+[data-intro="yes"] .sockets i[data-on="yes"] {
+	animation: light-up 480ms 500ms both;
+}
+[data-intro="yes"] .sockets i[data-on="yes"] + i[data-on="yes"] {
+	animation-delay: 880ms;
+}
+
+/* On a phone the base runs down the side, and tools slide in from the right. */
+@media (max-width: 560px) {
+	.picker {
+		--lift: 16px 0;
+	}
+	.picker h2 {
+		margin-bottom: 14px;
+	}
+	.rack {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 14px 18px 14px 16px;
+		background: linear-gradient(var(--slab) 0 0) left / 16px 100% no-repeat;
+		border-top-left-radius: 8px;
+	}
+	.module[data-on="no"]:hover {
+		translate: 10px 0;
+	}
+	.module::after {
+		inset: 14px auto 14px -11px;
+		width: 11px;
+		height: auto;
+		background: repeating-linear-gradient(
+			var(--quiet) 0 3px,
+			transparent 3px 7px
+		);
+	}
+	.module[data-on="yes"]::after {
+		opacity: 0;
+	}
+	.module-body {
+		display: grid;
+		grid-template-columns: 26px minmax(0, 1fr) auto;
+		align-items: center;
+		min-height: 0;
+		padding: 12px;
+		border-radius: 4px 11px 11px 4px;
+	}
+	.module[data-on="yes"] .module-body {
+		border-left: 4px solid var(--tone);
+	}
+	.module-top {
+		display: contents;
+	}
+	.module-name {
+		order: 1;
+		margin: 0;
+		font-size: 16px;
+	}
+	.module input {
+		order: 2;
+		width: 18px;
+		height: 18px;
+	}
+	.module-services {
+		order: 3;
+		grid-column: 2 / -1;
+		gap: 3px;
+		margin-top: 5px;
+	}
+	.module-services b {
+		display: inline;
+		margin-right: 4px;
+	}
+	.base {
+		grid-template-columns: minmax(0, 1fr);
+		padding-top: 16px;
+		border-radius: 0 6px 14px 14px;
+		box-shadow: none;
+	}
+	.base code {
+		justify-self: start;
+	}
+	.sockets {
+		display: none;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.picker *,
+	.picker *::after {
+		animation: none !important;
+		transition: none !important;
+	}
+}

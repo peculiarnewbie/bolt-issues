@@ -1,5 +1,12 @@
 export type Tool = "issues" | "git" | "media" | "apps";
 
+export const modules = [
+	{ tool: "issues", name: "Issues", icon: "list" },
+	{ tool: "git", name: "Git", icon: "branch" },
+	{ tool: "media", name: "Media", icon: "image" },
+	{ tool: "apps", name: "Apps", icon: "app" },
+] as const;
+
 /** What each tool adds to a deployment, as in apps/worker/cloudflare.config.ts. */
 export const services: {
 	name: string;

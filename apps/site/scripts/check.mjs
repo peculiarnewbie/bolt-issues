@@ -58,18 +58,44 @@ try {
 	// Choosing tools shows what they use.
 	await go("/");
 	const picker = page.locator(".picker");
-	const used = () =>
-		picker.locator('[data-used="yes"] strong').allInnerTexts();
+	const plugged = () =>
+		picker.locator('.module[data-on="yes"] b, .base li b').allInnerTexts();
 	await see("KUAU_TOOLS=issues,git", picker);
 	await picker.getByLabel("Apps").check();
 	await see("KUAU_TOOLS=issues,git,apps", picker);
-	assert((await used()).includes("Dynamic Workers"));
+	assert((await plugged()).includes("Dynamic Workers"));
 	await picker.getByLabel("Git").uncheck();
 	await see("KUAU_TOOLS=issues", picker);
 	assert.equal(await picker.getByLabel("Apps").isChecked(), false);
 	await picker.getByLabel("Issues").uncheck();
 	await see("KUAU_TOOLS=none", picker);
-	assert.deepEqual(await used(), ["Workers", "D1"]);
+	assert.deepEqual(await plugged(), ["Workers", "D1"]);
+
+	// The pricing page: what it costs, why, and who gets the money.
+	await link("Pricing").click();
+	const bill = page.locator(".bill");
+	const total = bill.locator(".bill-total strong");
+	const shows = (amount) => see(amount, bill.locator(".bill-total"));
+	await shows("$0.00");
+	await bill.getByText(/fits Cloudflare's Workers Free plan/).waitFor();
+	await page.getByRole("switch", { name: "Apps" }).check();
+	await shows("$5.00");
+	await bill.getByText(/Workers Paid plan for Apps\./).waitFor();
+	await page.getByRole("switch", { name: "Git" }).uncheck();
+	await shows("$0.00");
+	await page.getByRole("switch", { name: "Media" }).check();
+	await page.getByRole("slider", { name: "Stored files" }).focus();
+	await page.keyboard.press("End");
+	await see("10 TB");
+	await page.waitForFunction(
+		(element) => element.textContent !== "$0.00",
+		await total.elementHandle(),
+	);
+	assert.match(await bill.locator(".ours").innerText(), /Kuau[^]*\$0\.00/);
+	await page.setViewportSize({ width: 375, height: 790 });
+	await fits();
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await go("/");
 
 	// One working example for each tool.
 	const tab = (name) => page.getByRole("tab", { name, exact: true });
@@ -163,7 +189,7 @@ try {
 
 	// Every guide renders, and every link between guides leads to a heading.
 	const index = await (await fetch(new URL("/llms.txt", server.url))).text();
-	const ids = new Map(),
+	const ids = new Map([["/pricing", []]]),
 		links = [];
 	for (const { key } of chapters) {
 		assert(index.includes(`(/docs/${key}.md)`), key);
@@ -216,7 +242,7 @@ try {
 	await see("Page not found");
 	assert.deepEqual(errors, []);
 	console.log(
-		`The site works: 4 examples, ${chapters.length} guides, ${links.length} links.`,
+		`The site works: 4 examples, pricing, ${chapters.length} guides, ${links.length} links.`,
 	);
 } finally {
 	await browser.close();
