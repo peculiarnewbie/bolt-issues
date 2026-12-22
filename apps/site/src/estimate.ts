@@ -39,23 +39,21 @@ export type Meter = {
 
 const month = 30;
 
-/** When these were last compared with the pages in `sources`. */
+/** When these were last compared with the pages in `sources`, and the limits
+ * pages beside them for Workers, D1 and Artifacts. */
 export const checked = "2026-12-23";
 export const paidPlan = 5;
 /** What one D1 database can hold on Workers Paid. */
 export const largestDatabaseGb = 10;
 const docs = "https://developers.cloudflare.com/";
-export const sources = [
-	["Workers prices", docs + "workers/platform/pricing/"],
-	["Workers limits", docs + "workers/platform/limits/"],
-	["D1 prices", docs + "d1/platform/pricing/"],
-	["D1 limits", docs + "d1/platform/limits/"],
-	["Durable Objects", docs + "durable-objects/platform/pricing/"],
-	["Artifacts prices", docs + "artifacts/platform/pricing/"],
-	["Artifacts limits", docs + "artifacts/platform/limits/"],
-	["R2", docs + "r2/pricing/"],
-	["Dynamic Workers", docs + "dynamic-workers/pricing/"],
-] as const;
+export const sources: Record<string, string> = {
+	Workers: docs + "workers/platform/pricing/",
+	D1: docs + "d1/platform/pricing/",
+	"Durable Objects": docs + "durable-objects/platform/pricing/",
+	Artifacts: docs + "artifacts/platform/pricing/",
+	"Dynamic Workers": docs + "dynamic-workers/pricing/",
+	R2: docs + "r2/pricing/",
+};
 
 export const meters: Meter[] = [
 	{

@@ -111,12 +111,12 @@ const start = Object.fromEntries(
 ) as Team;
 
 const basis = [
-	["200", "page loads and saves for each person a day"],
-	["10 ms", "of work for each load or save"],
-	["17", "database writes for each issue change"],
-	["1 KB", "kept for each issue change, for a year"],
-	["1.5", "Git operations for each push or pull"],
-	["1", "new version of each app a day"],
+	["200", "loads and saves per person a day"],
+	["10 ms", "of work for each"],
+	["17", "database writes per issue change"],
+	["1 KB", "stored per issue change"],
+	["1.5", "Git operations per push or pull"],
+	["1", "new version per app a day"],
 ] as const;
 
 /** One repository can't be larger than all of them. */
@@ -357,33 +357,26 @@ export default function Pricing() {
 						</For>
 					</dl>
 					<p>
-						The free plan also cuts off any load or save that needs
-						too much work. Everyday use stayed under that in a local
-						test, but loading 300 issues for the first time didn't,
-						so a large team can need the paid plan sooner. After you
-						upgrade, deploy again so the higher limit applies.
-						Email, domains, tax, data kept by apps and anything else
-						in your account aren't counted.
+						Big teams may need the paid plan sooner. After
+						upgrading, deploy again. Email, domains, tax and apps'
+						own data are extra.
 					</p>
 					<p>
-						On Cloudflare's own bill:{" "}
-						{services
-							.map(([name, label]) => `${label} is ${name}`)
-							.join(", ")}
-						. The plans are called Workers Free and Workers Paid.
-					</p>
-					<p>
-						Cloudflare's prices on{" "}
+						Cloudflare's prices,{" "}
 						{new Intl.DateTimeFormat("en", {
-							dateStyle: "long",
+							dateStyle: "medium",
 							timeZone: "UTC",
 						}).format(new Date(checked))}
 						:{" "}
-						<For each={sources}>
-							{([name, href], i) => (
+						<For each={services}>
+							{([name, label], i) => (
 								<>
 									{i() ? ", " : ""}
-									<a href={href}>{name}</a>
+									<a href={sources[name]}>{name}</a> (
+									{label.replace(/^(?!Git)./, (first) =>
+										first.toLowerCase(),
+									)}
+									)
 								</>
 							)}
 						</For>
