@@ -77,10 +77,26 @@ try {
 	const total = bill.locator(".bill-total strong");
 	const shows = (amount) => see(amount, bill.locator(".bill-total"));
 	await shows("$0.00");
-	await bill.getByText(/fits Cloudflare's Workers Free plan/).waitFor();
+	await bill.getByText(/This fits Workers Free/).waitFor();
+	await bill
+		.getByText(/requests a day/)
+		.first()
+		.waitFor();
 	await page.getByRole("switch", { name: "Apps" }).check();
 	await shows("$5.00");
-	await bill.getByText(/Workers Paid plan for Apps\./).waitFor();
+	await see("no Apps.", bill);
+	// The allowances are now Paid's, by the month.
+	await bill.getByText(/of 30M ms of computing a month/).waitFor();
+	await page.getByRole("switch", { name: "Apps" }).uncheck();
+	await shows("$0.00");
+	// Free takes one repository of up to 32 MB.
+	await page.getByRole("slider", { name: "Largest repository" }).focus();
+	await page.keyboard.press("ArrowRight");
+	await see("32 MB of 32 MB for one repository", bill);
+	await shows("$0.00");
+	await page.keyboard.press("ArrowRight");
+	await see("32 MB for one repository. You use 50 MB.", bill);
+	await shows("$5.00");
 	await page.getByRole("switch", { name: "Git" }).uncheck();
 	await shows("$0.00");
 	await page.getByRole("switch", { name: "Media" }).check();

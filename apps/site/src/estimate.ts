@@ -1,35 +1,41 @@
 import type { Tool } from "./services";
 
-/** One month of use, in the units Cloudflare charges for. */
+/** Use in the units Cloudflare limits and charges for: a month of what
+ * happens, and the size of what's kept. */
 export type Usage = {
 	requests: number;
 	cpuMs: number;
 	rowsRead: number;
 	rowsWritten: number;
+	databaseGb: number;
 	objectRequests: number;
 	objectGbs: number;
 	gitOperations: number;
 	gitGb: number;
+	largestRepoGb: number;
 	fileGb: number;
 	fileReads: number;
 	dynamicWorkers: number;
 };
 
-type Meter = {
+export type Meter = {
 	service: string;
 	key: keyof Usage;
-	/** What a month on Workers Free allows. Left out when it's limited in
-	 * another way. */
+	name: string;
+	/** `day` limits reset at midnight UTC. Sizes have no period. */
+	kind: "count" | "size";
+	/** Where Workers Free stops: per day for counts. Left out when that isn't
+	 * a limit of the plan. */
 	free?: number;
-	/** What the $5 a month for Workers Paid includes. */
+	/** What Workers Paid includes: per month for counts. */
 	included: number;
-	/** The price of each `unit` after that. */
-	price: number;
+	/** The price of each `unit` after that, or none if it can't go over. */
+	price?: number;
 	unit: number;
 	/** Part of a unit costs as much as a whole one. */
 	whole?: true;
-	/** Why someone has to leave the Free plan. */
-	limit?: string;
+	/** R2 is a subscription of its own, the same on both plans. */
+	separate?: true;
 };
 
 const month = 30;
@@ -37,37 +43,37 @@ const month = 30;
 /** When these were last compared with the pages in `sources`. */
 export const checked = "2026-12-23";
 export const paidPlan = 5;
+/** What one D1 database can hold on Workers Paid. */
+export const largestDatabaseGb = 10;
+const docs = "https://developers.cloudflare.com/";
 export const sources = [
-	["Workers", "https://developers.cloudflare.com/workers/platform/pricing/"],
-	["D1", "https://developers.cloudflare.com/d1/platform/pricing/"],
-	[
-		"Durable Objects",
-		"https://developers.cloudflare.com/durable-objects/platform/pricing/",
-	],
-	[
-		"Artifacts",
-		"https://developers.cloudflare.com/artifacts/platform/pricing/",
-	],
-	["R2", "https://developers.cloudflare.com/r2/pricing/"],
-	[
-		"Dynamic Workers",
-		"https://developers.cloudflare.com/dynamic-workers/pricing/",
-	],
+	["Workers prices", docs + "workers/platform/pricing/"],
+	["Workers limits", docs + "workers/platform/limits/"],
+	["D1 prices", docs + "d1/platform/pricing/"],
+	["D1 limits", docs + "d1/platform/limits/"],
+	["Durable Objects", docs + "durable-objects/platform/pricing/"],
+	["Artifacts prices", docs + "artifacts/platform/pricing/"],
+	["Artifacts limits", docs + "artifacts/platform/limits/"],
+	["R2", docs + "r2/pricing/"],
+	["Dynamic Workers", docs + "dynamic-workers/pricing/"],
 ] as const;
 
-const meters: Meter[] = [
+export const meters: Meter[] = [
 	{
 		service: "Workers",
 		key: "requests",
-		free: 100_000 * month,
+		name: "requests",
+		kind: "count",
+		free: 100_000,
 		included: 10e6,
 		price: 0.3,
 		unit: 1e6,
-		limit: "more than 100,000 requests a day",
 	},
 	{
 		service: "Workers",
 		key: "cpuMs",
+		name: "ms of computing",
+		kind: "count",
 		included: 30e6,
 		price: 0.02,
 		unit: 1e6,
@@ -75,123 +81,181 @@ const meters: Meter[] = [
 	{
 		service: "D1",
 		key: "rowsRead",
-		free: 5e6 * month,
+		name: "database rows read",
+		kind: "count",
+		free: 5e6,
 		included: 25e9,
 		price: 0.001,
 		unit: 1e6,
-		limit: "more than 5 million database rows read a day",
 	},
 	{
 		service: "D1",
 		key: "rowsWritten",
-		free: 100_000 * month,
+		name: "database rows written",
+		kind: "count",
+		free: 100_000,
 		included: 50e6,
 		price: 1,
 		unit: 1e6,
-		limit: "more than 100,000 database rows written a day",
+	},
+	{
+		service: "D1",
+		key: "databaseGb",
+		name: "the database",
+		kind: "size",
+		free: 0.5,
+		included: 5,
+		price: 0.75,
+		unit: 1,
 	},
 	{
 		service: "Durable Objects",
 		key: "objectRequests",
-		free: 100_000 * month,
+		name: "live requests",
+		kind: "count",
+		free: 100_000,
 		included: 1e6,
 		price: 0.15,
 		unit: 1e6,
 		whole: true,
-		limit: "more than 100,000 live updates a day",
 	},
 	{
 		service: "Durable Objects",
 		key: "objectGbs",
-		free: 13_000 * month,
+		name: "GB-seconds of running",
+		kind: "count",
+		free: 13_000,
 		included: 400_000,
 		price: 12.5,
 		unit: 1e6,
 		whole: true,
-		limit: "long-running apps",
 	},
 	{
 		service: "Artifacts",
 		key: "gitOperations",
-		free: 1000 * month,
+		name: "Git operations",
+		kind: "count",
+		free: 1000,
 		included: 10_000,
 		price: 0.15,
 		unit: 1000,
-		limit: "more than 1,000 Git operations a day",
 	},
 	{
 		service: "Artifacts",
 		key: "gitGb",
+		name: "all repositories",
+		kind: "size",
 		free: 0.1,
 		included: 1,
 		price: 0.5,
 		unit: 1,
-		limit: "more than 100 MB of repositories",
 	},
 	{
-		service: "R2",
-		key: "fileGb",
-		included: 10,
-		price: 0.0185,
+		service: "Artifacts",
+		key: "largestRepoGb",
+		name: "one repository",
+		kind: "size",
+		free: 0.032,
+		included: 1,
 		unit: 1,
-		whole: true,
-	},
-	{
-		service: "R2",
-		key: "fileReads",
-		included: 10e6,
-		price: 0.36,
-		unit: 1e6,
-		whole: true,
 	},
 	{
 		service: "Dynamic Workers",
 		key: "dynamicWorkers",
+		name: "app versions run",
+		kind: "count",
 		free: 0,
 		included: 1000,
 		price: 0.002,
 		unit: 1,
-		limit: "Apps",
+	},
+	{
+		service: "R2",
+		key: "fileGb",
+		name: "files",
+		kind: "size",
+		included: 10,
+		price: 0.0185,
+		unit: 1,
+		whole: true,
+		separate: true,
+	},
+	{
+		service: "R2",
+		key: "fileReads",
+		name: "file reads",
+		kind: "count",
+		included: 10e6,
+		price: 0.36,
+		unit: 1e6,
+		whole: true,
+		separate: true,
 	},
 ];
 
-export type Line = {
-	service: string;
-	cost: number;
-	/** How much of the free or included amount is used, 1 being all of it. */
-	share: number;
+/** One allowance, and how much of it is used in the same period. */
+export type Allowance = {
+	meter: Meter;
+	period: "day" | "month" | null;
+	used: number;
+	allowed: number;
 };
+export type Line = { service: string; cost: number; closest: Allowance };
 
-/** What Cloudflare charges for a month, on the cheapest plan that fits. */
+const share = ({ used, allowed }: Allowance) =>
+	allowed ? used / allowed : used ? Infinity : 0;
+const freeOf = (usage: Usage, meter: Meter): Allowance | null =>
+	meter.free === undefined
+		? null
+		: {
+				meter,
+				period: meter.kind === "count" ? "day" : null,
+				used: usage[meter.key] / (meter.kind === "count" ? month : 1),
+				allowed: meter.free,
+			};
+
+/**
+ * What Cloudflare charges for a month. Workers Free never charges: it stops
+ * at its limits. So going over any one of them means Workers Paid, and then
+ * every allowance is Paid's instead, counted per month.
+ */
 export function bill(usage: Usage) {
-	const reasons = meters.flatMap(({ key, free, limit }) =>
-		free !== undefined && limit && usage[key] > free ? [limit] : [],
-	);
-	// The one that no amount of care avoids goes first.
-	reasons.sort((a, b) => Number(b === "Apps") - Number(a === "Apps"));
-	const paid = reasons.length > 0;
+	const over = meters
+		.map((meter) => freeOf(usage, meter))
+		.filter((item) => item !== null && share(item) > 1) as Allowance[];
+	const paid = over.length > 0;
 	const lines: Line[] = [];
 	for (const meter of meters) {
 		const used = usage[meter.key];
 		if (!used) continue;
-		let line = lines.find(({ service }) => service === meter.service);
-		if (!line) {
-			line = { service: meter.service, cost: 0, share: 0 };
-			lines.push(line);
+		const billed = paid || meter.separate;
+		const allowance: Allowance | null = billed
+			? {
+					meter,
+					period: meter.kind === "count" ? "month" : null,
+					used,
+					allowed: meter.included,
+				}
+			: freeOf(usage, meter);
+		if (!allowance) continue;
+		const units = Math.max(0, used - meter.included) / meter.unit;
+		const cost = billed
+			? (meter.whole ? Math.ceil(units) : units) * (meter.price ?? 0)
+			: 0;
+		const line = lines.find(({ service }) => service === meter.service);
+		if (!line)
+			lines.push({ service: meter.service, cost, closest: allowance });
+		else {
+			line.cost += cost;
+			if (share(allowance) > share(line.closest))
+				line.closest = allowance;
 		}
-		// R2 is a subscription of its own, with the same prices on both plans.
-		const billed = paid || meter.service === "R2";
-		if (billed) {
-			const units = Math.max(0, used - meter.included) / meter.unit;
-			line.cost += (meter.whole ? Math.ceil(units) : units) * meter.price;
-		}
-		const allowed = billed ? meter.included : meter.free;
-		if (allowed) line.share = Math.max(line.share, used / allowed);
 	}
 	const plan = paid ? paidPlan : 0;
 	return {
 		paid,
-		reasons,
+		/** What Workers Free would stop at. */
+		over,
 		plan,
 		lines,
 		total: lines.reduce((sum, { cost }) => sum + cost, plan),
@@ -203,6 +267,7 @@ export type Team = {
 	people: number;
 	changes: number;
 	git: number;
+	largest: number;
 	code: number;
 	files: number;
 	views: number;
@@ -211,7 +276,7 @@ export type Team = {
 };
 
 /**
- * What a team uses in a month. The rows per issue change were measured on the
+ * What a team uses. The rows and bytes per issue change were measured on the
  * issue engine; the rest leans high on purpose. The page lists these.
  */
 export function usageOf(tools: readonly Tool[], team: Team): Usage {
@@ -251,7 +316,27 @@ export function usageOf(tools: readonly Tool[], team: Team): Usage {
 	) as Record<keyof typeof day, number>;
 	return {
 		...usage,
+		// A year of history, at about 1 KB for each change.
+		databaseGb: (changes * 365) / 1e6,
 		gitGb: on("git", team.code),
+		largestRepoGb: on("git", team.largest),
 		fileGb: on("media", team.files) + on("apps", team.apps * 0.02),
 	};
+}
+
+/**
+ * The furthest step before this slider takes the team over another limit of
+ * Workers Free. What is over for other reasons doesn't count.
+ */
+export function freeUpTo(
+	tools: readonly Tool[],
+	team: Team,
+	key: keyof Team,
+	steps: readonly number[],
+) {
+	const over = (value: number) =>
+		bill(usageOf(tools, { ...team, [key]: value })).over.length;
+	const least = over(steps[0]!);
+	const first = steps.findIndex((value) => over(value) > least);
+	return (first === -1 ? steps.length : first) - 1;
 }
