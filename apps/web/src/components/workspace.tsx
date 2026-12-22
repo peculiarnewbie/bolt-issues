@@ -3,17 +3,22 @@ import { createMemo, createSignal, onSettled, Show } from "solid-js";
 import { Button, Empty, Notice, Status } from "@bolt-issues/ui";
 import { teamCache } from "@bolt-issues/client";
 import { AppBar, Icon } from "./chrome";
-import { issueGroups, defaults, type View } from "./issue-rows";
+import {
+	createViewMemory,
+	defaults,
+	issueGroups,
+	type View,
+} from "@bolt-issues/client/views";
 import { Schedule } from "./schedule";
 import { IssueList } from "./issue-list";
 import { ViewToolbar } from "./view-toolbar";
 import { NewIssue } from "./new-issue";
 import { Labels } from "./labels";
 import { TeamTabs } from "./team-tabs";
-import "./workspace.css";
+import "@bolt-issues/client/styles/workspace.css";
 
 // Returning from a detail page restores this tab's filters without a request.
-const recent = new Map<string, View>();
+const recent = createViewMemory();
 export function Workspace(props: {
 	team: string;
 	owner: string;
@@ -24,13 +29,9 @@ export function Workspace(props: {
 
 	const navigate = useNavigate();
 	const memoryKey = props.owner + ":" + props.team;
-	const [view, setView] = createSignal(recent.get(memoryKey) ?? defaults);
+	const [view, setView] = createSignal(recent.get(memoryKey));
 	function change(patch: Partial<View>) {
-		setView((previous) => {
-			const next = { ...previous, ...patch };
-			recent.set(memoryKey, next);
-			return next;
-		});
+		setView((previous) => recent.set(memoryKey, { ...previous, ...patch }));
 	}
 	const groups = createMemo(() =>
 		issueGroups(cache.store, view(), props.owner),

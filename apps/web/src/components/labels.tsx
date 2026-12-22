@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { Button, Dialog, Empty, Field, Notice } from "@bolt-issues/ui";
 import type { TeamCache } from "@bolt-issues/client";
+import { openLabelCounts } from "@bolt-issues/client/views";
 import type { SyncedLabel } from "@bolt-issues/core/wire";
 import { api } from "../api";
 import { createMutation, saved } from "./mutation";
@@ -12,13 +13,7 @@ export function Labels(props: {
 	filter: (id: string) => void;
 }) {
 	const [editing, setEditing] = createSignal<SyncedLabel | "new">();
-	const counts = createMemo(() => {
-		const result = new Map<string, number>();
-		for (const id of props.cache.store.openIds)
-			for (const label of props.cache.store.byId[id]?.labelIds ?? [])
-				result.set(label, (result.get(label) ?? 0) + 1);
-		return result;
-	});
+	const counts = createMemo(() => openLabelCounts(props.cache.store));
 	return (
 		<div class="page-body stack">
 			<div class="spread">

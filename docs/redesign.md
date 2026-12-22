@@ -192,6 +192,12 @@ start a build.
 
 ## 4. Identity without running an account service
 
+> **Changed 22 December 2026.** The built-in sign-in is now the default.
+> Access and a host application's accounts are alternatives behind one
+> adapter ([Sign-in](sign-in.md)). Access stops Git clients and webhooks at
+> the edge and suits a single owner better than a team. The rest of this
+> section applies to installations that choose it.
+
 Use [Cloudflare Access on the application hostname](https://developers.cloudflare.com/workers/configuration/cloudflare-access/)
 by default. It requires Zero Trust setup and the appropriate permissions.
 A protected `workers.dev` hostname can serve a trial. Prefer a custom hostname

@@ -14,7 +14,7 @@
 	},
 	"scripts": {
 		"dev": "bun scripts/dev.mjs",
-		"build": "bun run --cwd apps/web build && bun run --cwd apps/worker build",
+		"build": "bun scripts/build-web.mjs && bun run --cwd apps/worker build",
 		"cf": "cd apps/worker && ./node_modules/.bin/cf",
 		"cf:config": "bun scripts/cloudflare-config.ts",
 		"test:embedded": "bun apps/worker/scripts/test-embedded.mjs",

@@ -102,3 +102,12 @@ export type TeamPull = {
 	/** Linked pull requests and commits, described by their modules. */
 	refs: RefStatus[];
 };
+
+/**
+ * The sandbox an app's page runs in, in the frame and in the header. Without
+ * `allow-same-origin` its origin is nobody's, so it can't reach this site's
+ * cookies, storage or API.
+ */
+export const APP_SANDBOX =
+	"allow-scripts allow-forms allow-modals allow-downloads allow-pointer-lock " +
+	"allow-popups allow-popups-to-escape-sandbox";

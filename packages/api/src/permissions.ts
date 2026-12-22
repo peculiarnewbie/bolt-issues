@@ -17,6 +17,14 @@ export interface Permissions {
 	"issues.write": true;
 	"teams.admin": true;
 	"people.admin": true;
+	"repos.read": true;
+	"repos.write": true;
+	"repos.admin": true;
+	"media.read": true;
+	"media.write": true;
+	"media.admin": true;
+	"apps.read": true;
+	"apps.write": true;
 }
 
 export type Permission = keyof Permissions & string;
@@ -56,6 +64,60 @@ export const CORE_PERMISSIONS = {
 		role: "admin",
 		tokens: false,
 		description: "Invite people and change their roles.",
+	},
+} as const satisfies PermissionTable;
+
+export const GIT_PERMISSIONS = {
+	"repos.read": {
+		role: "viewer",
+		tokens: true,
+		description:
+			"Read repositories, code, commits, pull requests, comments and reviews.",
+	},
+	"repos.write": {
+		role: "member",
+		tokens: true,
+		description:
+			"Create and update pull requests, push to PR refs, comment and review.",
+	},
+	"repos.admin": {
+		role: "admin",
+		tokens: true,
+		description:
+			"Create repositories and change repository settings and contributors.",
+	},
+} as const satisfies PermissionTable;
+
+export const MEDIA_PERMISSIONS = {
+	"media.read": {
+		role: "viewer",
+		tokens: true,
+		description: "See and download files in private media folders.",
+	},
+	"media.write": {
+		role: "member",
+		tokens: true,
+		description: "Upload, replace and delete media files.",
+	},
+	"media.admin": {
+		role: "admin",
+		tokens: true,
+		description: "Make a media folder public or private.",
+	},
+} as const satisfies PermissionTable;
+
+export const APPS_PERMISSIONS = {
+	"apps.read": {
+		role: "viewer",
+		tokens: true,
+		description: "Open apps and read their versions and logs.",
+	},
+	"apps.write": {
+		role: "member",
+		tokens: true,
+		description:
+			"Create apps, and choose the live version of or delete those " +
+			"whose repository you maintain.",
 	},
 } as const satisfies PermissionTable;
 

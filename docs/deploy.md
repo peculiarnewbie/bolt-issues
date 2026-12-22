@@ -15,7 +15,7 @@ Deploy Issues to my Cloudflare account. Check Git, Bun and Node.js first. Help m
 
 Follow .agents/skills/deploy-bolt-issues/SKILL.md and docs/deploy.md. In the project root, use `bun install --frozen-lockfile` to install the pinned cf CLI. Check `bun run cf --version`, then `bun run cf whoami`. Let me sign in if needed.
 
-Check whether I already have Issues deployed on Cloudflare. Ask me which Cloudflare account, Worker name and owner email to use, and whether I want a public domain. Ask only for missing or ambiguous details.
+Check whether I already have Issues deployed on Cloudflare. Ask me which Cloudflare account, Worker name and owner email to use, how people should sign in, and whether I want a custom domain. Ask only for missing or ambiguous details.
 
 Preserve existing data on upgrades. Show me the dry run before deploying, then verify access and give me the URL.
 ```
@@ -26,10 +26,14 @@ your browser or CLI. Follow the steps below if you prefer to deploy manually.
 
 ## Set up the CLI
 
-Start with [Git](https://git-scm.com/downloads), [Bun](https://bun.sh/)
-1.4.5 and [Node.js](https://nodejs.org/en/download). For Node.js, 24.22
-or later in the 24.x series works. If you have the source already, open
-the project root and skip the first two commands.
+Install [Git](https://git-scm.com/downloads), [Bun](https://bun.sh/) 1.4.5
+and [Node.js](https://nodejs.org/en/download) (for example, 24.22.0).
+Bun installs the dependencies and runs the scripts. The Cloudflare CLI
+uses Node.js to load `cloudflare.config.ts` during local development and
+deployment. The deployed app runs on Cloudflare Workers.
+
+If you already have the source, open the project root and skip the first
+two commands.
 
 ```sh
 git clone https://github.com/peculiarnewbie/bolt-issues.git
@@ -40,9 +44,9 @@ bun run cf --version
 
 If `cf` alone says “command not found”, use `bun run cf` from the project
 root. It runs the local copy even if you have another version installed
-globally. If the version check fails, verify `bun --version` and
-`node --version`, then rerun `bun install --frozen-lockfile` and check
-that it finishes successfully.
+globally. If the build says it cannot load `cloudflare.config.ts` on Bun,
+check `node --version` in the same terminal. The CLI version check can
+succeed even when Node.js is missing.
 
 ## 1. Inspect the account
 
@@ -60,17 +64,13 @@ printf 'Worker name: '
 read -r WORKER_NAME
 bun run cf workers get "$WORKER_NAME"
 bun run cf d1 list
-bun run cf zero-trust organization get
-bun run cf zero-trust identity-providers list
-bun run cf zero-trust access applications list
 ```
 
-Confirm the account, its Workers subdomain, the owner address, identity
-provider and intended permissions. Check all pages of results. A Worker
-404 is expected on a fresh install. Resolve permission errors before
-provisioning. The standalone deployment uses one Worker with static
-assets, D1, a sync Durable Object and a scheduled handler. Usage and
-Access seats belong to the selected account.
+Confirm the account, its Workers subdomain and the owner address. Check
+all pages of results. A Worker 404 is expected on a fresh install. Resolve
+permission errors before provisioning. The standalone deployment uses one
+Worker with static assets, D1, a sync Durable Object and a scheduled
+handler. Usage belongs to the selected account.
 
 For an existing Worker, record its current hostname, D1 UUID, durable
 namespace, selected tools, identity adapter and traffic assignment. Run
@@ -79,13 +79,84 @@ the current `deployments[0].versions` array outside the checkout. Preserve
 intentional traffic splits. Check the database recovery point and review
 generated migrations before upgrading.
 
-## 2. Protect one hostname
+## 2. Choose how people sign in
+
+The built-in sign-in is the default. Use
+[Cloudflare Access](#option-cloudflare-access) to protect the whole hostname
+instead, or [your own application's accounts](sign-in.md). An existing
+installation keeps the one it has: its people are tied to it.
+
+Make a private file outside the checkout. Set `BOLT_INSTALL` to its absolute
+path, for example `export BOLT_INSTALL="$HOME/.config/bolt-issues/install.json"`.
+These fields are identifiers. Keep all passwords, session cookies and
+client secrets out of this file.
+
+```json
+{
+  "name": "WORKER_NAME",
+  "accountId": "ACCOUNT_ID",
+  "ownerEmail": "OWNER_EMAIL",
+  "allowedDomains": []
+}
+```
+
+The owner is always an admin. Anyone with a verified address at a domain in
+`allowedDomains` joins as a member. Everyone else needs an invite. To use a
+custom domain, add `"publicHostname": "issues.example.com"`, an unused
+hostname in an active zone on the same account. It then becomes the only
+address. Without it, the app is at the Worker's `workers.dev` address.
+
+An existing install also needs its original top-level `databaseId` UUID.
+
+### Set up a sign-in method
+
+Turn on at least one, using the app's final address as `HOSTNAME`:
+
+- **GitHub:** create an [OAuth app](https://github.com/settings/developers)
+  with the callback `https://HOSTNAME/api/auth/github/callback`.
+- **Google:** create an [OAuth client](https://console.cloud.google.com/apis/credentials)
+  with the redirect `https://HOSTNAME/api/auth/google/callback`.
+- **Email codes:** see `EMAIL_FROM` in the [README](../README.md#sign-in).
+
+Put the secrets in a private file outside the checkout. Leave out the
+methods you don't use. Make `AUTH_SECRET` with `openssl rand -base64 32`.
+
+```json
+{
+  "secrets": {
+    "AUTH_SECRET": { "type": "secret_text", "text": "RANDOM_VALUE" },
+    "GITHUB_CLIENT_ID": { "type": "secret_text", "text": "CLIENT_ID" },
+    "GITHUB_CLIENT_SECRET": { "type": "secret_text", "text": "CLIENT_SECRET" }
+  }
+}
+```
+
+The Worker has to exist first, so send it right after the first deployment
+in section 3. Until then nobody can sign in. Delete the file afterwards.
+
+```sh
+bun run cf workers secrets bulk-edit --worker "$WORKER_NAME" --body "$(cat SECRETS_FILE)"
+```
+
+Changing `AUTH_SECRET` later signs everyone out.
+
+### Option: Cloudflare Access
+
+Access stops every request before it reaches the app. This adapter admits
+one owner and optional read-only agents. Agents that write, and Git, need
+[one more step](#agents-and-git-behind-access).
 
 Use the exact production hostname shown by Cloudflare. Create or reuse a
 [self-hosted Access application](https://developers.cloudflare.com/workers/configuration/cloudflare-access/)
 for that hostname. Worker-wide Access blocks the WebSocket upgrade needed
 by the issue list. Preview URLs are disabled by this project. Keep other
 routes off or separately protected.
+
+```sh
+bun run cf zero-trust organization get
+bun run cf zero-trust identity-providers list
+bun run cf zero-trust access applications list
+```
 
 For an account with Zero Trust and a configured identity provider, this
 is a template for a **new** application. Replace `WORKER_NAME`,
@@ -103,11 +174,9 @@ bun run cf zero-trust access applications create --body '{
 }'
 ```
 
-Make a private file outside the checkout. Set `BOLT_INSTALL` to its absolute
-path, for example `export BOLT_INSTALL="$HOME/.config/bolt-issues/install.json"`.
-Populate it from the inspected account, organization and Access application.
-These fields are identifiers. Keep all passwords, session cookies and
-client secrets out of this file.
+In the install file, replace `ownerEmail` and `allowedDomains` with an
+`access` section. Populate it from the inspected account, organization and
+Access application.
 
 ```json
 {
@@ -123,7 +192,6 @@ client secrets out of this file.
 }
 ```
 
-An existing install also needs its original top-level `databaseId` UUID.
 The Worker verifies [signed application assertions](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/).
 It binds a person to the issuer and subject and grants admin only to the
 configured owner. Other people are denied in this initial adapter.
@@ -131,9 +199,9 @@ A directory invite alone cannot grant Access. An existing email attached
 to another local ID requires deliberate identity migration. Keep cookie
 installations on their original sign-in configuration until then.
 
-### Optional public landing page
+#### Optional public landing page
 
-To publish the landing page, interactive demo and documentation, add the
+Behind Access, to publish the landing page, interactive demo and documentation, add the
 top-level field `"publicHostname": "issues.example.com"` to the install file.
 Choose an unused hostname in an active zone on the same account. Check DNS,
 Worker routes and Access applications first. Leave `access.hostname` set to
@@ -146,7 +214,7 @@ hostname. Verify the landing page opens in a clean browser, the sign-in
 link reaches Access, and the public domain returns 401 for `/api/v1/me`
 and `/openapi.json`. Use the protected origin for authenticated requests.
 
-### Optional read-only agents
+#### Optional read-only agents
 
 Give each reader its own [service token](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/).
 For a short-lived test on a new installation, restrict local file permissions
@@ -175,6 +243,65 @@ remove the test policy, remove the client ID on upgrade, delete the temporary
 token with `bun run cf zero-trust access service-tokens delete TOKEN_UUID`
 and delete its local secret file. Recheck anonymous denial.
 
+#### Agents and Git behind Access
+
+An [access token](sign-in.md#access-tokens) says who is calling, but Access
+still stops the request first. There are these ways through:
+
+- **An agent that can set headers** sends its Access service token's two
+  headers together with `Authorization: Bearer TOKEN`. The access token
+  decides what it may do, so its service token doesn't need to be in
+  `access.readers`. It does need a Service Auth policy.
+- **Git** only sends a username and password. In the Access application, open
+  **Destinations**, then **Public path overrides**, and
+  [add the pattern](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/#make-specific-paths-public)
+  `/api/git/*`. The app then asks for an access token there itself, and answers 401 to
+  everything else.
+
+- **Files anyone can open** need an override too: `/media/FOLDER/*` for each
+  public [media](media.md) folder. Don't open all of `/media/*`: Access
+  wouldn't tell the app who is signed in there, and private files would stop
+  opening.
+
+- **Apps** need `/_app/*` open. An [app's](apps.md) page has no cookies to show
+  Access. Its address carries a secret of its own instead, and the Worker
+  refuses any address without one.
+
+Leave every other path protected. After adding the override, check that
+`git ls-remote https://HOSTNAME/api/git/web.git` asks for a password, and that
+`/api/v1/me` still goes to Access. Access doesn't log requests to public paths.
+
+Pushes pass through the Worker, so one push can't be larger than your
+Cloudflare plan's [request body limit](https://developers.cloudflare.com/workers/platform/limits/)
+(100 MB on Free and Pro).
+
+### Media
+
+To store files, put `media` in `BOLT_TOOLS` in the next section, like
+`BOLT_TOOLS=issues,media`. The first deployment makes an R2 bucket named after
+the Worker, ending in `-media`. If the account has never used R2, turn it on
+once in the dashboard first. The dry run then also shows MEDIA. Keep `media`
+in every later deployment. Leaving it out hides the files without deleting them.
+
+### Apps
+
+To run [apps](apps.md), put `git` and `apps` in `BOLT_TOOLS`, like
+`BOLT_TOOLS=issues,git,media,apps`. They use
+[Dynamic Workers](https://developers.cloudflare.com/dynamic-workers/), which
+need the Workers Paid plan. The first deployment makes an R2 bucket ending in
+`-apps`, and the dry run also shows APPS, APP_RUNNER and LOADER. Keep both
+tools in every later deployment: the apps' databases belong to APP_RUNNER.
+
+Each app server that runs on a given day counts as one Dynamic Worker, for each
+version of it. The plan includes 1,000 a month and charges $0.002 for each one
+after that, plus the usual
+[requests and CPU time](https://developers.cloudflare.com/dynamic-workers/pricing/).
+Apps without a server cost nothing extra.
+
+The bucket's `files/` and `snapshots/` folders hold copies of what's in the
+repositories, and are made again when they're missing. `data/` holds what apps
+saved: don't delete it.
+
 ## 3. Check and deploy
 
 ```sh
@@ -188,8 +315,8 @@ bun run --cwd apps/worker deploy:dry-run
 ```
 
 Set `CHROMIUM_PATH` if Chromium is outside PATH. The local tests use
-disposable databases. The dry run should show DB, SYNC_ROOM, RELEASE
-and ACCESS_POLICY. Inspect the name, exact account and pinned database
+disposable databases. The dry run should show DB, SYNC_ROOM and RELEASE,
+with OWNER_EMAIL and ALLOWED_DOMAINS, or ACCESS_POLICY behind Access. Inspect the name, exact account and pinned database
 in the generated Cloudflare build output. The checked-in Wrangler file
 always omits the private installation settings.
 
@@ -210,13 +337,14 @@ created before retrying. A dry run cannot establish account permissions.
 
 ## 4. Verify, upgrade and roll back
 
-On the protected workspace hostname, confirm in a clean session that the home page, `/api/v1/me` and
-`/openapi.json` all require Access. Sign in as the owner. Check
-`/api/v1/meta` for `issues`, `access` and the deployed `versionId`. The
+In a clean session, confirm that `/api/v1/me` answers 401. Sign in as the
+owner and check that you are an admin. Behind Access, also confirm on the
+protected hostname that the home page and `/openapi.json` require it. Check
+`/api/v1/meta` for `issues`, the sign-in methods and the deployed `versionId`. The
 [version binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/version-metadata/)
 reports the version actually serving the request.
 
-The optional live test requires an authorized owner session and permission
+The optional live test works behind Access only. It requires an authorized owner session and permission
 to create one Demo team and issue. Use `cf access login` with cloudflared
 installed. The test consumes the login privately and checks two isolated
 browser contexts for a matching socket message and a visible edit.

@@ -2,7 +2,7 @@
 name: deploy-bolt-issues
 description: Install, upgrade, verify or roll back this repository's Issues Worker in an operator's own Cloudflare account using the pinned cf CLI. Use for live installations and deployment rehearsals.
 metadata:
-  version: "1.1.1"
+  version: "1.2.0"
 ---
 
 # Deploy Bolt Issues
@@ -26,26 +26,31 @@ version before attempting login.
    the user sign in. Check whether Issues is already deployed on Cloudflare
    using the operator’s `BOLT_INSTALL` file and the selected account’s
    Workers and D1 databases. Ask the user which Cloudflare account to use,
-   what to name the Worker, which email should own the workspace, and whether
-   to publish the landing page on a custom domain. Ask only for missing
+   what to name the Worker, which email should own the workspace, how people
+   should sign in (built-in unless they say otherwise), and whether to use
+   a custom domain. Ask only for missing
    or ambiguous details. Keep the existing settings on upgrades unless the
    user requests a change. Never infer the owner from the CLI login or use
    example names. Inspect the target Worker, D1, current deployment,
-   hostname and Access applications. Describe planned changes and any
+   hostname and, if used, Access applications. Describe planned changes and any
    new billable resources.
-2. Reuse the operator's external `BOLT_INSTALL` file. On a fresh install
-   reconcile one hostname-specific Access application with the intended
-   owner and optional named service identities. Verify the audience and
-   hostname. Do not widen a shared policy, enable a public admin endpoint
-   or substitute a service token for human owner verification. Preserve an
-   existing host's identity adapter unless asked to change it.
+2. Reuse the operator's external `BOLT_INSTALL` file and keep an existing
+   installation's sign-in unless asked to change it: people's ids depend on
+   it. On a fresh install use the built-in sign-in with `ownerEmail` and at
+   least one method from the guide. Have the user enter client secrets
+   themselves, set `AUTH_SECRET` right after the first deployment and delete
+   the secrets file. Only for Access, reconcile one hostname-specific
+   application with the intended owner and optional named service identities
+   and verify its audience and hostname. Do not widen a shared policy or
+   substitute a service token for human owner verification.
 3. Run the guide's checks and dry run. Compare every resource with the
    intended target. Use the Worker deployment scripts in the guide so the
    web assets and compiled server ship together on an authorized live run.
    After a timeout inspect state before retrying. Pin the discovered D1 ID
    in the external file and record the previous and current Worker versions.
-4. Test anonymous denial, owner sign-in and read-only service permissions.
-   Run the two-context browser check only with permission to write demo data.
+4. Test anonymous denial and owner sign-in. Behind Access, also test
+   read-only service permissions, and run the two-context browser check only
+   with permission to write demo data.
    Repeat an upgrade against the pinned database and original issue ID. If a
    rollback rehearsal is requested, shift traffic to the compatible previous
    version, verify it, then restore and verify the new one. Stop on an

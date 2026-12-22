@@ -3,7 +3,8 @@ import { Link, useLocation } from "@tanstack/solid-router";
 import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
 import { Button, Dialog, Notice, SearchField } from "@bolt-issues/ui";
 import { api, detailOf } from "../api";
-import { loadDirectory, teams } from "../directory";
+import { loadDirectory, loadPeople, teams } from "../directory";
+import { hasModule, home, loadMeta, meta } from "../meta";
 import { me, signOut } from "../session";
 import { Avatar, drawer, Icon, setDrawer, ToggleNavigation } from "./chrome";
 
@@ -133,11 +134,35 @@ function Search(props: { dismiss: () => void }) {
 export function Sidebar() {
 	const [searching, setSearching] = createSignal(false);
 	const location = useLocation();
-	const owner = () =>
-		me()?.permissions.includes("issues.read") ? me()?.id : undefined;
-	createEffect(owner, (id) => {
-		if (id) loadDirectory(id);
+	const gitEnabled = () =>
+		hasModule("git") && !!me()?.permissions.includes("repos.read");
+	const mediaEnabled = () =>
+		hasModule("media") && !!me()?.permissions.includes("media.read");
+	const appsEnabled = () =>
+		hasModule("apps") && !!me()?.permissions.includes("apps.read");
+	const issuesEnabled = () => {
+		const info = meta();
+		const allowed = !!me()?.permissions.includes("issues.read");
+		if (!allowed) return false;
+		if (!info) return true;
+		return info.modules.includes("issues");
+	};
+	const owner = () => (issuesEnabled() ? me()?.id : undefined);
+	onSettled(() => {
+		void loadMeta();
 	});
+	createEffect(
+		() => ({
+			id: me()?.id,
+			issues: issuesEnabled(),
+			others: gitEnabled() || mediaEnabled() || appsEnabled(),
+		}),
+		({ id, issues, others }) => {
+			if (!id) return;
+			if (issues) loadDirectory(id);
+			else if (others) loadPeople(id);
+		},
+	);
 	createEffect(
 		() => location().pathname,
 		() => {
@@ -162,8 +187,9 @@ export function Sidebar() {
 	const navigation = () => (
 		<nav aria-label="Workspace" class="workspace-nav">
 			<div class="brand-row">
-				<Link to="/" class="brand">
-					<span class="mark" aria-hidden="true" /> Issues
+				<Link to={home()?.to ?? "/"} class="brand">
+					<span class="mark" aria-hidden="true" />{" "}
+					{home()?.title ?? "Issues"}
 				</Link>
 				<ToggleNavigation />
 			</div>
@@ -182,8 +208,19 @@ export function Sidebar() {
 						{navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl"} K
 					</kbd>
 				</button>
-				<div class="nav-links">
+			</Show>
+			<div class="nav-links">
+				<Show
+					when={
+						owner() ||
+						gitEnabled() ||
+						mediaEnabled() ||
+						appsEnabled()
+					}
+				>
 					<div class="nav-heading">Workspace</div>
+				</Show>
+				<Show when={owner()}>
 					<Link
 						to="/"
 						class="nav-item"
@@ -192,9 +229,43 @@ export function Sidebar() {
 						<Icon name="teams" />
 						All teams
 					</Link>
-					<Show when={teams()?.length}>
-						<div class="nav-heading">Teams</div>
-					</Show>
+				</Show>
+				<Show when={gitEnabled()}>
+					<Link
+						to="/repos"
+						class="nav-item"
+						data-selected={
+							location().pathname.startsWith("/repos")
+								? "true"
+								: undefined
+						}
+					>
+						<Icon name="repo" />
+						Repos
+					</Link>
+				</Show>
+				<Show when={appsEnabled()}>
+					<Link
+						to="/apps"
+						class="nav-item"
+						data-selected={
+							location().pathname.startsWith("/apps")
+								? "true"
+								: undefined
+						}
+					>
+						<Icon name="apps" />
+						Apps
+					</Link>
+				</Show>
+				<Show when={mediaEnabled()}>
+					<Link to="/media" class="nav-item">
+						<Icon name="image" />
+						Media
+					</Link>
+				</Show>
+				<Show when={owner() && teams()?.length}>
+					<div class="nav-heading">Teams</div>
 					<For each={teams()}>
 						{(team) => (
 							<Link
@@ -216,11 +287,15 @@ export function Sidebar() {
 							</Link>
 						)}
 					</For>
-				</div>
-			</Show>
+				</Show>
+			</div>
 			<Link class="nav-item sidebar-docs" to="/docs">
 				<Icon name="book" />
 				Documentation
+			</Link>
+			<Link class="nav-item" to="/tokens">
+				<Icon name="key" />
+				Access tokens
 			</Link>
 			<div class="profile">
 				<Avatar id={me()?.id ?? null} />

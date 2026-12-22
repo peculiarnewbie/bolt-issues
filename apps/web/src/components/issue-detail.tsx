@@ -19,7 +19,7 @@ import {
 import { NewIssue } from "./new-issue";
 import { Properties, type PropertyPatch } from "./properties";
 import { nameOf } from "../directory";
-import "./issue-detail.css";
+import "@bolt-issues/client/styles/issue-detail.css";
 
 export function Issue(props: {
 	issueKey: string;

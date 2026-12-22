@@ -1,0 +1,22 @@
+{
+	"name": "@bolt-issues/apps",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./runner": "./src/runner.ts"
+	},
+	"dependencies": {
+		"@bolt-issues/api": "workspace:*",
+		"@bolt-issues/core": "workspace:*",
+		"drizzle-orm": "1.0.0-rc.6",
+		"elysia": "2.0.0-rc.9"
+	},
+	"scripts": {
+		"generate": "bun ../../scripts/generate.ts"
+	},
+	"devDependencies": {
+		"drizzle-kit": "1.0.0-rc.6"
+	}
+}

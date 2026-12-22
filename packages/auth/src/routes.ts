@@ -18,6 +18,7 @@ import {
 	listPeople,
 	removeInvite,
 	updatePerson,
+	type PeopleConfig,
 } from "./people";
 import { admit, SignInRefused, type Profile } from "./policy";
 import { PROVIDERS } from "./providers";
@@ -44,7 +45,7 @@ const HIDDEN = { detail: { hide: true } } as const;
 const STATE_SECONDS = 10 * 60;
 
 /** Only paths on this site, never `//elsewhere` or the API. */
-const safeReturn = (path: string | null | undefined) =>
+export const safeReturn = (path: string | null | undefined) =>
 	path &&
 	path.startsWith("/") &&
 	!path.startsWith("//") &&
@@ -306,7 +307,7 @@ export const peopleRoutes = (
 	auth: Auth,
 	services: () => {
 		db: DrizzleD1Database;
-		config: Pick<AuthConfig, "now" | "ownerEmail">;
+		config: PeopleConfig;
 	},
 	issues = true,
 ) =>
@@ -328,6 +329,13 @@ export const peopleRoutes = (
 				response: t.Object({
 					...Person.properties,
 					via: t.String(),
+					credential: t.Union([
+						t.Literal("session"),
+						t.Literal("token"),
+					]),
+					label: t.Optional(
+						t.String({ description: "The token's name." }),
+					),
 					permissions: t.Array(t.String()),
 				}),
 			},
@@ -336,6 +344,8 @@ export const peopleRoutes = (
 				return {
 					...person,
 					via: actor.via,
+					credential: actor.credential.kind,
+					...(actor.label && { label: actor.label }),
 					permissions: [...actor.permissions],
 				};
 			},
@@ -366,7 +376,7 @@ export const peopleRoutes = (
 					summary: "Change a person's role, or turn them off",
 					description:
 						"Sets `role`, or `disabled` to turn the account off (which " +
-						"signs them out within minutes) or back on. The owner " +
+						"signs them out within minutes and deletes their tokens) or back on. The owner " +
 						"stays an admin, and the last active admin can't be " +
 						"demoted.",
 					permission: "people.admin",

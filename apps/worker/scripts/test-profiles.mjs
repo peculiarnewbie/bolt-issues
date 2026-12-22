@@ -1,18 +1,26 @@
-// Build both profiles, then switch the actual Worker over the same local D1.
+// The builds share one output folder, so they run in turn and each keeps a
+// copy of its assets. The checks after that don't touch each other and run
+// at the same time.
+//
+// Build each profile, then switch the actual Worker over the same local D1.
 // The browser checks also use the built assets and the real sync room.
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdtemp, rm } from "node:fs/promises";
+import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Miniflare } from "miniflare";
 import { coreMigrations, migrate } from "@bolt-issues/core";
 import { createIssues } from "@bolt-issues/core/issues";
 import { authMigrations } from "@bolt-issues/auth";
+import { checkApps } from "./apps.mjs";
 import baseline from "./operations.json" with { type: "json" };
 
 const root = join(import.meta.dirname, "../../..");
 const output = join(root, "apps/worker/.cloudflare/output/v1/workers/default");
 const secret = crypto.randomUUID();
+const copies = await mkdtemp(join(tmpdir(), "worker-assets-"));
+process.on("exit", () => rmSync(copies, { recursive: true, force: true }));
 
 async function build(profile) {
 	// Never use the operator’s live Access or database settings in local fixtures.
@@ -25,16 +33,28 @@ async function build(profile) {
 	});
 	assert.equal(result.exitCode, 0);
 	const config = await Bun.file(join(output, "worker.config.json")).json();
-	const enabled = profile === "issues";
+	const enabled = profile.includes("issues");
+	const media = profile.includes("media");
+	const apps = profile.includes("apps");
+	for (const name of ["APPS", "APP_RUNNER", "LOADER"])
+		assert.equal(!!config.env[name], apps);
+	assert.equal(!!config.exports?.AppRunner, apps);
+	assert.equal(config.assets.runWorkerFirst.includes("/_app/*"), apps);
 	assert.equal(!!config.env.SYNC_ROOM, enabled);
 	assert.equal(!!config.exports?.SyncRoom, enabled);
 	assert.equal(!!config.triggers?.length, enabled);
+	assert.equal(!!config.env.MEDIA, media);
+	assert.equal(config.assets.runWorkerFirst.includes("/media/*"), media);
 	const contents = await Bun.file(join(output, "bundle/index.js")).text();
 	if (!enabled)
 		assert.doesNotMatch(
 			contents,
 			/CREATE TABLE .issues.|claimIssue|lease_expired/,
 		);
+	assert.equal(/CREATE TABLE .media_files./.test(contents), media);
+	assert.equal(/CREATE TABLE .app_sessions./.test(contents), apps);
+	const assets = join(copies, profile);
+	await cp(join(output, "assets"), assets, { recursive: true });
 	return {
 		name: config.name,
 		compatibilityDate: config.compatibilityDate,
@@ -51,7 +71,7 @@ async function build(profile) {
 		exports: config.exports,
 		assets: {
 			...config.assets,
-			directory: join(output, "assets"),
+			directory: assets,
 			hasUserWorker: true,
 		},
 	};
@@ -73,7 +93,10 @@ async function withWorker(config, fn) {
 	}
 	try {
 		let cookie = "";
-		async function call(path, { method, body, id, status = 200 } = {}) {
+		async function call(
+			path,
+			{ method, body, raw, id, status = 200 } = {},
+		) {
 			const response = await fetch(new URL(path, await runtime.ready), {
 				method: method ?? (body ? "POST" : "GET"),
 				headers: {
@@ -81,7 +104,7 @@ async function withWorker(config, fn) {
 					...(id && { "Mutation-Id": id }),
 					...(body && { "Content-Type": "application/json" }),
 				},
-				body: body ? JSON.stringify(body) : undefined,
+				body: raw ?? (body && JSON.stringify(body)),
 			});
 			const text = await response.text();
 			assert.equal(
@@ -102,6 +125,8 @@ async function withWorker(config, fn) {
 			restart,
 			call,
 			login,
+			base: () => runtime.ready,
+			cookie: () => cookie,
 			db: () => runtime.getD1Database("DB"),
 		});
 	} finally {
@@ -129,15 +154,32 @@ async function disabled(call) {
 
 async function browser(config, profile) {
 	if (!process.argv.includes("--browser")) return;
-	const { checkBrowser } = await import("./browser.mjs");
-	await withWorker(config, async ({ runtime }) =>
-		checkBrowser(await runtime.ready, profile),
-	);
+	const { checkAppPages, checkBrowser, checkMedia } =
+		await import("./browser.mjs");
+	await withWorker(config, async ({ base, call, login }) => {
+		if (profile.includes("apps")) {
+			await login();
+			return checkAppPages(await base(), call);
+		}
+		return profile.includes("media")
+			? checkMedia(await base())
+			: checkBrowser(await base(), profile);
+	});
 }
 
 const empty = await build("none");
-await browser(empty, "none");
-await withWorker(empty, async ({ call, login, db }) => {
+const withMedia = await build("issues,media");
+const withApps = await build("git,media,apps");
+const full = await build("issues");
+const checks = [
+	browser(empty, "none"),
+	browser(withMedia, "issues,media"),
+	browser(withApps, "git,media,apps"),
+	browser(full, "issues"),
+];
+const check = (config, fn) => checks.push(withWorker(config, fn));
+
+check(empty, async ({ call, login, db }) => {
 	await login();
 	const ids = await disabled(call);
 	for (const id of baseline.shared) assert(ids.includes(id), id);
@@ -153,9 +195,106 @@ await withWorker(empty, async ({ call, login, db }) => {
 		"Empty installation has only shared operations and no issue tables.",
 	);
 });
-const full = await build("issues");
-await browser(full, "issues");
-await withWorker(full, async ({ call, login, db }) => {
+check(withMedia, async ({ call, login, base, cookie }) => {
+	await login();
+	assert.deepEqual((await call(meta)).modules, ["issues", "media"]);
+	const file = async (path, init = {}) => {
+		const response = await fetch(new URL(path, await base()), {
+			...init,
+			headers: { cookie: cookie(), ...init.headers },
+		});
+		return response;
+	};
+	const small = await file("/media/web/a.txt", {
+		method: "PUT",
+		body: "0123456789",
+	});
+	assert.equal(small.status, 200, await small.clone().text());
+	const middle = await file("/media/web/a.txt", {
+		headers: { range: "bytes=2-4" },
+	});
+	assert.equal(middle.status, 206);
+	assert.equal(await middle.text(), "234");
+	const anonymous = { headers: { cookie: "" } };
+	assert.equal((await file("/media/web/a.txt", anonymous)).status, 401);
+
+	// Two real parts, the second one short, and a seek across the join.
+	const size = 32 * 1024 * 1024 + 11;
+	const bytes = new Uint8Array(size);
+	for (let i = 0; i < size; i++) bytes[i] = (i * 31) >> 3;
+	const upload = await call("/api/v1/media/uploads", {
+		body: { path: "web/film.mp4", size },
+		id: "film",
+	});
+	assert.equal(upload.parts, 2);
+	const parts = await Promise.all(
+		[1, 2].map(async (number) => {
+			const from = (number - 1) * upload.partSize;
+			const sent = await file(upload.partUrl + number, {
+				method: "PUT",
+				body: bytes.subarray(from, from + upload.partSize),
+			});
+			assert.equal(sent.status, 200, await sent.clone().text());
+			return sent.json();
+		}),
+	);
+	const finish = {
+		body: { parts },
+		id: "film-done",
+	};
+	const done = await call(
+		`/api/v1/media/uploads/${upload.uploadId}/finish`,
+		finish,
+	);
+	assert.deepEqual(
+		await call(`/api/v1/media/uploads/${upload.uploadId}/finish`, finish),
+		done,
+	);
+	const from = upload.partSize - 4;
+	const seek = await file("/media/web/film.mp4", {
+		headers: { range: `bytes=${from}-` },
+	});
+	assert.equal(seek.headers.get("content-type"), "video/mp4");
+	assert.deepEqual(
+		new Uint8Array(await seek.arrayBuffer()),
+		bytes.slice(from),
+	);
+	await call("/api/v1/media/folders/web", {
+		method: "PATCH",
+		body: { public: true },
+	});
+	assert.equal((await file("/media/web/a.txt", anonymous)).status, 200);
+	await call("/api/v1/media/files?path=web/film.mp4", { method: "DELETE" });
+	assert.equal((await file("/media/web/film.mp4")).status, 404);
+	assert.deepEqual((await call("/api/v1/media/folders")).folders, [
+		{ name: "web", public: true, files: 1, bytes: 10 },
+	]);
+	console.log("Files upload whole and in parts, seek, open up and delete.");
+});
+{
+	const { MEDIA, ...missing } = withMedia.env;
+	check({ ...withMedia, env: missing }, async (worker) => {
+		await worker.login();
+		assert.deepEqual((await worker.call(meta)).modules, ["issues"]);
+		await worker.call("/media/web/a.txt", { status: 404 });
+		await worker.call("/api/v1/media/folders", { status: 404 });
+		await worker.call(teams, { body: { key: "WEB", name: "Web" } });
+		console.log("Missing MEDIA disables media and nothing else.");
+	});
+}
+check(withApps, checkApps);
+{
+	const { LOADER, ...missing } = withApps.env;
+	check({ ...withApps, env: missing }, async (worker) => {
+		await worker.login();
+		assert.deepEqual((await worker.call(meta)).modules, ["git", "media"]);
+		await worker.call("/api/v1/apps", { status: 404 });
+		await worker.call("/_app/x/", { status: 404 });
+		await worker.call("/api/v1/repos");
+		console.log("Missing LOADER disables apps and nothing else.");
+	});
+}
+check(full, async ({ call, login, db }) => {
 	await login();
 	await call(teams, { body: { key: "WEB", name: "Web" } });
 	const create = {
@@ -196,7 +335,7 @@ await withWorker(full, async ({ call, login, db }) => {
 
 // Seed just the original combined migration and its real auth ledger. Leave
 // the new tables absent until the new Worker handles its first request.
-await withWorker(full, async ({ restart, call, login, db }) => {
+check(full, async ({ restart, call, login, db }) => {
 	const database = await db();
 	await migrate(database, [coreMigrations[0], ...authMigrations]);
 	const author = { userId: "jane", credentialId: "session", via: "web" };
@@ -259,7 +398,7 @@ await withWorker(full, async ({ restart, call, login, db }) => {
 });
 
 const { SYNC_ROOM, ...missing } = full.env;
-await withWorker({ ...full, env: missing }, async ({ login, call }) => {
+check({ ...full, env: missing }, async ({ login, call }) => {
 	await login();
 	await disabled(call);
 	console.log(
@@ -269,10 +408,13 @@ await withWorker({ ...full, env: missing }, async ({ login, call }) => {
 
 for (const config of [full, empty]) {
 	const { DB, ...env } = config.env;
-	await withWorker(
-		{ ...config, assets: undefined, env },
-		async ({ call }) => {
-			await call(meta, { status: 503 });
-		},
-	);
+	check({ ...config, assets: undefined, env }, async ({ call }) => {
+		await call(meta, { status: 503 });
+	});
 }
+
+const failed = (await Promise.allSettled(checks)).filter(
+	(result) => result.status === "rejected",
+);
+for (const { reason } of failed) console.error(reason);
+if (failed.length) process.exit(1);

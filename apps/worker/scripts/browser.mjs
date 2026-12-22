@@ -1,8 +1,12 @@
 // Drive production assets served by Miniflare using an installed Chromium.
 import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { chromium } from "playwright-core";
+import { checkout, FILES, tokenFor } from "./apps.mjs";
 
-export async function checkBrowser(base, profile) {
+async function launch() {
 	const executablePath =
 		process.env.CHROMIUM_PATH ??
 		Bun.which("chromium") ??
@@ -11,7 +15,271 @@ export async function checkBrowser(base, profile) {
 		executablePath,
 		"Set CHROMIUM_PATH to the installed Chromium executable.",
 	);
-	const browser = await chromium.launch({ executablePath });
+	return chromium.launch({ executablePath });
+}
+
+/** The app pages, the same in either web app (BOLT_UI). */
+export async function checkAppPages(base, call) {
+	const browser = await launch();
+	let repo;
+	try {
+		const page = await browser.newPage({
+			viewport: { width: 1100, height: 760 },
+		});
+		const errors = [];
+		page.setDefaultTimeout(10000);
+		page.on("pageerror", (error) => errors.push(error.message));
+		page.on("dialog", (dialog) => dialog.accept());
+		const main = page.locator("main");
+		const see = (text) =>
+			main.getByText(text).first().waitFor({ state: "visible" });
+		const shot = async (name) => {
+			if (process.env.SCREENSHOTS)
+				await page.screenshot({
+					path: join(process.env.SCREENSHOTS, name + ".png"),
+				});
+		};
+		await page.goto(base.href + "sign-in");
+		await page.evaluate(() =>
+			fetch("/api/auth/local", {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({
+					email: "jane@example.com",
+					name: "Jane",
+				}),
+			}),
+		);
+
+		await page.goto(base.href + "apps");
+		await see("No apps yet");
+		await page.getByRole("button", { name: "New app" }).click();
+		await page.getByLabel("Title").fill("Team lunch");
+		assert.equal(
+			await page.getByLabel("Name", { exact: true }).inputValue(),
+			"team-lunch",
+		);
+		await page.getByRole("button", { name: "Create app" }).click();
+		await see("Push to make it live");
+		await see("/api/git/team-lunch.git");
+		await shot("app-start");
+
+		const token = await tokenFor(call, ["repos.read", "repos.write"]);
+		repo = await checkout(base.href + "api/git/team-lunch.git", token);
+		await call("/media/web/dot.svg", {
+			method: "PUT",
+			raw: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>',
+		});
+		await repo.push(
+			{
+				...FILES,
+				"public/escape.js": ESCAPE,
+				"public/index.html":
+					FILES["public/index.html"] +
+					'<pre id="escape"></pre><script src="./escape.js"></script>',
+			},
+			"First version",
+		);
+		await page.getByRole("button", { name: "I've pushed" }).click();
+		const app = page.frameLocator("iframe.app-frame");
+		await app.getByText("Hello Jane").waitFor();
+		assert.equal(
+			await app
+				.locator("h1")
+				.evaluate((node) => getComputedStyle(node).color),
+			"rgb(1, 2, 3)",
+		);
+		await app.getByRole("button", { name: "Vote for soup" }).click();
+		// Drawn again when the socket says there's a new vote.
+		await app.getByText("Jane: soup").waitFor();
+		assert.equal(
+			await app.locator("#hero").evaluate((image) => image.naturalWidth),
+			8,
+		);
+		await app.locator("#escape[data-done]").waitFor();
+		assert.deepEqual(
+			JSON.parse(await app.locator("#escape").textContent()),
+			{
+				origin: "null",
+				cookie: "SecurityError",
+				storage: "SecurityError",
+				parent: "SecurityError",
+				api: "TypeError",
+				outside: "TypeError",
+			},
+		);
+		await shot("app-open");
+
+		await repo.push(
+			{ "public/main.css": "h1 { color: red; }" },
+			"Red title",
+		);
+		await main.getByRole("link", { name: "Versions" }).click();
+		await see("Red title");
+		await see("vote for soup");
+		await main.getByRole("link", { name: "Try it" }).click();
+		await see("on data of its own");
+		await app.getByText("Hello Jane").waitFor();
+		assert.equal(await app.locator("#votes li").count(), 0);
+		await main.getByRole("link", { name: "Versions" }).click();
+		await main.getByRole("button", { name: "Make live" }).click();
+		await see("New pushes don't go live");
+		await shot("app-versions");
+		await main
+			.getByRole("button", { name: "Follow the latest again" })
+			.click();
+		await main
+			.getByText("New pushes don't go live")
+			.waitFor({ state: "detached" });
+		await main.getByLabel("Title").fill("Lunch");
+		await main.getByRole("button", { name: "Rename" }).click();
+		await main
+			.getByRole("heading", { name: "Lunch", exact: true })
+			.waitFor();
+		await main.getByRole("button", { name: "Delete app" }).click();
+		await see("No apps yet");
+		assert.deepEqual(errors, []);
+	} finally {
+		await repo?.close();
+		await browser.close();
+	}
+	console.log(
+		"App pages create, open, preview, hold and delete, and the frame keeps apps in.",
+	);
+}
+
+// What an app must not be able to do, tried from inside one.
+const ESCAPE = `
+const attempt = async (run) => {
+	try { await run(); return "allowed"; } catch (error) { return error.name; }
+};
+(async () => {
+	const out = document.querySelector("#escape");
+	const site = new URL(document.baseURI).origin;
+	out.textContent = JSON.stringify({
+		origin: String(self.origin),
+		cookie: await attempt(() => document.cookie),
+		storage: await attempt(() => localStorage.length),
+		parent: await attempt(() => parent.document.title),
+		api: await attempt(() => fetch(site + "/api/v1/me", { credentials: "include" })),
+		outside: await attempt(() => fetch("https://example.com/", { mode: "no-cors" })),
+	});
+	out.dataset.done = "";
+})();
+`;
+
+/** The media page, the same in either web app (BOLT_UI). */
+export async function checkMedia(base) {
+	const browser = await launch();
+	const dir = await mkdtemp(join(tmpdir(), "media-files-"));
+	// From disk, because sending this much through the browser's debugger
+	// takes longer than everything else here.
+	const film = join(dir, "film.mp4");
+	await writeFile(film, new Uint8Array(33 * 1024 * 1024));
+	try {
+		const page = await browser.newPage();
+		const errors = [];
+		page.setDefaultTimeout(10000);
+		page.on("pageerror", (error) => errors.push(error.message));
+		page.on("dialog", (dialog) => dialog.accept());
+		await page
+			.context()
+			.grantPermissions(["clipboard-write", "clipboard-read"]);
+		const click = (name) =>
+			page.getByRole("button", { name, exact: true }).first().click();
+		const see = (text) =>
+			page
+				.locator("main")
+				.getByText(text)
+				.first()
+				.waitFor({ state: "visible" });
+		const copied = async (name) => {
+			await click(name);
+			await page.getByRole("button", { name: "Copied" }).waitFor();
+			const text = await page.evaluate(() =>
+				navigator.clipboard.readText(),
+			);
+			await page.getByRole("button", { name, exact: true }).waitFor();
+			return text;
+		};
+		const upload = (name, text) =>
+			page.locator('input[type="file"]').setInputFiles({
+				name,
+				mimeType: "image/svg+xml",
+				buffer: Buffer.from(text),
+			});
+		const svg = (color) =>
+			`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><circle cx="4" cy="4" r="4" fill="${color}"/></svg>`;
+
+		await page.goto(new URL("/sign-in", base).href);
+		await page
+			.getByLabel("Email", { exact: true })
+			.fill("jane@example.com");
+		await page.getByLabel("Name", { exact: true }).fill("Jane");
+		await click("Sign in locally");
+		await page.getByRole("link", { name: "Media", exact: true }).click();
+		await see("No files yet");
+		await click("Choose files");
+		await see("Name a folder to upload into.");
+		await page.getByLabel("Folder", { exact: true }).fill("web/img");
+		await upload("logo 1.svg", svg("red"));
+		await page.waitForURL("**/media?folder=web");
+		await page.getByRole("link", { name: "img/logo 1.svg" }).waitFor();
+		const fixed = await copied("Copy permanent URL");
+		// The picture really loads, from its private address.
+		await page.waitForFunction(
+			() => document.querySelector(".media-thumb img")?.naturalWidth > 0,
+		);
+
+		await page.getByLabel("Folder", { exact: true }).fill("web/img");
+		await upload("logo 1.svg", svg("blue"));
+		await click("Delete 1 old");
+		await page
+			.getByRole("button", { name: "Delete 1 old" })
+			.waitFor({ state: "detached" });
+		assert.equal((await page.request.get(fixed)).status(), 404);
+		const url = await copied("Copy URL");
+		assert.match(await (await page.request.get(url)).text(), /blue/);
+		assert.equal((await fetch(url)).status, 401);
+		await click("Make public");
+		await page.getByRole("button", { name: "Make private" }).waitFor();
+		assert.equal((await fetch(url)).status, 200);
+
+		// Large enough to go in parts.
+		await page.getByLabel("Folder", { exact: true }).fill("web");
+		await page.locator('input[type="file"]').setInputFiles(film);
+		await page.getByRole("button", { name: "Delete film.mp4" }).waitFor();
+		await page.setViewportSize({ width: 375, height: 790 });
+		assert(
+			await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+		);
+		if (process.env.SCREENSHOTS) {
+			const shot = (name) =>
+				page.screenshot({
+					path: `${process.env.SCREENSHOTS}/${name}.png`,
+				});
+			await shot("media-phone");
+			await page.setViewportSize({ width: 1280, height: 800 });
+			await shot("media-folder");
+			await page.getByRole("link", { name: "All folders" }).click();
+			await see("2 files");
+			await shot("media-folders");
+			await page.goBack();
+		}
+		await click("Delete film.mp4");
+		await page
+			.getByRole("link", { name: "film.mp4" })
+			.waitFor({ state: "detached" });
+		assert.deepEqual(errors, []);
+		console.log("The media page uploads, replaces, shares and deletes.");
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+		await browser.close();
+	}
+}
+
+export async function checkBrowser(base, profile) {
+	const browser = await launch();
 	try {
 		const page = await browser.newPage();
 		const sockets = [],
@@ -106,11 +374,20 @@ export async function checkBrowser(base, profile) {
 				await page.evaluate(() => navigator.clipboard.readText()),
 				/^# Get started/,
 			);
-			await page.locator(".guide-code button").first().click();
-			await page
-				.locator(".guide-code button")
-				.filter({ hasText: "Copied" })
-				.waitFor();
+			const snippet = page.locator(".guide-code").first();
+			const checkCopyLayout = async () => {
+				const code = await snippet.locator("code").boundingBox();
+				const icon = await snippet.locator("svg").boundingBox();
+				assert(code && icon);
+				assert(code.x + code.width <= icon.x);
+				assert(Math.abs(icon.y - code.y) < icon.height / 2);
+			};
+			await checkCopyLayout();
+			await snippet
+				.getByRole("button", { name: "Copy code" })
+				.locator("svg")
+				.click();
+			await snippet.getByText("Copied", { exact: true }).waitFor();
 			assert.match(
 				await page.evaluate(() => navigator.clipboard.readText()),
 				/git clone https:\/\/github\.com\/peculiarnewbie\/bolt-issues\.git\s+cd bolt-issues[\s\S]*bun run dev/,
@@ -161,7 +438,7 @@ export async function checkBrowser(base, profile) {
 				await page.request.get(new URL("/llms.txt", base).href)
 			).text();
 			const guides = [...index.matchAll(/\((\/docs\/([a-z]+)\.md)\)/g)];
-			assert.equal(guides.length, 7);
+			assert.equal(guides.length, 10);
 			for (const [, path, topic] of guides) {
 				const raw = await page.request.get(new URL(path, base).href);
 				assert.equal(raw.status(), 200);
@@ -189,6 +466,7 @@ export async function checkBrowser(base, profile) {
 			await page
 				.getByRole("heading", { name: "HTTP API", exact: true })
 				.waitFor();
+			await checkCopyLayout();
 			assert(
 				await page.evaluate(
 					() => document.body.scrollWidth <= innerWidth,
@@ -209,6 +487,26 @@ export async function checkBrowser(base, profile) {
 			await fill("Name", "Jane");
 			await click("Sign in locally");
 			await see("Create your first issue team");
+			// A token works outside the browser until it's revoked.
+			await link("Access tokens");
+			await fill("Name", "Build agent");
+			await click("Create token");
+			await page.getByText(/^Choose at least one permission/).waitFor();
+			await page.getByRole("checkbox", { name: /issues\.read/ }).check();
+			await click("Create token");
+			const token = await page.locator(".token-secret").innerText();
+			const asAgent = () =>
+				fetch(new URL("/api/v1/me", base), {
+					headers: { authorization: "Bearer " + token },
+				});
+			const agent = await (await asAgent()).json();
+			assert.equal(agent.label, "Build agent");
+			assert.deepEqual(agent.permissions, ["issues.read"]);
+			await click("Done");
+			page.once("dialog", (dialog) => dialog.accept());
+			await click("Revoke Build agent");
+			await see("No tokens yet");
+			assert.equal((await asAgent()).status, 401);
 			await link("Documentation");
 			await link("Open workspace");
 			// Uppercase keys must remain reachable beside the lowercase site routes.

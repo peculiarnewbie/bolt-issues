@@ -66,3 +66,43 @@ export interface CodeHost {
 		repo: string,
 	): { branch: string; commands: string[] };
 }
+
+/** A commit, as `CodeReader` lists them. */
+export type StoredCommit = {
+	hash: string;
+	/** The folder it saved. Commits with the same files share one. */
+	tree: string;
+	message: string;
+	authorName: string;
+	authoredAt: string;
+};
+
+/** Who asks a `CodeStore` for something. */
+export type CodeActor = {
+	userId: string;
+	credentialId: string;
+	via: string;
+	permissions: ReadonlySet<string>;
+};
+
+/** One open repository. */
+export interface CodeReader {
+	/** Newest first from a branch or commit, or from the default branch. */
+	commits(from: string | null, limit: number): Promise<StoredCommit[]>;
+	/** One folder's entries, by its id. */
+	tree(
+		id: string,
+	): Promise<{ name: string; id: string; kind: "file" | "folder" }[]>;
+	/** A file's bytes, by its id. */
+	file(id: string): Promise<Blob | null>;
+}
+
+/** The repositories this deployment hosts, for modules that run their code. */
+export interface CodeStore {
+	/** Makes an empty repository that takes pushes to its default branch. */
+	create(actor: CodeActor, repo: string, description: string): Promise<void>;
+	/** Whether they decide what's on its default branch. */
+	maintains(actor: CodeActor, repo: string): Promise<boolean>;
+	/** Opens a repository for the length of `read`. */
+	read<T>(repo: string, read: (reader: CodeReader) => Promise<T>): Promise<T>;
+}

@@ -18,7 +18,7 @@ modules. Most teams keep their own source host and connect it instead.
    read acceptance criteria, tick them off, and every write records who
    made it and through what.
 3. **Modules are opt-in, but designed in.** Git hosting, CI, GitHub and
-   attachments are modules. They plug into a small set of ports (§7)
+   media are modules. They plug into a small set of ports (§7)
    that the core is built around from day one. A module is on when its
    Cloudflare bindings are configured, and the app works without any of
    them.
@@ -37,7 +37,7 @@ One deployment is one Worker with static assets:
 browser ──/assets, /*──▶ Workers Static Assets (the single-page app)
         ──/api/*──────▶ Worker: Elysia app
                           ├─ core routes (/api/v1/...)
-                          ├─ module routes (git, ci, github, attachments)
+                          ├─ module routes (git, ci, github, media, apps)
                           ├─ OAuth endpoints (/oauth/*, /.well-known/*)
                           └─ sync: pull (HTTP), poke (WebSocket → SyncRoom)
                         D1 (one database)
@@ -62,7 +62,8 @@ modules/
   git/          Git hosting on Cloudflare Artifacts: repos, PRs, merges
   github/       GitHub App: events in, PR status, check statuses out
   ci/           CI on Containers and self-hosted runners
-  attachments/  images and video on R2
+  media/        files on R2: images, video, anything
+  apps/         repositories that run: sandboxed pages and servers
 executor/       the Executor app definition
 docs/
 ```
@@ -391,12 +392,53 @@ A GitHub App per deployment. Webhooks (`pull_request`, `push`,
 `describe` reads pull requests through the API with a short cache. It
 consumes `check` events to post commit statuses.
 
-### 7.6 attachments
+### 7.6 media
 
-Images and video in R2, addressed by the SHA-256 of their bytes. The type
-is sniffed from the bytes (PNG, JPEG, GIF, WebP, MP4, WebM; never SVG or
-HTML), up to 20 MiB. Upload returns Markdown to paste. Files are served
-only to signed-in people, with a sandboxing CSP and `nosniff`.
+Files in one R2 bucket, for apps, pages and issues, with no tie to Git.
+[The guide](media.md) covers using it.
+
+- Every upload is a version with its own id, stored at `files/<id>` and never
+  changed. D1 holds which version a path serves, so replacing a file is one
+  row, and a reader never sees half of one.
+- `/media/<path>` serves the latest version, `?v=<id>` one of them forever.
+  Uploads are PUTs to the same address. Both are outside Elysia, because
+  their bodies are streams.
+- A folder, the first part of the path, is private unless an admin makes it
+  public. Without a session, a private file and a missing one answer the
+  same 401.
+- The type comes from the extension, never from the uploader. Anything that
+  could run code is served with a sandboxing CSP, everything with `nosniff`.
+- Deleting removes bytes before rows, so a failure leaves something to delete
+  again rather than bytes nothing points to.
+
+### 7.7 apps
+
+Small apps served and run from repositories. [The guide](apps.md) covers using
+them. The module reads repositories through the `CodeStore` port, which the Git
+module implements and the Worker hands over.
+
+- **A commit is the build.** `readSnapshot` works out from a commit's folders
+  which files are public and which are the server, and what's wrong. That's a
+  pure function of the commit's tree, so it's cached in R2 under the tree's id
+  and no table holds it. Files are copied to R2 by their Git id the first time
+  someone needs them.
+- **Live is a lookup.** It's the pinned commit, or the tip of the default
+  branch, read when someone opens the app. There's no deploy step and no push
+  hook to miss.
+- **Opening makes a session**, `/_app/<secret>/`, for one person, one commit
+  and one set of data. D1 keeps only the secret's hash. The frame has an opaque
+  origin and sends no cookies, so the address is the credential, and it's what
+  the page's policy limits loads and calls to.
+- **One `AppRunner` Durable Object per app** runs its servers as facets, each
+  with its own SQLite database: `live`, and one for each commit someone tries.
+  Code comes in through the Worker Loader with no network and one capability,
+  `FILES`, a loopback entrypoint whose props name the app.
+- **What the live facet runs changes when the app is opened, never per
+  request.** Otherwise an old tab and a new one would restart it by turns. It's
+  keyed on the server folder's id, so a commit that only changes the page
+  doesn't restart it.
+- Answers from an app's server keep an allowlist of headers. It can't set
+  cookies on this site or loosen its page's policy.
 
 ## 8. API
 
@@ -454,14 +496,18 @@ only to signed-in people, with a sandboxing CSP and `nosniff`.
   lands within five minutes. A cookie on a write from another site
   (`Sec-Fetch-Site`, else `Origin`) counts as none. One secret,
   `AUTH_SECRET`, gives a separate HKDF-derived key per use (cookies,
-  OAuth state, email codes, tokens).
+  OAuth state, email codes).
 - **Roles** are viewer, member and admin, each holding the permissions
   of the ones before (`issues.read`, `issues.write`, `teams.admin`,
   `people.admin`; modules add theirs). Sign-in lives under `/api/auth`,
   outside the API description; people are managed with `listPeople`,
   `invitePerson` and `updatePerson`, which agents can't call.
-- **Personal access tokens** with scopes, stored as peppered hashes, sent
-  as `Authorization: Bearer`. They're how Executor connects to a
+- **Personal access tokens** with scopes, sent as `Authorization: Bearer`,
+  or as Git's password. The Worker checks them ahead of the sign-in adapter
+  (`apps/worker/src/sign-in.ts`), so they work with all of them. The
+  person's role and account are read on every use. Where accounts live
+  elsewhere, the adapter's `recheck` asks about them every five minutes.
+  Only a person makes and revokes tokens, never a token. They're how Executor connects to a
   self-hosted deployment, because Executor's OAuth discovery URL can't vary
   per instance yet.
 - **Device authorization** (RFC 8628) for `bolt login` and runners.
@@ -477,9 +523,10 @@ only to signed-in people, with a sandboxing CSP and `nosniff`.
 - **Everything else is ours and small**: GitHub and Google sign-in (direct
   calls to their token endpoints), email codes, signed session cookies,
   roles, tokens and the device grant, in `packages/auth` (about 1,600
-  lines with sign-in, sessions and people; tokens and the device grant
-  come next). Tokens are random, stored as peppered HMACs, compared
-  in constant time, and single-use where they should be, using a
+  lines with sign-in, sessions and people; the device grant comes next).
+  Tokens are 256 random bits, stored as plain SHA-256 hashes: nobody can
+  guess one from its hash, and they don't depend on `AUTH_SECRET`. Email
+  codes can be guessed, so theirs are peppered, and single-use through a
   conditional `UPDATE … RETURNING`.
 - **Why not better-auth.** It covers all of this with less of our own
   code, but:
@@ -627,7 +674,7 @@ What the numbers say:
    follows when a hosted instance or Executor needs it.
 3. Code hosts: the github module, then the git module on Artifacts.
 4. CI: the engine, Containers, self-hosted runners.
-5. Attachments, projects and progress, the timeline and calendar,
+5. Media, projects and progress, the timeline and calendar,
    saved views.
 
 ## 13. Open
@@ -642,7 +689,5 @@ What the numbers say:
   ahead-of-time compiled routes (about 3.5 kB each). Elysia still pulls
   in TypeBox's type builders and Elysia's own type module at runtime;
   worth a look with Elysia upstream before the bundle grows further.
-- A token's own name should label writes outside a lease (creating an
-  issue, say). `Author.label` carries it once tokens exist.
 - `@tanstack/router-plugin` has no 2.x yet; 1.170 works with Solid Router
   2.0 RC but pulls a second `router-core`. Move when 2.x ships.

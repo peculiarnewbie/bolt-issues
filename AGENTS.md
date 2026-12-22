@@ -31,12 +31,18 @@ Guidance for agents working in this repository. Read
 - `bun run build` builds the app, then the Worker. `bun run --cwd
 apps/worker deploy:dry-run` checks a deploy without an account.
 - **Elysia is compiled ahead of time** (`apps/worker/scripts/build.mjs`):
-  workerd forbids generating code at runtime. The compiler imports
-  `apps/worker/src/app.ts` under Bun, so nothing that file imports may
+  workerd forbids generating code at runtime. The script writes the routes
+  and the entry for the tools in `BOLT_TOOLS` to `apps/worker/dist`, and
+  the compiler imports those routes under Bun, so nothing they import may
   import a `cloudflare:*` module at runtime, and routes are built once
   at module load. Handlers reach bindings through `services()`, never
-  while routes are being built. `src/index.ts` holds the Cloudflare
-  imports.
+  while routes are being built. `src/worker.ts` holds the
+  Cloudflare imports.
+- `modules/apps/src/runner.ts` imports `cloudflare:workers`, so only
+  `apps/worker/src/app-runner.ts` may import it, never a route.
+- A new tool needs a part in `apps/worker/src/parts`, its routes in
+  `src/app.ts` and `scripts/build.mjs`, its binding in
+  `cloudflare.config.ts` and its operations in `scripts/operations.json`.
 - Cloudflare config lives in `apps/worker/cloudflare.config.ts`; deploy
   with `cf`. After editing it, run `bun run cf:config` to regenerate
   `wrangler.jsonc` (never edit that by hand).

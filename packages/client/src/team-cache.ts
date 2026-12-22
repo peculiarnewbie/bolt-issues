@@ -1,29 +1,13 @@
 import { createSignal, createStore, type Accessor } from "solid-js";
-import type {
-	RefStatus,
-	SyncedIssue,
-	SyncedLabel,
-	SyncedState,
-} from "@bolt-issues/core/wire";
-import { same, type Change } from "./apply";
-import { createIssueCache, type IssueEdit } from "./cache";
+import type { RefStatus, SyncedIssue } from "@bolt-issues/core/wire";
+import { same, type CacheState, type Change } from "./apply";
+import type { IssueEdit } from "./cache";
 import type { Persister } from "./persist";
 import type { LiveStatus, SyncSource } from "./source";
+import { openTeamStore, type StoreEvent, type TeamStore } from "./store";
 
-/**
- * What pages read. Read fields directly in JSX (`store.byId[id].title`):
- * the store is patched field by field, so one edit re-renders one cell.
- */
-export type TeamStore = {
-	readonly team: { readonly key: string; readonly name: string } | null;
-	readonly states: readonly SyncedState[];
-	readonly labels: readonly SyncedLabel[];
-	readonly byId: Readonly<Record<string, SyncedIssue | undefined>>;
-	readonly byNumber: Readonly<Record<number, string | undefined>>;
-	readonly openIds: readonly string[];
-	readonly closedIds: readonly string[];
-	readonly refs: Readonly<Record<string, RefStatus | undefined>>;
-};
+export type { IssueEdit } from "./cache";
+export type { TeamStore } from "./store";
 
 type Draft = {
 	-readonly [K in keyof TeamStore]: K extends "byId"
@@ -36,8 +20,6 @@ type Draft = {
 					? T[]
 					: TeamStore[K];
 };
-
-export type { IssueEdit } from "./cache";
 
 export type TeamCache = {
 	readonly team: string;
@@ -66,8 +48,6 @@ export function openTeamCache(
 	team: string,
 	{ source, persister }: { source: SyncSource; persister: Persister },
 ): TeamCache {
-	const cache = createIssueCache();
-	const state = cache.confirmed;
 	const [status, setStatus] = createSignal<LiveStatus>("connecting");
 	const [synced, setSynced] = createSignal(false);
 	const [error, setError] = createSignal<string | null>(null);
@@ -81,16 +61,12 @@ export function openTeamCache(
 		closedIds: [],
 		refs: {},
 	});
-	let closed = false;
 
-	// Optimistic fields never affect list membership. An edit patches one
-	// visible row without scanning the team or touching persisted data.
-	function repaint(id: string) {
-		const row = cache.visible(id);
-		if (row && !closed) setStore((draft) => patchRow(draft, row));
-	}
-
-	const show = (change: Pick<Change, "meta" | "put" | "remove" | "refs">) =>
+	const show = (
+		change: Pick<Change, "meta" | "put" | "remove" | "refs">,
+		state: CacheState,
+		visible: (id: string) => SyncedIssue | undefined,
+	) =>
 		setStore((draft) => {
 			if (change.meta) {
 				if (!same(draft.team, change.meta.team))
@@ -103,7 +79,7 @@ export function openTeamCache(
 				}
 			}
 			for (const { id } of change.put) {
-				const row = cache.visible(id);
+				const row = visible(id);
 				if (row) patchRow(draft, row);
 			}
 			for (const id of change.remove) {
@@ -123,115 +99,39 @@ export function openTeamCache(
 			if (!same(draft.closedIds, closedIds)) draft.closedIds = closedIds;
 		});
 
-	const loaded = (async () => {
-		const saved = await persister.load();
-		if (saved && !closed && state.version === null) {
-			state.version = saved.needsSnapshot ? null : saved.version;
-			state.meta = saved.meta;
-			state.issues = new Map(saved.issues.map((row) => [row.id, row]));
-			state.refs = new Map(saved.refs.map((ref) => [ref.ref, ref]));
-			show({
-				meta: saved.meta,
-				put: saved.issues,
-				remove: [],
-				refs: saved.refs,
-			});
-			void pull();
-			return;
-		}
-		await pull();
-	})();
-
-	let pulling: Promise<void> | null = null;
-	let again = false;
-
-	const pullOnce = async () => {
-		const since = state.version;
-		const pull = await source.pull(team, since);
-		if (closed) return;
-		if (pull.catchUp) again = true;
-		const change = cache.apply(pull);
-		show(change);
-		setSynced(true);
-		setError(null);
-		const changed =
-			change.snapshot ||
-			change.meta !== null ||
-			change.put.length + change.remove.length + change.refs.length > 0;
-		if (changed || change.version !== since) {
-			await persister.save(change, state);
+	const onEvent = (event: StoreEvent) => {
+		switch (event.type) {
+			case "change":
+				show(event.change, event.state, event.visible);
+				break;
+			case "row":
+				setStore((draft) => patchRow(draft, event.row));
+				break;
+			case "status":
+				setStatus(event.status);
+				break;
+			case "synced":
+				setSynced(event.synced);
+				break;
+			case "error":
+				setError(event.error);
+				break;
 		}
 	};
 
-	function pull(): Promise<void> {
-		if (closed) return Promise.resolve();
-		if (pulling) {
-			again = true;
-			return pulling;
-		}
-		pulling = (async () => {
-			try {
-				do {
-					again = false;
-					await pullOnce();
-				} while (again && !closed);
-			} catch (cause) {
-				setError(
-					cause instanceof Error ? cause.message : String(cause),
-				);
-			} finally {
-				pulling = null;
-			}
-		})();
-		return pulling;
-	}
-
-	const stopLive = source.live(team, {
-		version: (version) => {
-			if (state.version === null || version > state.version) void pull();
-		},
-		status: setStatus,
-		opened: () => void pull(),
-	});
-	const onVisible = () => {
-		if (document.visibilityState === "visible") void pull();
-	};
-	if (typeof document !== "undefined") {
-		document.addEventListener("visibilitychange", onVisible);
-	}
+	const core = openTeamStore(team, { source, persister, onEvent });
 
 	return {
 		team,
 		store,
-		loaded,
+		loaded: core.loaded,
 		status,
 		synced,
 		error,
-		version: () => state.version,
-		pull,
-		async edit(id, edit, send) {
-			const pending = cache.begin(id, edit);
-			repaint(id);
-			try {
-				const result = await send();
-				pending.confirm(result.version);
-				return result;
-			} catch (cause) {
-				pending.reject();
-				throw cause;
-			} finally {
-				repaint(id);
-				void pull();
-			}
-		},
-		close() {
-			closed = true;
-			stopLive();
-			persister.close();
-			if (typeof document !== "undefined") {
-				document.removeEventListener("visibilitychange", onVisible);
-			}
-		},
+		version: core.version,
+		pull: core.pull,
+		edit: core.edit,
+		close: core.close,
 	};
 }
 

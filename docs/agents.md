@@ -4,17 +4,31 @@ An agent can take a short lease on an issue, check acceptance criteria and
 hand the work back for review. Use the same API as the web app, or call
 the engine directly from your Worker.
 
+## Give it a token
+
+Open **Access tokens** and make one for this agent, named after it. Pick
+`issues.read` and `issues.write`, plus `repos.read` and `repos.write` if it
+works with code, `media.write` if it [uploads files](media.md), and
+`apps.read` and `apps.write` if it [makes apps](apps.md). The agent
+sends it on every request:
+
+```http
+GET /api/v1/me
+Authorization: Bearer TOKEN
+```
+
+Give each agent its own token. Leases, history and reviews tell tokens apart,
+and the token's name is shown beside what it writes.
+
 ## Check permissions
 
 Read `GET /api/v1/me` with the credential the agent will actually use.
 A read-only agent can inspect issues and suggest a plan. A working agent
 needs `issues.write` to claim an issue, update criteria or add comments.
 
-The standalone Access adapter gives configured service tokens **read-only**
-access. For writing agents, use a host integration that grants write access
-to a verified identity, or exercise the flow with a local signed-in session.
-Give independent agents distinct credential IDs. The display label does
-not grant permissions.
+Behind Cloudflare Access, a service token on its own is **read-only**. For a
+writing agent, send an access token as well, as the
+[deployment guide](deploy.md#agents-and-git-behind-access) describes.
 
 ## Pick up work
 

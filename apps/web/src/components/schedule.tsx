@@ -1,28 +1,29 @@
-import "./schedule.css";
+import "@bolt-issues/client/styles/schedule.css";
 import { Link } from "@tanstack/solid-router";
 import { Button, Dialog } from "@bolt-issues/ui";
 import type { TeamCache } from "@bolt-issues/client";
+import {
+	formatIssueDateRange,
+	formatMonthHeading,
+	formatShortUtcDay,
+	formatWeekday,
+	isDayInWeek,
+	monthWindow,
+	today,
+	visibleSpan,
+	weekStarts,
+} from "@bolt-issues/client/dates";
+import {
+	flattenGroupRows,
+	groupIssuesByDay,
+	type Group,
+	type View,
+} from "@bolt-issues/client/views";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { Icon } from "./chrome";
 import { StateGlyph } from "./glyphs";
-import { monthWindow, today, validDay, visibleSpan } from "./dates";
-import type { Group, View } from "./issue-rows";
 import { VirtualList } from "./virtual-list";
 
-const heading = new Intl.DateTimeFormat(undefined, {
-	month: "long",
-	year: "numeric",
-	timeZone: "UTC",
-});
-const short = new Intl.DateTimeFormat(undefined, {
-	month: "short",
-	day: "numeric",
-	timeZone: "UTC",
-});
-const weekday = new Intl.DateTimeFormat(undefined, {
-	weekday: "short",
-	timeZone: "UTC",
-});
 type ScheduleProps = {
 	cache: TeamCache;
 	groups: Group[];
@@ -49,7 +50,7 @@ export function Schedule(props: ScheduleProps) {
 				>
 					<Icon name="chevron" />
 				</button>
-				<h2>{heading.format(new Date(period().month + "-01"))}</h2>
+				<h2>{formatMonthHeading(period().month)}</h2>
 				<button
 					class="icon-btn"
 					aria-label="Next month"
@@ -89,21 +90,9 @@ export function Schedule(props: ScheduleProps) {
 
 function Calendar(props: WindowProps) {
 	const store = props.cache.store;
-	const byDay = createMemo(() => {
-		const map = new Map<string, string[]>();
-		for (const group of props.groups)
-			for (const id of group.ids) {
-				const value = store.byId[id]?.[props.view.placeBy];
-				const day =
-					(value && props.view.placeBy === "createdAt"
-						? today(new Date(value))
-						: validDay(value)) ?? "";
-				const items = map.get(day);
-				if (items) items.push(id);
-				else map.set(day, [id]);
-			}
-		return map;
-	});
+	const byDay = createMemo(() =>
+		groupIssuesByDay(store, props.groups, props.view.placeBy),
+	);
 	const [selected, select] = createSignal<string>();
 	const missing = () =>
 		props.view.placeBy === "startDate" ? "No start date" : "No due date";
@@ -137,9 +126,7 @@ function Calendar(props: WindowProps) {
 				<div class="calendar">
 					<For each={props.period.days.slice(0, 7)}>
 						{(day) => (
-							<div class="day-name">
-								{weekday.format(new Date(day))}
-							</div>
+							<div class="day-name">{formatWeekday(day)}</div>
 						)}
 					</For>
 					<For each={props.period.days}>
@@ -189,9 +176,7 @@ function Calendar(props: WindowProps) {
 			<Show when={selected() !== undefined}>
 				<Dialog
 					title={
-						selected()
-							? short.format(new Date(selected()!))
-							: missing()
+						selected() ? formatShortUtcDay(selected()!) : missing()
 					}
 					onDismiss={() => select(undefined)}
 				>
@@ -210,12 +195,8 @@ function Calendar(props: WindowProps) {
 }
 function Timeline(props: WindowProps) {
 	const store = props.cache.store;
-	const rows = createMemo(() =>
-		props.groups.flatMap((g) =>
-			g.key === "all" ? g.ids : ["group:" + g.key, ...g.ids],
-		),
-	);
-	const weeks = () => props.period.days.filter((_, i) => i % 7 === 0);
+	const rows = createMemo(() => flattenGroupRows(props.groups));
+	const weeks = () => weekStarts(props.period.days);
 	return (
 		<div class="schedule-scroll">
 			<div
@@ -229,18 +210,16 @@ function Timeline(props: WindowProps) {
 							{(week) => (
 								<span
 									class={
-										week <= props.today &&
-										props.today <=
-											props.period.days[
-												props.period.days.indexOf(
-													week,
-												) + 6
-											]!
+										isDayInWeek(
+											props.today,
+											week,
+											props.period.days,
+										)
 											? "this-week"
 											: ""
 									}
 								>
-									{short.format(new Date(week))}
+									{formatShortUtcDay(week)}
 								</span>
 							)}
 						</For>
@@ -265,16 +244,9 @@ function Timeline(props: WindowProps) {
 								: null,
 						);
 						const range = () =>
-							[
-								...new Set([
-									validDay(row()?.startDate),
-									validDay(row()?.dueDate),
-								]),
-							]
-								.flatMap((d) =>
-									d ? [short.format(new Date(d))] : [],
-								)
-								.join(" – ") || "Unscheduled";
+							row()
+								? formatIssueDateRange(row()!)
+								: "Unscheduled";
 						return (
 							<Show when={row()}>
 								{(issue) => (

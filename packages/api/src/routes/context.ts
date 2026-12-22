@@ -18,6 +18,7 @@ export function issuesFor<Env>(
 			userId: actor.userId,
 			via: actor.via,
 			credentialId: actor.credential.id,
+			label: actor.label ?? null,
 		},
 		{ mutationId: request.headers.get("Mutation-Id") },
 	);

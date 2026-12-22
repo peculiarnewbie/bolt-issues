@@ -1,11 +1,14 @@
 {
 	"shared": [
+		"createToken",
 		"getMe",
 		"getMeta",
 		"invitePerson",
 		"listInvites",
 		"listPeople",
+		"listTokens",
 		"removeInvite",
+		"revokeToken",
 		"updatePerson"
 	],
 	"issues": [
@@ -39,5 +42,60 @@
 		"updateIssue",
 		"updateLabel",
 		"updateState"
+	],
+	"git": [
+		"addContributor",
+		"addPrComment",
+		"closePullRequest",
+		"createPrCredential",
+		"createPullRequest",
+		"createRepo",
+		"getPrChanges",
+		"getPrFile",
+		"getPrInbox",
+		"getPrReadiness",
+		"getPullRequest",
+		"getRepo",
+		"getRepoBlame",
+		"getRepoCommit",
+		"getRepoFile",
+		"getRepoLastChanges",
+		"getRepoRefs",
+		"getRepoSettings",
+		"getRepoTree",
+		"indexRepoCommits",
+		"listContributors",
+		"listPrComments",
+		"listPrEvents",
+		"listPrReviews",
+		"listPullRequests",
+		"listRepoAuthors",
+		"listRepoChanges",
+		"listRepoCommits",
+		"listRepos",
+		"removeContributor",
+		"submitPrReview",
+		"updatePullRequest",
+		"updateRepoSettings"
+	],
+	"media": [
+		"cancelMediaUpload",
+		"deleteMedia",
+		"deleteOldMediaVersions",
+		"finishMediaUpload",
+		"listMedia",
+		"listMediaFolders",
+		"startMediaUpload",
+		"updateMediaFolder"
+	],
+	"apps": [
+		"createApp",
+		"deleteApp",
+		"getApp",
+		"getAppLogs",
+		"listAppVersions",
+		"listApps",
+		"openApp",
+		"updateApp"
 	]
 }

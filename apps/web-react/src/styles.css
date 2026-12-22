@@ -1,0 +1,115 @@
+@import "@bolt-issues/client/styles/tokens.css";
+@import "@bolt-issues/client/styles/app.css";
+@import "./ui/primitives.css";
+
+.mark {
+	mask: url("./mark.svg") center / contain no-repeat;
+}
+
+.visitor-shell {
+	min-height: 100dvh;
+	background: var(--canvas);
+	color: var(--text);
+	font-family: "Geist Variable", var(--sans);
+	letter-spacing: -0.013em;
+}
+
+.visitor-nav {
+	border-bottom: 1px solid var(--rule);
+}
+
+.visitor-nav-inner {
+	width: min(1016px, calc(100% - 40px));
+	margin-inline: auto;
+	height: 60px;
+	display: flex;
+	align-items: center;
+	gap: 24px;
+}
+
+.visitor-brand {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 18px;
+	font-weight: 600;
+	letter-spacing: -0.03em;
+}
+
+.visitor-brand .mark {
+	width: 22px;
+	height: 22px;
+}
+
+.visitor-action {
+	margin-inline-start: auto;
+}
+
+.visitor-card {
+	width: min(32rem, calc(100% - 40px));
+	margin: min(10vh, 88px) auto;
+	padding: 28px;
+	border-radius: var(--frame);
+	background: var(--canvas);
+	box-shadow: var(--panel-edge);
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.visitor-card h1 {
+	font-size: var(--title-size);
+	line-height: var(--title-line);
+	letter-spacing: var(--title-tracking);
+	font-weight: 600;
+}
+
+.vlist-viewport {
+	overflow-y: auto;
+	height: 100%;
+	contain: strict;
+}
+
+.vlist-content {
+	position: relative;
+}
+
+.vlist-row {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+.board-card-wrap {
+	position: relative;
+	height: 100%;
+	padding: 2px 6px;
+}
+
+.board-card-wrap .issue-row.board {
+	margin: 0;
+}
+
+.board-state-select {
+	position: absolute;
+	top: 8px;
+	left: 12px;
+	width: 20px;
+	height: 20px;
+	opacity: 0;
+	cursor: pointer;
+	z-index: 2;
+}
+
+.board-wip-over {
+	color: var(--danger);
+	font-weight: 600;
+}
+
+.lease-banner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+}

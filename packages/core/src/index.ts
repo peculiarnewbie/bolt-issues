@@ -2,6 +2,7 @@ export * from "./comments";
 export * from "./criteria";
 export * from "./events";
 export { eventCursors, events } from "./events-sql";
+export { parseRange, typeOf } from "./files";
 export { newId } from "./ids";
 export * from "./issue-reads";
 export * from "./issues";

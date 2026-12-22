@@ -15,6 +15,9 @@ if (!response.ok) throw new Error((await response.json()).detail)
 console.table(await response.json())
 ```
 
+Outside the browser, send an [access token](sign-in.md#access-tokens) as
+`Authorization: Bearer TOKEN`.
+
 Use `GET /api/v1/meta` to check enabled modules and sign-in methods.
 Read `GET /api/v1/me` to see your identity and permissions. When a
 deployment is protected by Access, its policy also applies to the schema

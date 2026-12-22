@@ -62,8 +62,7 @@
 	justify-content: space-between;
 	gap: 10px;
 }
-.guide-tools button,
-.guide-code button {
+.guide-tools button {
 	font-size: 12px;
 	font-weight: 480;
 	padding: 4px 9px;
@@ -73,8 +72,7 @@
 	color: var(--sub);
 	line-height: 1.5;
 }
-.guide-tools button:hover,
-.guide-code button:hover {
+.guide-tools button:hover {
 	color: var(--ink);
 	border-color: var(--sub);
 }
@@ -131,21 +129,49 @@
 	letter-spacing: 0;
 }
 .guide-code {
-	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: start;
 	margin-block: 18px 20px;
+	background: var(--soft);
+	border: 1px solid var(--line);
+	border-radius: 10px;
 }
 .guide-code button {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin: 8px;
+	width: 32px;
+	height: 32px;
+	border-radius: 6px;
+	color: var(--sub);
+}
+.guide-code button:hover,
+.guide-code button:focus-visible {
+	color: var(--ink);
+	background: var(--hover);
+}
+.guide-code button:disabled {
+	opacity: 1;
+}
+.guide-code [role="status"]:not(:empty) {
 	position: absolute;
-	right: 9px;
-	top: 8px;
+	right: 0;
+	bottom: calc(100% + 3px);
+	padding: 4px 8px;
+	border-radius: 6px;
+	background: var(--ink);
+	color: var(--paper);
+	white-space: nowrap;
+	font-size: 12px;
+	line-height: 1.5;
 }
 .guide-code pre {
 	overflow-x: auto;
 	margin: 0;
-	padding: 37px 17px 16px;
-	background: var(--soft);
-	border: 1px solid var(--line);
-	border-radius: 10px;
+	padding: 14px 0 14px 16px;
 	line-height: 1.55;
 }
 .guide-code code {

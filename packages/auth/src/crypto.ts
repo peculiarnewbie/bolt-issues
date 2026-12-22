@@ -26,7 +26,7 @@ export const randomToken = (bytes = 32) =>
 	base64url.encode(crypto.getRandomValues(new Uint8Array(bytes)));
 
 /** What each key is for. A key never serves two purposes. */
-export type KeyUse = "cookie" | "oauth-state" | "email-code" | "token";
+export type KeyUse = "cookie" | "oauth-state" | "email-code";
 
 /**
  * HMAC keys derived from the deployment's one secret, `AUTH_SECRET`, with
@@ -72,7 +72,7 @@ export class Keys {
 		return key;
 	}
 
-	/** A keyed hash of `value`, for storing codes and tokens. */
+	/** A keyed hash of `value`, for storing codes. */
 	async hash(use: KeyUse, value: string): Promise<string> {
 		const mac = await crypto.subtle.sign(
 			"HMAC",
@@ -122,5 +122,15 @@ export async function pkceChallenge(verifier: string): Promise<string> {
 		"SHA-256",
 		encoder.encode(verifier),
 	);
+	return base64url.encode(new Uint8Array(digest));
+}
+
+/**
+ * A plain hash, for storing a token. Unlike a six-digit code, 256 random
+ * bits can't be guessed from their hash, so it needs no key. That lets
+ * tokens work on deployments without an AUTH_SECRET.
+ */
+export async function tokenHash(token: string): Promise<string> {
+	const digest = await crypto.subtle.digest("SHA-256", encoder.encode(token));
 	return base64url.encode(new Uint8Array(digest));
 }

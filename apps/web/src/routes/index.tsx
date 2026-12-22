@@ -1,21 +1,36 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/solid-router";
+import {
+	createFileRoute,
+	Link,
+	redirect,
+	useNavigate,
+} from "@tanstack/solid-router";
 import { createEffect, createSignal, For, Show, lazy } from "solid-js";
 import { Button, Dialog, Field, Empty, Notice, Spinner } from "@bolt-issues/ui";
 import { api } from "../api";
 import { AppBar, Icon } from "../components/chrome";
 import { createMutation, saved } from "../components/mutation";
+import { home, loadMeta } from "../meta";
 import { session, me } from "../session";
 import { teams, teamError, loadTeams } from "../directory";
 
 export const Route = createFileRoute("/")({
 	loader: async () => {
-		await session();
+		const [person] = await Promise.all([session(), loadMeta()]);
+		const other = home();
+		if (person && other) throw redirect({ to: other.to });
 	},
 	component: Home,
 });
 
 const Landing = lazy(() => import("../site/landing"));
 function Home() {
+	const navigate = useNavigate();
+	createEffect(
+		() => (me() ? home() : null),
+		(other) => {
+			if (other) void navigate({ to: other.to, replace: true });
+		},
+	);
 	return (
 		<Show when={me()} fallback={<Landing />}>
 			{(person) => (

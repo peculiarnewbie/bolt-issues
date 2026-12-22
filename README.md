@@ -24,8 +24,7 @@ The agent asks which account, Worker name and owner email to use. Both
 paths use the pinned Cloudflare CLI. `bun install --frozen-lockfile`
 installs it locally. No global `cf` install is required. Run
 `bun run cf --version` to verify the CLI and `bun run cf whoami` to
-check the active login. The standalone Access adapter supports an explicit
-owner and optional read-only service tokens.
+check the active login.
 
 **Available today.** Build an empty installation or enable Issues.
 The team overview shows open work, progress, review, agent readiness and
@@ -53,7 +52,9 @@ Access, integration contracts and the migration plan.
 
 ## Develop
 
-Start with Git, Bun 1.4.5 and Node.js (for example, 24.22).
+Start with Git, Bun 1.4.5 and Node.js (for example, 24.22.0). Bun runs
+the project scripts. The Cloudflare CLI needs Node.js to load
+`cloudflare.config.ts` for local development and deployment.
 
 ```sh
 git clone https://github.com/peculiarnewbie/bolt-issues.git
@@ -90,6 +91,12 @@ default, regenerate it with `bun run cf:config`.
   Worker lacks `SYNC_ROOM`, it logs the missing binding, withholds Issues
   grants and hides the tool from `/api/v1/meta` and `/openapi.json`.
   A missing `DB` binding returns 503.
+- `git` adds repositories and pull requests on Cloudflare Artifacts.
+- `media` adds [file storage](docs/media.md) in an R2 bucket.
+- `apps` runs [small apps](docs/apps.md) straight from their repositories. It
+  needs `git` too, and the Workers Paid plan.
+
+Put commas between the ones you want, like `BOLT_TOOLS=issues,media`.
 
 Keep the same D1 database when toggling Issues. The first request applies
 pending migrations. For the original combined schema the Worker checks the
@@ -98,7 +105,7 @@ keeps the original ledger. Turning Issues off leaves existing data in D1.
 Re-enabling it reconnects to that data.
 
 ```sh
-bun run test:profiles            # both builds, local D1, upgrade and retries
+bun run test:profiles            # each build, local D1 and R2, upgrade and retries
 bun run test:profiles --browser  # also exercise the built app in Chromium
 ```
 
@@ -121,12 +128,13 @@ lease renewal. Omitting the header keeps the original behavior.
 
 ## Sign-in
 
-With `BOLT_INSTALL`, the standalone Worker uses the configured Access
-application and disables cookie sign-in endpoints. The following settings
-apply to the original cookie adapter when `BOLT_INSTALL` is unset.
-Use Worker secrets for credentials and `.dev.vars` for local development.
-The cookie adapter requires `AUTH_SECRET` and enables each sign-in method
-when its variables are set.
+People sign in with GitHub, Google or an email code. A deployment can use
+[Cloudflare Access](docs/deploy.md#option-cloudflare-access) or
+[its own application's accounts](docs/sign-in.md) instead. The settings below
+are for the built-in sign-in. Use Worker secrets for credentials and
+`.dev.vars` for local development. With `BOLT_INSTALL`, the owner, allowed
+domains and address come from that file. The built-in sign-in requires
+`AUTH_SECRET` and enables each method when its variables are set.
 
 | Variable                                   | What it does                                                                                                                             |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -137,6 +145,9 @@ when its variables are set.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign in with Google. Create an OAuth client with the redirect URI `https://<your host>/api/auth/google/callback`.                        |
 | `EMAIL_FROM`                               | Email codes, sent from this address. Also add a `send_email` binding named `EMAIL` (Cloudflare Email Service) to `cloudflare.config.ts`. |
 | `PUBLIC_URL`                               | The address people use, when it differs from what the Worker sees.                                                                       |
+
+People make access tokens for agents, scripts and Git on the **Access tokens**
+page ([how they work](docs/sign-in.md#access-tokens)).
 
 Admins invite people and change their roles with the `invitePerson` and
 `updatePerson` operations; a People page is still to come.

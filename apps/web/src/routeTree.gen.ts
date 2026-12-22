@@ -11,11 +11,24 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TeamRouteImport } from './routes/$team'
+import { Route as MediaRouteImport } from './routes/media'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as TokensRouteImport } from './routes/tokens'
 import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as AppsIndexRouteImport } from './routes/apps/index'
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsTopicRouteImport } from './routes/docs.$topic'
 import { Route as IssueKeyRouteImport } from './routes/issue/$key'
+import { Route as ReposIndexRouteImport } from './routes/repos/index'
+import { Route as ReposRepoRouteImport } from './routes/repos/$repo'
+import { Route as AppsAppIndexRouteImport } from './routes/apps/$app.index'
+import { Route as AppsAppVersionsRouteImport } from './routes/apps/$app.versions'
+import { Route as ReposRepoIndexRouteImport } from './routes/repos/$repo.index'
+import { Route as ReposRepoPullsRouteImport } from './routes/repos/$repo.pulls'
+import { Route as ReposRepoSettingsRouteImport } from './routes/repos/$repo.settings'
+import { Route as ReposRepoCommitsIndexRouteImport } from './routes/repos/$repo.commits.index'
+import { Route as ReposRepoCommitsShaRouteImport } from './routes/repos/$repo.commits.$sha'
+import { Route as ReposRepoPrNumberRouteImport } from './routes/repos/$repo.pr.$number'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -27,14 +40,29 @@ const TeamRoute = TeamRouteImport.update({
   path: '/$team',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MediaRoute = MediaRouteImport.update({
+  id: '/media',
+  path: '/media',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TokensRoute = TokensRouteImport.update({
+  id: '/tokens',
+  path: '/tokens',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppsIndexRoute = AppsIndexRouteImport.update({
+  id: '/apps/',
+  path: '/apps/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocsIndexRoute = DocsIndexRouteImport.update({
@@ -52,73 +80,206 @@ const IssueKeyRoute = IssueKeyRouteImport.update({
   path: '/issue/$key',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReposIndexRoute = ReposIndexRouteImport.update({
+  id: '/repos/',
+  path: '/repos/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReposRepoRoute = ReposRepoRouteImport.update({
+  id: '/repos/$repo',
+  path: '/repos/$repo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppsAppIndexRoute = AppsAppIndexRouteImport.update({
+  id: '/apps/$app/',
+  path: '/apps/$app/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppsAppVersionsRoute = AppsAppVersionsRouteImport.update({
+  id: '/apps/$app/versions',
+  path: '/apps/$app/versions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReposRepoIndexRoute = ReposRepoIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ReposRepoRoute,
+} as any)
+const ReposRepoPullsRoute = ReposRepoPullsRouteImport.update({
+  id: '/pulls',
+  path: '/pulls',
+  getParentRoute: () => ReposRepoRoute,
+} as any)
+const ReposRepoSettingsRoute = ReposRepoSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => ReposRepoRoute,
+} as any)
+const ReposRepoCommitsIndexRoute = ReposRepoCommitsIndexRouteImport.update({
+  id: '/commits/',
+  path: '/commits/',
+  getParentRoute: () => ReposRepoRoute,
+} as any)
+const ReposRepoCommitsShaRoute = ReposRepoCommitsShaRouteImport.update({
+  id: '/commits/$sha',
+  path: '/commits/$sha',
+  getParentRoute: () => ReposRepoRoute,
+} as any)
+const ReposRepoPrNumberRoute = ReposRepoPrNumberRouteImport.update({
+  id: '/pr/$number',
+  path: '/pr/$number',
+  getParentRoute: () => ReposRepoRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$team': typeof TeamRoute
+  '/media': typeof MediaRoute
   '/sign-in': typeof SignInRoute
+  '/tokens': typeof TokensRoute
   '/welcome': typeof WelcomeRoute
   '/docs/$topic': typeof DocsTopicRoute
   '/issue/$key': typeof IssueKeyRoute
+  '/repos/$repo': typeof ReposRepoRouteWithChildren
+  '/apps/': typeof AppsIndexRoute
   '/docs/': typeof DocsIndexRoute
+  '/repos/': typeof ReposIndexRoute
+  '/apps/$app/versions': typeof AppsAppVersionsRoute
+  '/repos/$repo/pulls': typeof ReposRepoPullsRoute
+  '/repos/$repo/settings': typeof ReposRepoSettingsRoute
+  '/apps/$app/': typeof AppsAppIndexRoute
+  '/repos/$repo/': typeof ReposRepoIndexRoute
+  '/repos/$repo/commits/$sha': typeof ReposRepoCommitsShaRoute
+  '/repos/$repo/pr/$number': typeof ReposRepoPrNumberRoute
+  '/repos/$repo/commits/': typeof ReposRepoCommitsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$team': typeof TeamRoute
+  '/media': typeof MediaRoute
   '/sign-in': typeof SignInRoute
+  '/tokens': typeof TokensRoute
   '/welcome': typeof WelcomeRoute
   '/docs/$topic': typeof DocsTopicRoute
   '/issue/$key': typeof IssueKeyRoute
+  '/apps': typeof AppsIndexRoute
   '/docs': typeof DocsIndexRoute
+  '/repos': typeof ReposIndexRoute
+  '/apps/$app/versions': typeof AppsAppVersionsRoute
+  '/repos/$repo/pulls': typeof ReposRepoPullsRoute
+  '/repos/$repo/settings': typeof ReposRepoSettingsRoute
+  '/apps/$app': typeof AppsAppIndexRoute
+  '/repos/$repo': typeof ReposRepoIndexRoute
+  '/repos/$repo/commits/$sha': typeof ReposRepoCommitsShaRoute
+  '/repos/$repo/pr/$number': typeof ReposRepoPrNumberRoute
+  '/repos/$repo/commits': typeof ReposRepoCommitsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$team': typeof TeamRoute
+  '/media': typeof MediaRoute
   '/sign-in': typeof SignInRoute
+  '/tokens': typeof TokensRoute
   '/welcome': typeof WelcomeRoute
   '/docs/$topic': typeof DocsTopicRoute
   '/issue/$key': typeof IssueKeyRoute
+  '/repos/$repo': typeof ReposRepoRouteWithChildren
+  '/apps/': typeof AppsIndexRoute
   '/docs/': typeof DocsIndexRoute
+  '/repos/': typeof ReposIndexRoute
+  '/apps/$app/versions': typeof AppsAppVersionsRoute
+  '/repos/$repo/pulls': typeof ReposRepoPullsRoute
+  '/repos/$repo/settings': typeof ReposRepoSettingsRoute
+  '/apps/$app/': typeof AppsAppIndexRoute
+  '/repos/$repo/': typeof ReposRepoIndexRoute
+  '/repos/$repo/commits/$sha': typeof ReposRepoCommitsShaRoute
+  '/repos/$repo/pr/$number': typeof ReposRepoPrNumberRoute
+  '/repos/$repo/commits/': typeof ReposRepoCommitsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/$team'
+    | '/media'
     | '/sign-in'
+    | '/tokens'
     | '/welcome'
     | '/docs/$topic'
     | '/issue/$key'
+    | '/repos/$repo'
+    | '/apps/'
     | '/docs/'
+    | '/repos/'
+    | '/apps/$app/versions'
+    | '/repos/$repo/pulls'
+    | '/repos/$repo/settings'
+    | '/apps/$app/'
+    | '/repos/$repo/'
+    | '/repos/$repo/commits/$sha'
+    | '/repos/$repo/pr/$number'
+    | '/repos/$repo/commits/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/$team'
+    | '/media'
     | '/sign-in'
+    | '/tokens'
     | '/welcome'
     | '/docs/$topic'
     | '/issue/$key'
+    | '/apps'
     | '/docs'
+    | '/repos'
+    | '/apps/$app/versions'
+    | '/repos/$repo/pulls'
+    | '/repos/$repo/settings'
+    | '/apps/$app'
+    | '/repos/$repo'
+    | '/repos/$repo/commits/$sha'
+    | '/repos/$repo/pr/$number'
+    | '/repos/$repo/commits'
   id:
     | '__root__'
     | '/'
     | '/$team'
+    | '/media'
     | '/sign-in'
+    | '/tokens'
     | '/welcome'
     | '/docs/$topic'
     | '/issue/$key'
+    | '/repos/$repo'
+    | '/apps/'
     | '/docs/'
+    | '/repos/'
+    | '/apps/$app/versions'
+    | '/repos/$repo/pulls'
+    | '/repos/$repo/settings'
+    | '/apps/$app/'
+    | '/repos/$repo/'
+    | '/repos/$repo/commits/$sha'
+    | '/repos/$repo/pr/$number'
+    | '/repos/$repo/commits/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   TeamRoute: typeof TeamRoute
+  MediaRoute: typeof MediaRoute
   SignInRoute: typeof SignInRoute
+  TokensRoute: typeof TokensRoute
   WelcomeRoute: typeof WelcomeRoute
   DocsTopicRoute: typeof DocsTopicRoute
   IssueKeyRoute: typeof IssueKeyRoute
+  ReposRepoRoute: typeof ReposRepoRouteWithChildren
+  AppsIndexRoute: typeof AppsIndexRoute
   DocsIndexRoute: typeof DocsIndexRoute
+  ReposIndexRoute: typeof ReposIndexRoute
+  AppsAppVersionsRoute: typeof AppsAppVersionsRoute
+  AppsAppIndexRoute: typeof AppsAppIndexRoute
 }
 
 declare module '@tanstack/solid-router' {
@@ -137,6 +298,13 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof TeamRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/media': {
+      id: '/media'
+      path: '/media'
+      fullPath: '/media'
+      preLoaderRoute: typeof MediaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sign-in': {
       id: '/sign-in'
       path: '/sign-in'
@@ -144,11 +312,25 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tokens': {
+      id: '/tokens'
+      path: '/tokens'
+      fullPath: '/tokens'
+      preLoaderRoute: typeof TokensRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/welcome': {
       id: '/welcome'
       path: '/welcome'
       fullPath: '/welcome'
       preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/apps/': {
+      id: '/apps/'
+      path: '/apps'
+      fullPath: '/apps/'
+      preLoaderRoute: typeof AppsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/docs/': {
@@ -172,17 +354,116 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof IssueKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/repos/': {
+      id: '/repos/'
+      path: '/repos'
+      fullPath: '/repos/'
+      preLoaderRoute: typeof ReposIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/repos/$repo': {
+      id: '/repos/$repo'
+      path: '/repos/$repo'
+      fullPath: '/repos/$repo'
+      preLoaderRoute: typeof ReposRepoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/apps/$app/': {
+      id: '/apps/$app/'
+      path: '/apps/$app'
+      fullPath: '/apps/$app/'
+      preLoaderRoute: typeof AppsAppIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/apps/$app/versions': {
+      id: '/apps/$app/versions'
+      path: '/apps/$app/versions'
+      fullPath: '/apps/$app/versions'
+      preLoaderRoute: typeof AppsAppVersionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/repos/$repo/': {
+      id: '/repos/$repo/'
+      path: '/'
+      fullPath: '/repos/$repo/'
+      preLoaderRoute: typeof ReposRepoIndexRouteImport
+      parentRoute: typeof ReposRepoRoute
+    }
+    '/repos/$repo/pulls': {
+      id: '/repos/$repo/pulls'
+      path: '/pulls'
+      fullPath: '/repos/$repo/pulls'
+      preLoaderRoute: typeof ReposRepoPullsRouteImport
+      parentRoute: typeof ReposRepoRoute
+    }
+    '/repos/$repo/settings': {
+      id: '/repos/$repo/settings'
+      path: '/settings'
+      fullPath: '/repos/$repo/settings'
+      preLoaderRoute: typeof ReposRepoSettingsRouteImport
+      parentRoute: typeof ReposRepoRoute
+    }
+    '/repos/$repo/commits/': {
+      id: '/repos/$repo/commits/'
+      path: '/commits'
+      fullPath: '/repos/$repo/commits/'
+      preLoaderRoute: typeof ReposRepoCommitsIndexRouteImport
+      parentRoute: typeof ReposRepoRoute
+    }
+    '/repos/$repo/commits/$sha': {
+      id: '/repos/$repo/commits/$sha'
+      path: '/commits/$sha'
+      fullPath: '/repos/$repo/commits/$sha'
+      preLoaderRoute: typeof ReposRepoCommitsShaRouteImport
+      parentRoute: typeof ReposRepoRoute
+    }
+    '/repos/$repo/pr/$number': {
+      id: '/repos/$repo/pr/$number'
+      path: '/pr/$number'
+      fullPath: '/repos/$repo/pr/$number'
+      preLoaderRoute: typeof ReposRepoPrNumberRouteImport
+      parentRoute: typeof ReposRepoRoute
+    }
   }
 }
+
+interface ReposRepoRouteChildren {
+  ReposRepoPullsRoute: typeof ReposRepoPullsRoute
+  ReposRepoSettingsRoute: typeof ReposRepoSettingsRoute
+  ReposRepoIndexRoute: typeof ReposRepoIndexRoute
+  ReposRepoCommitsShaRoute: typeof ReposRepoCommitsShaRoute
+  ReposRepoPrNumberRoute: typeof ReposRepoPrNumberRoute
+  ReposRepoCommitsIndexRoute: typeof ReposRepoCommitsIndexRoute
+}
+
+const ReposRepoRouteChildren: ReposRepoRouteChildren = {
+  ReposRepoPullsRoute: ReposRepoPullsRoute,
+  ReposRepoSettingsRoute: ReposRepoSettingsRoute,
+  ReposRepoIndexRoute: ReposRepoIndexRoute,
+  ReposRepoCommitsShaRoute: ReposRepoCommitsShaRoute,
+  ReposRepoPrNumberRoute: ReposRepoPrNumberRoute,
+  ReposRepoCommitsIndexRoute: ReposRepoCommitsIndexRoute,
+}
+
+const ReposRepoRouteWithChildren = ReposRepoRoute._addFileChildren(
+  ReposRepoRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   TeamRoute: TeamRoute,
+  MediaRoute: MediaRoute,
   SignInRoute: SignInRoute,
+  TokensRoute: TokensRoute,
   WelcomeRoute: WelcomeRoute,
   DocsTopicRoute: DocsTopicRoute,
   IssueKeyRoute: IssueKeyRoute,
+  ReposRepoRoute: ReposRepoRouteWithChildren,
+  AppsIndexRoute: AppsIndexRoute,
   DocsIndexRoute: DocsIndexRoute,
+  ReposIndexRoute: ReposIndexRoute,
+  AppsAppVersionsRoute: AppsAppVersionsRoute,
+  AppsAppIndexRoute: AppsAppIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

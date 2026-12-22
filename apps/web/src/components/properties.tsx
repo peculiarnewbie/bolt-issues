@@ -5,7 +5,7 @@ import { createMemo, For, Show } from "solid-js";
 import { members, nameOf } from "../directory";
 import { Avatar, LabelChip } from "./chrome";
 import { PriorityGlyph, StateGlyph } from "./glyphs";
-import { PRIORITY } from "./issue-rows";
+import { PRIORITY } from "@bolt-issues/client/views";
 
 export type PropertyPatch = Pick<
 	IssueEdit,

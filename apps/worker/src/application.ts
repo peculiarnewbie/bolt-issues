@@ -1,14 +1,14 @@
-import { accessPolicy } from "./access-policy";
 import { Elysia, t, type AnyElysia } from "elysia";
 import { openapi } from "@elysia/openapi";
 import { createAuth, operations, createProblems } from "@bolt-issues/api";
 import {
 	getPerson,
 	peopleRoutes,
-	signInMethods,
 	signInRoutes,
+	tokenRoutes,
 } from "@bolt-issues/auth";
-import { authConfig, authenticate, authServices } from "./authenticate";
+import { authServices } from "./auth-config";
+import { authenticate, signIn, tokenContext } from "./sign-in";
 import { services } from "./services";
 
 // No runtime `cloudflare:*` imports in this file or anything it imports:
@@ -19,20 +19,32 @@ const people = authServices(services);
 
 function directory() {
 	const current = services();
-	if (current.env.ACCESS_POLICY === undefined) return people();
-	const { ownerEmail } = accessPolicy(JSON.parse(current.env.ACCESS_POLICY));
-	return { db: current.db, config: { ownerEmail, now: () => new Date() } };
+	return { db: current.db, config: signIn(current).people };
+}
+function tokenServices() {
+	const current = services();
+	return { db: current.db, config: tokenContext(current) };
 }
 const op = operations("meta");
 
+/** The bindings that turn each tool on. */
+const TOOLS = {
+	issues: ["SYNC_ROOM"],
+	git: ["ARTIFACTS"],
+	media: ["MEDIA"],
+	apps: ["ARTIFACTS", "APPS", "APP_RUNNER", "LOADER"],
+} as const;
+
 export function application<Routes extends AnyElysia>(
 	routes: Routes,
-	issues: boolean,
+	tools: readonly (keyof typeof TOOLS)[],
 ) {
+	const issues = tools.includes("issues");
 	const v1 = new Elysia({ prefix: "/api/v1" })
 		.use(auth)
 		.use(routes)
 		.use(peopleRoutes(auth, directory, issues))
+		.use(tokenRoutes(auth, tokenServices))
 		.get(
 			"/meta",
 			{
@@ -49,20 +61,24 @@ export function application<Routes extends AnyElysia>(
 					name: t.String(),
 					modules: t.Array(t.String()),
 					signIn: t.Array(t.String()),
+					signInName: t.Optional(t.String()),
 					versionId: t.Optional(t.String()),
 				}),
 			},
-			() => ({
-				name: "bolt-issues",
-				...(services().env.RELEASE && {
-					versionId: services().env.RELEASE!.id,
-				}),
-				modules: issues && services().env.SYNC_ROOM ? ["issues"] : [],
-				signIn:
-					services().env.ACCESS_POLICY !== undefined
-						? ["access"]
-						: signInMethods(authConfig(services())),
-			}),
+			() => {
+				const { methods, name: host } = signIn(services());
+				return {
+					name: "bolt-issues",
+					...(services().env.RELEASE && {
+						versionId: services().env.RELEASE!.id,
+					}),
+					modules: tools.filter((tool) =>
+						TOOLS[tool].every((name) => services().env[name]),
+					),
+					signIn: [...methods],
+					...(host && { signInName: host }),
+				};
+			},
 		);
 
 	return new Elysia({ normalize: false })

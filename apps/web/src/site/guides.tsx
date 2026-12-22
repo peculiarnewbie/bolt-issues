@@ -95,19 +95,29 @@ function Results(props: { query: string }) {
 }
 
 async function copy(button: HTMLButtonElement, text: string) {
-	const before = button.textContent;
+	const feedback = button.querySelector('[role="status"]') ?? button;
+	const before = feedback.textContent;
 	button.disabled = true;
 	try {
 		await navigator.clipboard.writeText(text);
-		button.textContent = "Copied";
+		feedback.textContent = "Copied";
 	} catch {
-		button.textContent = "Copy unavailable";
+		feedback.textContent = "Copy unavailable";
 	} finally {
 		setTimeout(() => {
-			button.textContent = before;
+			feedback.textContent = before;
 			button.disabled = false;
 		}, 1700);
 	}
+}
+
+function copySnippet(event: MouseEvent) {
+	if (!(event.target instanceof Element)) return;
+	const button = event.target.closest<HTMLButtonElement>(
+		"button[data-snippet]",
+	);
+	const code = button?.parentElement?.querySelector("code");
+	if (button && code) void copy(button, code.textContent ?? "");
 }
 
 export function Guides(props: { topic: string }) {
@@ -226,26 +236,7 @@ export function Guides(props: { topic: string }) {
 									<div
 										class="guide-text"
 										innerHTML={guide.html}
-										onClick={(event) => {
-											const target = event.target;
-											if (
-												target instanceof
-													HTMLButtonElement &&
-												target.hasAttribute(
-													"data-snippet",
-												)
-											) {
-												const code =
-													target.parentElement?.querySelector(
-														"code",
-													);
-												if (code)
-													void copy(
-														target,
-														code.textContent ?? "",
-													);
-											}
-										}}
+										onClick={copySnippet}
 									/>
 									<nav
 										class="adjacent"

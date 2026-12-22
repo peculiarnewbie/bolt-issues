@@ -28,10 +28,31 @@ export const chapters = [
 		section: "Integration",
 	},
 	{
+		source: "docs/apps.md",
+		key: "apps",
+		name: "Apps",
+		icon: "layers",
+		section: "Integration",
+	},
+	{
+		source: "docs/media.md",
+		key: "media",
+		name: "Media",
+		icon: "layers",
+		section: "Integration",
+	},
+	{
 		source: "docs/deploy.md",
 		key: "deploy",
 		name: "Deploy to Cloudflare",
 		icon: "cloud",
+		section: "Self-hosting",
+	},
+	{
+		source: "docs/sign-in.md",
+		key: "auth",
+		name: "Sign-in",
+		icon: "guide",
 		section: "Self-hosting",
 	},
 	{
