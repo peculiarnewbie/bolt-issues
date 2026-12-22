@@ -1,3 +1,9 @@
+@import "@kuau/client/styles/tokens.css";
+@import "@kuau/client/styles/app.css";
+
+.mark {
+	mask: url("../../web/src/mark.svg") center / contain no-repeat;
+}
 .site {
 	--paper: var(--canvas);
 	--ink: var(--text);
@@ -108,4 +114,15 @@
 	.site-nav > .site-width {
 		gap: 14px;
 	}
+}
+.missing {
+	padding-block: 80px;
+}
+.missing h1 {
+	font-size: 32px;
+	letter-spacing: -0.04em;
+	margin-bottom: 12px;
+}
+.missing a {
+	color: var(--accent);
 }

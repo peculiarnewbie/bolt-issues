@@ -86,27 +86,35 @@ test("without a session, Access lets only reads of files reach media", async () 
 	).toBe(401);
 });
 
-test("a public site leaves the Access hostname and API boundary intact", async () => {
+test("Access and a custom domain can't be combined", async () => {
 	const install = {
 		name: "issues",
 		accountId: "a".repeat(32),
 		access: { ...policy, hostname: "issues.acme.workers.dev" },
 	};
-	expect(parseInstall(install).publicHostname).toBeUndefined();
-	const publicHostname = "issues.example.com";
-	const parsed = parseInstall({ ...install, publicHostname });
-	expect(parsed.publicHostname).toBe(publicHostname);
+	const parsed = parseInstall(install);
 	expect(parsed.access).toEqual(install.access);
-	for (const host of [
+	expect(() =>
+		parseInstall({ ...install, publicHostname: "issues.example.com" }),
+	).toThrow("Remove publicHostname");
+	const own = {
+		name: "issues",
+		accountId: "a".repeat(32),
+		ownerEmail: "jane@example.com",
+	};
+	expect(
+		parseInstall({ ...own, publicHostname: "issues.example.com" })
+			.publicHostname,
+	).toBe("issues.example.com");
+	for (const publicHostname of [
 		"*.example.com",
 		"https://example.com",
 		"example.com/app",
-		install.access.hostname,
-	]) {
-		expect(() =>
-			parseInstall({ ...install, publicHostname: host }),
-		).toThrow();
-	}
+		"issues.acme.workers.dev",
+	])
+		expect(() => parseInstall({ ...own, publicHostname })).toThrow(
+			"exact custom domain",
+		);
 	const gate = accessGate(parsed.access!, keys);
 	const svc = await setup();
 	const req = request(await sign());

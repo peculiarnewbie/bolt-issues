@@ -25,6 +25,9 @@ Guidance for agents working in this repository. Read
   :8787 (local D1 and Durable Objects) and the app under Vite on :5173,
   which proxies `/api`. Open :5173. Every localhost request is a local
   admin (`LOCAL_SIGN_IN` in `apps/worker/.dev.vars`, never deployed).
+- `apps/site` is the public site, static and deployed on its own. A
+  deployment has no public pages: signed out, it shows sign-in.
+  `bun run test:site` tries the site in a browser.
 - `bun check` type-checks, `bun test` runs unit tests, `bun fmt` formats
   (tabs, 80 columns, semicolons). They're Bun's own commands: don't add
   root scripts with those names.

@@ -1,28 +1,13 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { selectTools } from "../selection.ts";
-import { readInstall } from "../worker/install.ts";
+import { guideMarkdown } from "../web/guide-files.ts";
 
 const tools = selectTools(process.env.KUAU_TOOLS);
 const empty = tools.length === 0;
 const worker = "http://localhost:8787";
-const install = process.env.KUAU_INSTALL
-	? readInstall(process.env.KUAU_INSTALL)
-	: undefined;
 
 export default defineConfig({
-	// Only these public origins belong in the browser bundle. They differ only
-	// with Access, which keeps the workspace on its own address.
-	define: {
-		__ISSUES_SITE__: JSON.stringify(
-			install?.access && install.publicHostname
-				? {
-						site: "https://" + install.publicHostname,
-						workspace: "https://" + install.access.hostname,
-					}
-				: null,
-		),
-	},
 	plugins: [
 		empty && {
 			name: "empty-install",
@@ -31,10 +16,10 @@ export default defineConfig({
 				handler: (html) =>
 					html
 						.replace("/src/main.tsx", "/src/empty.ts")
-						.replace(/<meta name="description"[^>]*>/, "")
-						.replace("<title>Kuau</title>", "<title>Kuau</title>"),
+						.replace(/<meta name="description"[^>]*>/, ""),
 			},
 		},
+		!empty && guideMarkdown({ api: true }),
 		!empty && react(),
 	],
 	server: {

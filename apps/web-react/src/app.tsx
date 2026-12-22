@@ -6,7 +6,7 @@ import { Sidebar } from "./components/sidebar";
 import { Workspace } from "./components/workspace";
 import { registerAppsModule } from "./apps";
 import { registerGitModule } from "./git";
-import { useMeta, useSession, workspaceOrigin } from "./hooks";
+import { useMeta, useSession } from "./hooks";
 import { registerMediaModule } from "./media";
 import { isModulePath, matchEnabledModuleRoute } from "./modules";
 import {
@@ -15,11 +15,7 @@ import {
 	useLocation,
 	useNavigate,
 } from "./router";
-import {
-	DocsFallbackPage,
-	NotFoundPage,
-	WelcomeFallbackPage,
-} from "./pages/fallback";
+import { NotFoundPage } from "./pages/fallback";
 import { HomePage } from "./pages/home";
 import { SignInPage } from "./pages/sign-in";
 import { TokensPage } from "./pages/tokens";
@@ -71,10 +67,6 @@ function RequireAuth(props: {
 	const navigate = useNavigate();
 
 	useEffect(() => {
-		if (workspaceOrigin) {
-			window.location.assign(workspaceOrigin + location.href);
-			return;
-		}
 		if (checked && !me) {
 			navigate(`/sign-in?return=${encodeURIComponent(location.href)}`, {
 				replace: true,
@@ -107,7 +99,7 @@ function RequireAuth(props: {
 	return <>{props.children(me)}</>;
 }
 
-const VISITOR_PATHS = /^\/(?:sign-in|welcome|docs(?:\/.*)?)\/?$/;
+const VISITOR_PATHS = /^\/sign-in\/?$/;
 
 export function AppShell() {
 	const location = useLocation();
@@ -169,10 +161,6 @@ export function AppShell() {
 				);
 			case "tokens":
 				return <RequireAuth>{() => <TokensPage />}</RequireAuth>;
-			case "welcome":
-				return <WelcomeFallbackPage />;
-			case "docs":
-				return <DocsFallbackPage topic={appMatch.topic} />;
 			case "team":
 				return (
 					<RequireAuth permission="issues.read">

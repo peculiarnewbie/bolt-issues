@@ -504,21 +504,6 @@ export function createApiClient(origin?: string, fetchImpl?: typeof fetch) {
 
 export const SESSION_STORAGE_KEY = "kuau:me";
 
-export type SiteConfig = { site: string; workspace: string } | null;
-
-/**
- * When served on the optional public site origin, returns the authenticated
- * workspace origin; otherwise null.
- */
-export function resolveWorkspaceOrigin(
-	siteConfig: SiteConfig | undefined,
-	currentOrigin: string = typeof window !== "undefined"
-		? window.location.origin
-		: "",
-): string | null {
-	return siteConfig?.site === currentOrigin ? siteConfig.workspace : null;
-}
-
 /** Only allow same-origin relative paths for post-sign-in redirects. */
 export function safeReturnPath(path: string | undefined): string {
 	return path && path.startsWith("/") && !path.startsWith("//") ? path : "/";
@@ -539,7 +524,6 @@ export type SessionStore = {
  * the last known value at once and refresh in the background.
  */
 export function createSessionStore(options: {
-	workspaceOrigin?: string | null;
 	fetchMe: () => Promise<{ data: Me | null; status: number }>;
 	/** Its `url`, if any, is where the host finishes signing out. */
 	postSignOut: () => Promise<{
@@ -550,7 +534,6 @@ export function createSessionStore(options: {
 	onUnauthorized?: () => void;
 	onNavigate?: (url: string) => void;
 }): SessionStore {
-	const workspaceOrigin = options.workspaceOrigin ?? null;
 	const storage: StorageLike | null =
 		options.storage !== undefined
 			? options.storage
@@ -559,7 +542,7 @@ export function createSessionStore(options: {
 				: null;
 
 	const read = (): Me | null => {
-		if (workspaceOrigin || !storage) return null;
+		if (!storage) return null;
 		try {
 			return JSON.parse(
 				storage.getItem(SESSION_STORAGE_KEY) ?? "null",
@@ -623,7 +606,6 @@ export function createSessionStore(options: {
 			};
 		},
 		async session() {
-			if (workspaceOrigin) return null;
 			const fresh = (refreshing ??= refresh());
 			return read() ?? fresh;
 		},

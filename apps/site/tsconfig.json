@@ -1,0 +1,11 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"allowImportingTsExtensions": true,
+		"lib": ["ES2024", "DOM", "DOM.Iterable"],
+		"types": ["vite/client", "@cloudflare/workers-types"],
+		"jsx": "preserve",
+		"jsxImportSource": "@solidjs/web"
+	},
+	"include": ["src", "*.ts"]
+}

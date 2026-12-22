@@ -1,10 +1,9 @@
 import { createFileRoute, redirect } from "@tanstack/solid-router";
-import { createSignal, For, Show, untrack } from "solid-js";
+import { createSignal, For, onCleanup, Show, untrack } from "solid-js";
 import { safeReturnPath } from "@kuau/client/api";
 import { Button, Field, LinkButton, Notice } from "@kuau/ui";
-import { SiteFrame } from "../site/frame";
 import { api, detailOf, signIn } from "../api";
-import { workspaceOrigin } from "../session";
+import { session } from "../session";
 
 type Search = { return?: string; error?: string };
 
@@ -14,9 +13,10 @@ export const Route = createFileRoute("/sign-in")({
 		...(typeof search.error === "string" && { error: search.error }),
 	}),
 	loader: async () => {
-		if (workspaceOrigin) throw redirect({ href: workspaceOrigin + "/" });
 		const { data } = await api.meta.get();
-		if (data?.signIn.includes("access")) throw redirect({ to: "/" });
+		// Access signs people in before the page loads.
+		if (data?.signIn.includes("access") && (await session()))
+			throw redirect({ to: "/" });
 		return {
 			methods: data?.signIn ?? [],
 			host: data?.signInName ?? "your account",
@@ -38,51 +38,64 @@ function SignIn() {
 	const oauth = () =>
 		(["github", "google"] as const).filter((provider) => has(provider));
 
+	document.title = "Sign in · Kuau";
+	onCleanup(() => {
+		document.title = "Kuau";
+	});
+
 	return (
-		<SiteFrame title="Sign in">
-			<main class="panel sign-in">
-				<h1>Sign in to Kuau</h1>
-				<Show when={error()}>
-					<Notice error>{error()}</Notice>
-				</Show>
-				<Show when={has("host")}>
+		<main class="panel sign-in">
+			<span class="mark" aria-hidden="true" />
+			<h1>Sign in to Kuau</h1>
+			<Show when={error()}>
+				<Notice error>{error()}</Notice>
+			</Show>
+			<Show when={has("host")}>
+				<LinkButton
+					href={`/api/auth/host/start?return=${encodeURIComponent(back())}`}
+					size="large"
+				>
+					Continue with {data().host}
+				</LinkButton>
+			</Show>
+			<For each={oauth()}>
+				{(provider) => (
 					<LinkButton
-						href={`/api/auth/host/start?return=${encodeURIComponent(back())}`}
+						href={`/api/auth/${provider}/start?return=${encodeURIComponent(back())}`}
 						size="large"
 					>
-						Continue with {data().host}
+						Continue with {PROVIDERS[provider]}
 					</LinkButton>
+				)}
+			</For>
+			<Show when={has("email")}>
+				<Show when={oauth().length > 0}>
+					<hr />
 				</Show>
-				<For each={oauth()}>
-					{(provider) => (
-						<LinkButton
-							href={`/api/auth/${provider}/start?return=${encodeURIComponent(back())}`}
-							size="large"
-						>
-							Continue with {PROVIDERS[provider]}
-						</LinkButton>
-					)}
-				</For>
-				<Show when={has("email")}>
-					<Show when={oauth().length > 0}>
-						<hr />
-					</Show>
-					<EmailCode onError={setError} onDone={done} />
+				<EmailCode onError={setError} onDone={done} />
+			</Show>
+			<Show when={has("local")}>
+				<Show when={oauth().length > 0 || has("email")}>
+					<hr />
 				</Show>
-				<Show when={has("local")}>
-					<Show when={oauth().length > 0 || has("email")}>
-						<hr />
-					</Show>
-					<LocalSignIn onError={setError} onDone={done} />
-				</Show>
-				<Show when={data().methods.length === 0}>
-					<p class="note">
-						No way to sign in is set up yet. See the README's
-						“Sign-in” section.
-					</p>
-				</Show>
-			</main>
-		</SiteFrame>
+				<LocalSignIn onError={setError} onDone={done} />
+			</Show>
+			<Show when={has("access")}>
+				<p class="note">
+					Cloudflare Access signed you in, but this account can't open
+					this workspace. Ask its owner to add you.
+				</p>
+				<LinkButton href="/" size="large">
+					Try again
+				</LinkButton>
+			</Show>
+			<Show when={data().methods.length === 0}>
+				<p class="note">
+					No way to sign in is set up yet. See the README's “Sign-in”
+					section.
+				</p>
+			</Show>
+		</main>
 	);
 }
 

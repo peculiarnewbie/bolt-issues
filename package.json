@@ -19,6 +19,7 @@
 		"cf:config": "bun scripts/cloudflare-config.ts",
 		"test:embedded": "bun apps/worker/scripts/test-embedded.mjs",
 		"test:live": "bun apps/worker/scripts/test-live.mjs",
+		"test:site": "bun apps/site/scripts/check.mjs",
 		"test:profiles": "bun apps/worker/scripts/test-profiles.mjs",
 		"test:ui": "bun packages/ui/test/consumer.mjs",
 		"migrations": "bun scripts/migrations.ts"

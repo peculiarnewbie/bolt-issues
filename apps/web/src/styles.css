@@ -3,3 +3,11 @@
 .mark {
 	mask: url("./mark.svg") center / contain no-repeat;
 }
+
+.visitor {
+	display: flow-root;
+}
+.sign-in .mark {
+	width: 28px;
+	height: 28px;
+}

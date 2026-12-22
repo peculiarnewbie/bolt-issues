@@ -183,8 +183,6 @@ export type AppRouteMatch =
 			error: string | undefined;
 	  }
 	| { kind: "tokens" }
-	| { kind: "welcome" }
-	| { kind: "docs"; topic: string | undefined }
 	| { kind: "issue"; key: string; team: string; number: number }
 	| { kind: "team"; team: string; labels: boolean }
 	| { kind: "not-found" };
@@ -207,14 +205,6 @@ export function matchAppRoute(
 		};
 	}
 	if (clean === "/tokens") return { kind: "tokens" };
-	if (clean === "/welcome") return { kind: "welcome" };
-	if (clean === "/docs") return { kind: "docs", topic: undefined };
-	if (clean.startsWith("/docs/")) {
-		return {
-			kind: "docs",
-			topic: decodeURIComponent(clean.slice("/docs/".length)),
-		};
-	}
 
 	const parts = clean.slice(1).split("/").map(decodeURIComponent);
 	if (parts.length === 2 && parts[0] === "issue") {

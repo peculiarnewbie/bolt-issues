@@ -46,8 +46,7 @@ const styles = stylex.create({
 function Root() {
 	const location = useLocation();
 	const signedIn = () =>
-		!!me() &&
-		!/^\/(?:sign-in|welcome|docs(?:\/.*)?)\/?$/.test(location().pathname);
+		!!me() && !/^\/sign-in\/?$/.test(location().pathname);
 	return (
 		<div {...stylex.attrs(styles.shell)}>
 			<div

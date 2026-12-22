@@ -1,9 +1,7 @@
 import { Link, useLocation } from "@tanstack/solid-router";
-import { createEffect, Show } from "solid-js";
+import { createEffect } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { me } from "../session";
-import "@fontsource-variable/geist";
-import "./site.css";
+import { repository } from "../../guides";
 
 const icons = {
 	arrow: "M5 12h14M13 6l6 6-6 6",
@@ -16,6 +14,11 @@ const icons = {
 	layers: "m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5",
 	code: "m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16",
 	guide: "M4 6h16M4 12h10m-10 6h13",
+	branch: "M6 4v12m0 0a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5m12-7a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5m0 0c0 5-12 2-12 7",
+	image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01",
+	app: "M4 4h16v16H4zM4 9h16M7 6.5h.01M10 6.5h.01",
+	list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
+	board: "M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v11h-4z",
 };
 export function SiteIcon(props: { name: keyof typeof icons }) {
 	return (
@@ -36,7 +39,7 @@ export function SiteIcon(props: { name: keyof typeof icons }) {
 }
 function Brand() {
 	return (
-		<Link class="site-brand" to="/welcome">
+		<Link class="site-brand" to="/">
 			<span class="mark" aria-hidden="true" />
 			Kuau
 		</Link>
@@ -80,20 +83,9 @@ export function SiteFrame(props: {
 							API
 						</Link>
 					</nav>
-					<Show when={location().pathname !== "/sign-in"}>
-						<Show
-							when={me()}
-							fallback={
-								<Link to="/sign-in" class="site-login">
-									Sign in <SiteIcon name="arrow" />
-								</Link>
-							}
-						>
-							<Link to="/" class="site-login">
-								Open workspace <SiteIcon name="arrow" />
-							</Link>
-						</Show>
-					</Show>
+					<a href={repository} class="site-login">
+						GitHub
+					</a>
 				</div>
 			</header>
 			{props.children}

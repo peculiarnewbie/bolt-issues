@@ -1,6 +1,6 @@
 // Drive production assets served by Miniflare using an installed Chromium.
 import assert from "node:assert/strict";
-import { chapters } from "../../web/src/site/chapters.ts";
+import { chapters } from "../../guides.ts";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -379,41 +379,14 @@ export async function checkBrowser(base, profile) {
 		} else {
 			const link = (name) =>
 				page.getByRole("link", { name, exact: true }).click();
-			await go("/");
-			await page
-				.getByRole("heading", { name: /Issue tracking for/ })
-				.waitFor();
-			await page.locator(".sample-list").waitFor();
-			await click("Board");
-			await page.locator(".sample-board").waitFor();
-			await page
-				.locator(".sample-board")
-				.getByRole("button", { name: /WEB-38/ })
-				.click();
-			await click("Claim as agent");
-			await page
-				.locator(".sample-column")
-				.filter({ hasText: "In progress" })
-				.getByText("WEB-38")
-				.waitFor();
-			const featured = page.locator(".handoff-ticket");
-			assert.equal(
-				await featured.locator(".handoff-state").innerText(),
-				"In progress",
-			);
-			await featured.click();
-			await click("Send to review");
-			await click("List");
-			await page.locator(".sample-list").getByText("WEB-38").waitFor();
-			assert.equal(
-				await featured.locator(".handoff-state").innerText(),
-				"In review",
-			);
-			await click("Reset demo");
-			assert.equal(
-				await featured.locator(".handoff-state").innerText(),
-				"Todo",
-			);
+			// A deployment has no public pages. Signed out, everything leads to
+			// sign-in and nothing asks for issues.
+			for (const path of ["/WEB", "/"]) {
+				await go(path);
+				await page
+					.getByRole("heading", { name: "Sign in to Kuau" })
+					.waitFor();
+			}
 			assert(
 				!requests.some(
 					(path) =>
@@ -421,128 +394,17 @@ export async function checkBrowser(base, profile) {
 				),
 			);
 			assert.deepEqual(sockets, []);
-			await link("Get started");
-			await page
-				.getByRole("heading", { name: "Get started", exact: true })
-				.waitFor();
-			await page
-				.context()
-				.grantPermissions(["clipboard-write", "clipboard-read"]);
-			await click("Copy Markdown");
-			await see("Copied");
-			assert.match(
-				await page.evaluate(() => navigator.clipboard.readText()),
-				/^# Get started/,
-			);
-			const snippet = page.locator(".guide-code").first();
-			const checkCopyLayout = async () => {
-				const code = await snippet.locator("code").boundingBox();
-				const icon = await snippet.locator("svg").boundingBox();
-				assert(code && icon);
-				assert(code.x + code.width <= icon.x);
-				assert(Math.abs(icon.y - code.y) < icon.height / 2);
-			};
-			await checkCopyLayout();
-			await snippet
-				.getByRole("button", { name: "Copy code" })
-				.locator("svg")
-				.click();
-			await snippet.getByText("Copied", { exact: true }).waitFor();
-			assert.match(
-				await page.evaluate(() => navigator.clipboard.readText()),
-				/git clone https:\/\/github\.com\/peculiarnewbie\/bolt-issues\.git\s+cd bolt-issues[\s\S]*bun run dev/,
-			);
-			await fill("Search guides", "a query without any matching guides");
-			await see("No matching sections");
-			await fill("Search guides", "Mutation-Id");
-			await page
-				.getByRole("link", { name: /HTTP API.*Retry safely/ })
-				.click();
-			await page.waitForURL("**/docs/api#retry-safely");
-			await page
-				.getByRole("navigation", { name: "Documentation" })
-				.getByRole("link", { name: "Get started" })
-				.click();
-			await link("Create a team");
-			await page.waitForURL("**/docs#create-a-team");
-			await link("Deploy to Cloudflare");
-			await see("Deploy Kuau with cf");
-			assert.equal(await page.evaluate(() => window.scrollY), 0);
-			assert.equal(
-				await page
-					.getByRole("link", { name: "deployment skill" })
-					.getAttribute("href"),
-				"https://github.com/peculiarnewbie/bolt-issues/blob/main/.agents/skills/deploy-kuau/SKILL.md",
-			);
-			await click("Copy prompt");
-			await see("Copied");
-			const prompt = await page.evaluate(() =>
-				navigator.clipboard.readText(),
-			);
-			assert.match(
-				prompt,
-				/https:\/\/github\.com\/peculiarnewbie\/bolt-issues\.git/,
-			);
-			assert.match(
-				prompt,
-				/Ask me which Cloudflare account, Worker name and owner email/,
-			);
-			assert.match(
-				prompt,
-				/bun install --frozen-lockfile.*pinned cf CLI/,
-			);
-			assert.match(prompt, /bun run cf --version.*bun run cf whoami/);
-			assert.match(prompt, /already have Kuau deployed on Cloudflare/);
-			assert.doesNotMatch(prompt, /acme-issues|@example\.com/);
+			// Agents read the guides as plain Markdown.
 			const index = await (
 				await page.request.get(new URL("/llms.txt", base).href)
 			).text();
-			const guides = [...index.matchAll(/\((\/docs\/([a-z]+)\.md)\)/g)];
+			assert.match(index, /\(\/openapi\.json\)/);
+			const guides = [...index.matchAll(/\((\/docs\/[a-z]+\.md)\)/g)];
 			assert.equal(guides.length, chapters.length);
-			for (const [, path, topic] of guides) {
+			for (const [, path] of guides) {
 				const raw = await page.request.get(new URL(path, base).href);
-				assert.equal(raw.status(), 200);
-				const title = (await raw.text()).split("\n")[0];
-				assert.match(title, /^# /);
-				await go(topic === "start" ? "/docs" : "/docs/" + topic);
-				await page.locator("article h1").waitFor();
-				assert.equal(
-					await page.locator("article h1").innerText(),
-					title.slice(2).replaceAll("`", ""),
-				);
-				assert.equal(
-					await page
-						.getByRole("link", { name: "Raw", exact: true })
-						.getAttribute("href"),
-					path,
-				);
+				assert.match(await raw.text(), /^# /);
 			}
-			await page.setViewportSize({ width: 375, height: 790 });
-			await click("Documentation");
-			await page
-				.getByRole("navigation", { name: "Documentation" })
-				.getByRole("link", { name: "HTTP API" })
-				.click();
-			await page
-				.getByRole("heading", { name: "HTTP API", exact: true })
-				.waitFor();
-			await checkCopyLayout();
-			assert(
-				await page.evaluate(
-					() => document.body.scrollWidth <= innerWidth,
-				),
-			);
-			await go("/welcome");
-			await page
-				.getByRole("heading", { name: /Issue tracking for/ })
-				.waitFor();
-			assert(
-				await page.evaluate(
-					() => document.body.scrollWidth <= innerWidth,
-				),
-			);
-			await link("Sign in");
-			await page.setViewportSize({ width: 1280, height: 800 });
 			await fill("Email", "jane@example.com");
 			await fill("Name", "Jane");
 			await click("Sign in locally");
@@ -567,10 +429,15 @@ export async function checkBrowser(base, profile) {
 			await click("Revoke Build agent");
 			await see("No tokens yet");
 			assert.equal((await asAgent()).status, 401);
-			await link("Documentation");
-			await link("Open workspace");
-			// Uppercase keys must remain reachable beside the lowercase site routes.
-			for (const key of ["DOCS", "WELCOME"]) {
+			assert.match(
+				await page
+					.getByRole("link", { name: "Documentation", exact: true })
+					.getAttribute("href"),
+				/^https:.*\.md$/,
+			);
+			await go("/");
+			// Uppercase keys must remain reachable beside the lowercase routes.
+			for (const key of ["TOKENS", "REPOS"]) {
 				await click("New team");
 				await fill("Team name", "Team " + key);
 				await fill("Team key", key);

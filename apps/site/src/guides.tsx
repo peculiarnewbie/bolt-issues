@@ -1,9 +1,9 @@
-import { Link, useLocation } from "@tanstack/solid-router";
+import { Link, useLocation, useNavigate } from "@tanstack/solid-router";
 import { SearchField } from "@kuau/ui";
 import { createEffect, createSignal, createMemo, For, Show } from "solid-js";
-import guides from "virtual:issues-guides";
+import guides from "virtual:kuau-guides";
 import { SiteFrame, SiteIcon } from "./frame";
-import { chapters } from "./chapters";
+import { chapters } from "../../guides";
 import "./guides.css";
 
 type Chapter = (typeof chapters)[number];
@@ -126,6 +126,18 @@ export function Guides(props: { topic: string }) {
 	const [query, setQuery] = createSignal("");
 	const [expanded, setExpanded] = createSignal(false);
 	const location = useLocation();
+	const navigate = useNavigate();
+	// A guide's own links are plain HTML. Open other guides without a reload.
+	const follow = (event: MouseEvent) => {
+		if (event.defaultPrevented || event.button !== 0) return;
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+			return;
+		if (!(event.target instanceof Element)) return;
+		const href = event.target.closest("a")?.getAttribute("href");
+		if (!href?.startsWith("/docs")) return;
+		event.preventDefault();
+		void navigate({ href });
+	};
 	createEffect(
 		() => location().href,
 		() => {
@@ -236,7 +248,10 @@ export function Guides(props: { topic: string }) {
 									<div
 										class="guide-text"
 										innerHTML={guide.html}
-										onClick={copySnippet}
+										onClick={(event) => {
+											copySnippet(event);
+											follow(event);
+										}}
 									/>
 									<nav
 										class="adjacent"

@@ -210,20 +210,10 @@ A directory invite alone cannot grant Access. An existing email attached
 to another local ID requires deliberate identity migration. Keep cookie
 installations on their original sign-in configuration until then.
 
-#### Optional public landing page
-
-Behind Access, to publish the landing page, interactive demo and documentation, add the
-top-level field `"publicHostname": "issues.example.com"` to the install file.
-Choose an unused hostname in an active zone on the same account. Check DNS,
-Worker routes and Access applications first. Leave `access.hostname` set to
-the protected workspace on `workers.dev`.
-
-The deployment attaches the custom domain to the same Worker. Static
-pages on that domain are public. **Sign in** and private links open the
-Access workspace. The API and sync endpoint accept only the protected
-hostname. Verify the landing page opens in a clean browser, the sign-in
-link reaches Access, and the public domain returns 401 for `/api/v1/me`
-and `/openapi.json`. Use the protected origin for authenticated requests.
+There is one address, `access.hostname`. An older install file may also have a
+`publicHostname`, which used to publish a landing page from the same Worker.
+Remove it: the next deployment stops until you do. The pages are now
+[a separate site](../apps/site/README.md), and a deployment has none.
 
 #### Optional read-only agents
 

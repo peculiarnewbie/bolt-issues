@@ -14,10 +14,7 @@ import { Route as TeamRouteImport } from './routes/$team'
 import { Route as MediaRouteImport } from './routes/media'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as TokensRouteImport } from './routes/tokens'
-import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as AppsIndexRouteImport } from './routes/apps/index'
-import { Route as DocsIndexRouteImport } from './routes/docs.index'
-import { Route as DocsTopicRouteImport } from './routes/docs.$topic'
 import { Route as IssueKeyRouteImport } from './routes/issue/$key'
 import { Route as ReposIndexRouteImport } from './routes/repos/index'
 import { Route as ReposRepoRouteImport } from './routes/repos/$repo'
@@ -55,24 +52,9 @@ const TokensRoute = TokensRouteImport.update({
   path: '/tokens',
   getParentRoute: () => rootRouteImport,
 } as any)
-const WelcomeRoute = WelcomeRouteImport.update({
-  id: '/welcome',
-  path: '/welcome',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AppsIndexRoute = AppsIndexRouteImport.update({
   id: '/apps/',
   path: '/apps/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DocsIndexRoute = DocsIndexRouteImport.update({
-  id: '/docs/',
-  path: '/docs/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DocsTopicRoute = DocsTopicRouteImport.update({
-  id: '/docs/$topic',
-  path: '/docs/$topic',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IssueKeyRoute = IssueKeyRouteImport.update({
@@ -137,12 +119,9 @@ export interface FileRoutesByFullPath {
   '/media': typeof MediaRoute
   '/sign-in': typeof SignInRoute
   '/tokens': typeof TokensRoute
-  '/welcome': typeof WelcomeRoute
-  '/docs/$topic': typeof DocsTopicRoute
   '/issue/$key': typeof IssueKeyRoute
   '/repos/$repo': typeof ReposRepoRouteWithChildren
   '/apps/': typeof AppsIndexRoute
-  '/docs/': typeof DocsIndexRoute
   '/repos/': typeof ReposIndexRoute
   '/apps/$app/versions': typeof AppsAppVersionsRoute
   '/repos/$repo/pulls': typeof ReposRepoPullsRoute
@@ -159,11 +138,8 @@ export interface FileRoutesByTo {
   '/media': typeof MediaRoute
   '/sign-in': typeof SignInRoute
   '/tokens': typeof TokensRoute
-  '/welcome': typeof WelcomeRoute
-  '/docs/$topic': typeof DocsTopicRoute
   '/issue/$key': typeof IssueKeyRoute
   '/apps': typeof AppsIndexRoute
-  '/docs': typeof DocsIndexRoute
   '/repos': typeof ReposIndexRoute
   '/apps/$app/versions': typeof AppsAppVersionsRoute
   '/repos/$repo/pulls': typeof ReposRepoPullsRoute
@@ -181,12 +157,9 @@ export interface FileRoutesById {
   '/media': typeof MediaRoute
   '/sign-in': typeof SignInRoute
   '/tokens': typeof TokensRoute
-  '/welcome': typeof WelcomeRoute
-  '/docs/$topic': typeof DocsTopicRoute
   '/issue/$key': typeof IssueKeyRoute
   '/repos/$repo': typeof ReposRepoRouteWithChildren
   '/apps/': typeof AppsIndexRoute
-  '/docs/': typeof DocsIndexRoute
   '/repos/': typeof ReposIndexRoute
   '/apps/$app/versions': typeof AppsAppVersionsRoute
   '/repos/$repo/pulls': typeof ReposRepoPullsRoute
@@ -205,12 +178,9 @@ export interface FileRouteTypes {
     | '/media'
     | '/sign-in'
     | '/tokens'
-    | '/welcome'
-    | '/docs/$topic'
     | '/issue/$key'
     | '/repos/$repo'
     | '/apps/'
-    | '/docs/'
     | '/repos/'
     | '/apps/$app/versions'
     | '/repos/$repo/pulls'
@@ -227,11 +197,8 @@ export interface FileRouteTypes {
     | '/media'
     | '/sign-in'
     | '/tokens'
-    | '/welcome'
-    | '/docs/$topic'
     | '/issue/$key'
     | '/apps'
-    | '/docs'
     | '/repos'
     | '/apps/$app/versions'
     | '/repos/$repo/pulls'
@@ -248,12 +215,9 @@ export interface FileRouteTypes {
     | '/media'
     | '/sign-in'
     | '/tokens'
-    | '/welcome'
-    | '/docs/$topic'
     | '/issue/$key'
     | '/repos/$repo'
     | '/apps/'
-    | '/docs/'
     | '/repos/'
     | '/apps/$app/versions'
     | '/repos/$repo/pulls'
@@ -271,12 +235,9 @@ export interface RootRouteChildren {
   MediaRoute: typeof MediaRoute
   SignInRoute: typeof SignInRoute
   TokensRoute: typeof TokensRoute
-  WelcomeRoute: typeof WelcomeRoute
-  DocsTopicRoute: typeof DocsTopicRoute
   IssueKeyRoute: typeof IssueKeyRoute
   ReposRepoRoute: typeof ReposRepoRouteWithChildren
   AppsIndexRoute: typeof AppsIndexRoute
-  DocsIndexRoute: typeof DocsIndexRoute
   ReposIndexRoute: typeof ReposIndexRoute
   AppsAppVersionsRoute: typeof AppsAppVersionsRoute
   AppsAppIndexRoute: typeof AppsAppIndexRoute
@@ -319,32 +280,11 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof TokensRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/welcome': {
-      id: '/welcome'
-      path: '/welcome'
-      fullPath: '/welcome'
-      preLoaderRoute: typeof WelcomeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/apps/': {
       id: '/apps/'
       path: '/apps'
       fullPath: '/apps/'
       preLoaderRoute: typeof AppsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/docs/': {
-      id: '/docs/'
-      path: '/docs'
-      fullPath: '/docs/'
-      preLoaderRoute: typeof DocsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/docs/$topic': {
-      id: '/docs/$topic'
-      path: '/docs/$topic'
-      fullPath: '/docs/$topic'
-      preLoaderRoute: typeof DocsTopicRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/issue/$key': {
@@ -455,12 +395,9 @@ const rootRouteChildren: RootRouteChildren = {
   MediaRoute: MediaRoute,
   SignInRoute: SignInRoute,
   TokensRoute: TokensRoute,
-  WelcomeRoute: WelcomeRoute,
-  DocsTopicRoute: DocsTopicRoute,
   IssueKeyRoute: IssueKeyRoute,
   ReposRepoRoute: ReposRepoRouteWithChildren,
   AppsIndexRoute: AppsIndexRoute,
-  DocsIndexRoute: DocsIndexRoute,
   ReposIndexRoute: ReposIndexRoute,
   AppsAppVersionsRoute: AppsAppVersionsRoute,
   AppsAppIndexRoute: AppsAppIndexRoute,

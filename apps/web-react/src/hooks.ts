@@ -4,7 +4,6 @@ import {
 	createMutationController,
 	createSessionStore,
 	detailOf,
-	resolveWorkspaceOrigin,
 	saved,
 	type DirectorySnapshot,
 	type Me,
@@ -13,7 +12,6 @@ import {
 	type MutationHeaders,
 	type MutationSnapshot,
 	type Person,
-	type SiteConfig,
 } from "@kuau/client/api";
 import {
 	emptyTeamStore,
@@ -34,18 +32,10 @@ import {
 export { detailOf, saved };
 export type { Me, Meta, Person, MutationHeaders, MutationSnapshot };
 
-declare const __ISSUES_SITE__: SiteConfig | undefined;
-
-const siteConfig: SiteConfig =
-	typeof __ISSUES_SITE__ !== "undefined" ? __ISSUES_SITE__ : null;
-
-export const workspaceOrigin = resolveWorkspaceOrigin(siteConfig);
-
 /** Framework-agnostic typed HTTP client over `/api/v1` and `/api/auth`. */
 export const api = createApiClient();
 
 export const sessionStore = createSessionStore({
-	workspaceOrigin,
 	fetchMe: () => api.getMe(),
 	postSignOut: () => api.signOut(),
 	forgetCaches: forgetTeamStores,

@@ -123,7 +123,7 @@ function mockSource(pullData: TeamPull): SyncSource {
 }
 
 describe("router helpers", () => {
-	test("matches home, sign-in, team, labels, issue, docs and fallback routes", () => {
+	test("matches home, sign-in, team, labels, issue and fallback routes", () => {
 		expect(matchAppRoute("/")).toEqual({ kind: "home" });
 		expect(
 			matchAppRoute("/sign-in", "?return=%2FWEB&error=Expired"),
@@ -156,13 +156,8 @@ describe("router helpers", () => {
 		expect(matchAppRoute("/issue/not-a-key")).toEqual({
 			kind: "not-found",
 		});
-		expect(matchAppRoute("/docs/agents")).toEqual({
-			kind: "docs",
-			topic: "agents",
-		});
 		expect(matchAppRoute("/tokens")).toEqual({ kind: "tokens" });
 		expect(matchAppRoute("/TOKENS")).toMatchObject({ kind: "team" });
-		expect(matchAppRoute("/welcome")).toEqual({ kind: "welcome" });
 		expect(matchAppRoute("/unknown/deep/path")).toEqual({
 			kind: "not-found",
 		});
