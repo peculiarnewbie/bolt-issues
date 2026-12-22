@@ -23,10 +23,10 @@ file's type comes from its extension.
 
 The answer to an upload has both, and the Media page copies either.
 
-| Address | Serves | Use it for |
-| --- | --- | --- |
-| `url`, like `/media/web/hero.png` | The latest upload to that path. | Most things. Upload again and it changes everywhere. |
-| `versionUrl`, the same with `?v=` | That one upload, forever. | Code that must keep the exact file, even when an older version of it is running. |
+| Address                           | Serves                          | Use it for                                                                       |
+| --------------------------------- | ------------------------------- | -------------------------------------------------------------------------------- |
+| `url`, like `/media/web/hero.png` | The latest upload to that path. | Most things. Upload again and it changes everywhere.                             |
+| `versionUrl`, the same with `?v=` | That one upload, forever.       | Code that must keep the exact file, even when an older version of it is running. |
 
 Browsers check a plain address for a newer file each time and keep a permanent
 one for a year. Replaced uploads are kept, and take up space, until you
@@ -60,10 +60,10 @@ it was uploaded.
 
 ## Look around and clean up
 
-| Request | Result |
-| --- | --- |
-| `GET /api/v1/media/folders` | Folders with their files, size and whether they're public. |
-| `GET /api/v1/media/files?folder=web` | A folder's files, 100 at a time. |
-| `PATCH /api/v1/media/folders/web` | Makes a folder public or private. |
-| `DELETE /api/v1/media/files?path=web/hero.png` | Deletes a file and every upload to its path. |
-| `DELETE /api/v1/media/versions?path=web/hero.png` | Deletes only the uploads it replaced. |
+| Request                                           | Result                                                     |
+| ------------------------------------------------- | ---------------------------------------------------------- |
+| `GET /api/v1/media/folders`                       | Folders with their files, size and whether they're public. |
+| `GET /api/v1/media/files?folder=web`              | A folder's files, 100 at a time.                           |
+| `PATCH /api/v1/media/folders/web`                 | Makes a folder public or private.                          |
+| `DELETE /api/v1/media/files?path=web/hero.png`    | Deletes a file and every upload to its path.               |
+| `DELETE /api/v1/media/versions?path=web/hero.png` | Deletes only the uploads it replaced.                      |

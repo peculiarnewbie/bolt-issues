@@ -3,11 +3,11 @@
 A deployment finds out who is calling through one of three adapters. Roles,
 permissions and history work the same with each.
 
-| Adapter | Use it when |
-| --- | --- |
-| Built-in | The default. People sign in with GitHub, Google or an email code. |
+| Adapter           | Use it when                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Built-in          | The default. People sign in with GitHub, Google or an email code.                                                        |
 | Cloudflare Access | You want Cloudflare to stop every request before it reaches the app. It currently admits one owner and read-only agents. |
-| Your application | People already have accounts in something you run. |
+| Your application  | People already have accounts in something you run.                                                                       |
 
 [One file](../apps/worker/src/sign-in.ts) picks the adapter. The
 [deployment guide](deploy.md#2-choose-how-people-sign-in) sets up the first two.
@@ -121,11 +121,11 @@ With Git hosting on, each repository has an address like
 `https://HOSTNAME/api/git/web.git` to clone from and push to. Git asks for a
 username, which can be anything, and a password, which is the token.
 
-| Push to | Who can |
-| --- | --- |
-| `refs/pr/<number>/head` | The pull request's author and maintainers. |
-| The default branch | Maintainers, while it is empty or when the repository needs no approvals or checks. |
-| Other branches and tags | Maintainers. |
+| Push to                 | Who can                                                                             |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| `refs/pr/<number>/head` | The pull request's author and maintainers.                                          |
+| The default branch      | Maintainers, while it is empty or when the repository needs no approvals or checks. |
+| Other branches and tags | Maintainers.                                                                        |
 
 Cloning needs `repos.read` and pushing needs `repos.write`. Whoever pushes to
 a pull request can't approve it with the same session or token.

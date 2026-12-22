@@ -1,4 +1,4 @@
 interface:
-  display_name: "Deploy Bolt Issues"
-  short_description: "Install, verify and upgrade a Cloudflare Issues Worker"
-  default_prompt: "Use $deploy-bolt-issues to deploy or upgrade Issues with the pinned cf CLI. Ask me for the account, Worker name, owner email and optional public domain if missing."
+    display_name: "Deploy Bolt Issues"
+    short_description: "Install, verify and upgrade a Cloudflare Issues Worker"
+    default_prompt: "Use $deploy-bolt-issues to deploy or upgrade Issues with the pinned cf CLI. Ask me for the account, Worker name, owner email and optional public domain if missing."

@@ -1,5 +1,6 @@
 // Drive production assets served by Miniflare using an installed Chromium.
 import assert from "node:assert/strict";
+import { chapters } from "../../web/src/site/chapters.ts";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -438,7 +439,7 @@ export async function checkBrowser(base, profile) {
 				await page.request.get(new URL("/llms.txt", base).href)
 			).text();
 			const guides = [...index.matchAll(/\((\/docs\/([a-z]+)\.md)\)/g)];
-			assert.equal(guides.length, 10);
+			assert.equal(guides.length, chapters.length);
 			for (const [, path, topic] of guides) {
 				const raw = await page.request.get(new URL(path, base).href);
 				assert.equal(raw.status(), 200);

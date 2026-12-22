@@ -1,54 +1,52 @@
 # bolt-issues
 
-An open-source issue tracker for people and agents, deployed in your own
-Cloudflare account. Browsers keep a local copy and sync changes. Agents
-can lease work, read acceptance criteria and record progress.
+Developer tools for people and agents that run in your own Cloudflare
+account. Pick the ones you want: issues, Git hosting, media and small apps.
+You own the code, the data and the bill.
 
-**Start here.** Try the [interactive demo](https://issues.peculiarnewbie.com/)
-or [deploy with an agent](https://issues.peculiarnewbie.com/docs/deploy#deploy-with-an-agent).
-For local development, follow the [quickstart](docs/quickstart.md), then explore
-the [workspace](docs/workspace.md), [agent workflow](docs/agents.md)
-and [HTTP API](docs/api.md).
+**It only runs on Cloudflare.** A deployment is one Worker with a D1 database,
+and each tool adds the Cloudflare services it needs. There's no other host to
+support and no central service to sign up for.
 
-With Issues enabled, `/` opens an interactive example for signed-out
-visitors and the team directory for signed-in users. Open `/welcome` to
-try the example at any time. Demo changes stay in the browser and reset
-when you leave. The sidebar links to `/docs`. Agents can fetch `/llms.txt`
-for the guide index, `/docs/agents.md` for plain Markdown and
-`/openapi.json` for the installed API. The deployment's existing access
-policy applies to these pages and files.
+- [Try the demo](https://issues.peculiarnewbie.com/) of the issue tracker
+- [Get started](docs/quickstart.md) on your own machine, with no account
+- [Deploy](docs/deploy.md), or [have an agent do it](docs/deploy.md#deploy-with-an-agent)
 
-**Deploy to your Cloudflare account.** Follow the [operator guide](docs/deploy.md)
-or ask your agent to use the [deployment skill](.agents/skills/deploy-bolt-issues/SKILL.md).
-The agent asks which account, Worker name and owner email to use. Both
-paths use the pinned Cloudflare CLI. `bun install --frozen-lockfile`
-installs it locally. No global `cf` install is required. Run
-`bun run cf --version` to verify the CLI and `bun run cf whoami` to
-check the active login.
+## Pick your tools
 
-**Available today.** Build an empty installation or enable Issues.
-The team overview shows open work, progress, review, agent readiness and
-your assignments. Open a team to filter work, save private views or manage
-labels. Choose a list, table, board, calendar or timeline. Each issue has editable
-properties, sub-issues, acceptance criteria, comments and history.
+| Tool                        | What you get                                                                                      | Runs on                              | Needs                          |
+| --------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------ |
+| [Issues](docs/workspace.md) | Teams, boards, timelines and live updates. Agents lease work, tick off criteria and hand it back. | D1, Durable Objects                  |                                |
+| [Git](docs/git.md)          | Repositories, history, blame, pull requests and reviews.                                          | Artifacts, D1                        |                                |
+| [Media](docs/media.md)      | Files with an address that follows the latest upload and one that never changes.                  | R2, D1                               |                                |
+| [Apps](docs/apps.md)        | Repositories that run. A push is live, with an optional server and its own database.              | Dynamic Workers, Durable Objects, R2 | Git, and the Workers Paid plan |
 
-Use `Ctrl+K` or `⌘K` to find an issue across teams, including closed work.
-In a team list, press `/` to filter locally and `c` to create an issue.
-Use `j` and `k` in lists and tables to move between rows, then `Enter` to open.
-The [original architecture](docs/architecture.md) describes the domain
-and its performance goals.
+Every tool shares sign-in, [access tokens](docs/sign-in.md#access-tokens), one
+[HTTP API](docs/api.md) and its OpenAPI document. A tool you leave out isn't in
+the build: no routes, no tables, no pages. You can add it later.
 
-**Embed Issues.** The [working example](examples/embedded-issues/README.md)
-uses a host's own sessions, D1 and UI. Run `bun run test:embedded` to install
-the packed libraries outside the workspace and exercise them on local D1.
+## Use only a part
 
-**Reuse the UI.** [The component library](packages/ui/README.md) supplies
-Solid 2 controls and StyleX themes independently of the issue tracker.
-Run `bun run test:ui` to test a packed install in another app.
+You don't have to adopt the app. These work in a project of your own today,
+and a test installs each one outside this repository. They aren't on npm yet.
 
-**Planned.** Add optional Git hosting and CI alongside Issues.
-The [full redesign](docs/redesign.md) covers independent installs, Cloudflare
-Access, integration contracts and the migration plan.
+| Part                                                                 | What it is                                                                              | Check it                |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------- |
+| [Issues engine](examples/embedded-issues/README.md)                  | Every issue operation as a function, inside your Worker, with your sign-in and your D1. | `bun run test:embedded` |
+| [Sync cache](examples/embedded-issues/README.md#use-the-cache-alone) | Confirmed rows and pending edits, with no framework or transport.                       | `bun run test:embedded` |
+| [Component library](packages/ui/README.md)                           | Solid 2 controls and StyleX themes.                                                     | `bun run test:ui`       |
+| [Sign-in](docs/sign-in.md#use-your-applications-accounts)            | Your application's accounts in place of the built-in ones.                              |                         |
+
+The web app is built with Solid. `BOLT_UI=react` builds a second one on the
+same API and client. It's there to show that you can bring your own frontend:
+Solid is the one we develop.
+
+## For agents
+
+Agents use the same operations as people, with
+[a token of their own](docs/agents.md). A deployment serves `/openapi.json`
+for its installed API, `/llms.txt` for the guide index and `/docs/agents.md`
+for the workflow.
 
 ## Develop
 
@@ -85,13 +83,12 @@ after changing the selection. A typo fails the build. The generated Wrangler
 configuration uses the default selection. If you maintain a different
 default, regenerate it with `bun run cf:config`.
 
-- `none` keeps D1, sign-in, people management and metadata. Its landing page
-  makes no API calls. A fresh database gets no Issues tables or sync room.
-- `issues` adds the issue tracker, sync room and scheduled work. If the
-  Worker lacks `SYNC_ROOM`, it logs the missing binding, withholds Issues
-  grants and hides the tool from `/api/v1/meta` and `/openapi.json`.
+- `none` keeps D1, sign-in, people management and metadata. A fresh database
+  gets no tables for any tool.
+- `issues` adds the issue tracker, sync room and scheduled work. Without the
+  `SYNC_ROOM` binding the Worker logs what's missing and hides the tool.
   A missing `DB` binding returns 503.
-- `git` adds repositories and pull requests on Cloudflare Artifacts.
+- `git` adds [repositories and pull requests](docs/git.md) on Artifacts.
 - `media` adds [file storage](docs/media.md) in an R2 bucket.
 - `apps` runs [small apps](docs/apps.md) straight from their repositories. It
   needs `git` too, and the Workers Paid plan.

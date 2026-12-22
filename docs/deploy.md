@@ -93,10 +93,10 @@ client secrets out of this file.
 
 ```json
 {
-  "name": "WORKER_NAME",
-  "accountId": "ACCOUNT_ID",
-  "ownerEmail": "OWNER_EMAIL",
-  "allowedDomains": []
+	"name": "WORKER_NAME",
+	"accountId": "ACCOUNT_ID",
+	"ownerEmail": "OWNER_EMAIL",
+	"allowedDomains": []
 }
 ```
 
@@ -123,11 +123,14 @@ methods you don't use. Make `AUTH_SECRET` with `openssl rand -base64 32`.
 
 ```json
 {
-  "secrets": {
-    "AUTH_SECRET": { "type": "secret_text", "text": "RANDOM_VALUE" },
-    "GITHUB_CLIENT_ID": { "type": "secret_text", "text": "CLIENT_ID" },
-    "GITHUB_CLIENT_SECRET": { "type": "secret_text", "text": "CLIENT_SECRET" }
-  }
+	"secrets": {
+		"AUTH_SECRET": { "type": "secret_text", "text": "RANDOM_VALUE" },
+		"GITHUB_CLIENT_ID": { "type": "secret_text", "text": "CLIENT_ID" },
+		"GITHUB_CLIENT_SECRET": {
+			"type": "secret_text",
+			"text": "CLIENT_SECRET"
+		}
+	}
 }
 ```
 
@@ -135,8 +138,16 @@ The Worker has to exist first, so send it right after the first deployment
 in section 3. Until then nobody can sign in. Delete the file afterwards.
 
 ```sh
-bun run cf workers secrets bulk-edit --worker "$WORKER_NAME" --body "$(cat SECRETS_FILE)"
+bun run cf workers secrets bulk-edit --worker "$WORKER_NAME" --file SECRETS_FILE
 ```
+
+Use `--file`. With `--body`, `bun run` prints the whole command, secrets
+included. For 10 to 20 seconds afterwards the API may answer 404 with
+`error code: 1042` while Cloudflare switches versions. Wait, then try again.
+
+**A deployment with no method has no way in**, for the owner too:
+`GET /api/v1/meta` then shows `"signIn": []`. Access tokens don't help, because
+only someone who is signed in can make one.
 
 Changing `AUTH_SECRET` later signs everyone out.
 
@@ -180,15 +191,15 @@ Access application.
 
 ```json
 {
-  "name": "WORKER_NAME",
-  "accountId": "ACCOUNT_ID",
-  "access": {
-    "hostname": "WORKER_HOSTNAME",
-    "issuer": "https://example.cloudflareaccess.com",
-    "audience": "APPLICATION_AUD",
-    "ownerEmail": "OWNER_EMAIL",
-    "readers": []
-  }
+	"name": "WORKER_NAME",
+	"accountId": "ACCOUNT_ID",
+	"access": {
+		"hostname": "WORKER_HOSTNAME",
+		"issuer": "https://example.cloudflareaccess.com",
+		"audience": "APPLICATION_AUD",
+		"ownerEmail": "OWNER_EMAIL",
+		"readers": []
+	}
 }
 ```
 
@@ -223,7 +234,7 @@ and capture the one-time response outside the checkout.
 ```sh
 umask 077
 token_file=$(mktemp)
-bun run cf zero-trust access service-tokens create \\
+bun run cf zero-trust access service-tokens create \
   --name "$WORKER_NAME verification" --duration 1h > "$token_file"
 ```
 
@@ -275,6 +286,13 @@ Pushes pass through the Worker, so one push can't be larger than your
 Cloudflare plan's [request body limit](https://developers.cloudflare.com/workers/platform/limits/)
 (100 MB on Free and Pro).
 
+### Git hosting
+
+To host repositories, put `git` in `BOLT_TOOLS`, like `BOLT_TOOLS=issues,git`.
+They live in [Artifacts](https://developers.cloudflare.com/artifacts/), in a
+namespace named after the Worker. The dry run then also shows ARTIFACTS. Keep
+`git` in every later deployment. [The Git guide](git.md) covers using it.
+
 ### Media
 
 To store files, put `media` in `BOLT_TOOLS` in the next section, like
@@ -305,7 +323,7 @@ saved: don't delete it.
 ## 3. Check and deploy
 
 ```sh
-export BOLT_TOOLS=issues
+export BOLT_TOOLS=issues   # or the tools you chose, like issues,git,media
 bun check
 bun test
 bun scripts/migrations.ts --check
@@ -315,12 +333,23 @@ bun run --cwd apps/worker deploy:dry-run
 ```
 
 Set `CHROMIUM_PATH` if Chromium is outside PATH. The local tests use
-disposable databases. The dry run should show DB, SYNC_ROOM and RELEASE,
-with OWNER_EMAIL and ALLOWED_DOMAINS, or ACCESS_POLICY behind Access. Inspect the name, exact account and pinned database
+disposable databases. The dry run should show DB and RELEASE, with OWNER_EMAIL
+and ALLOWED_DOMAINS, or ACCESS_POLICY behind Access. Each tool adds its own:
+
+| Tool     | Bindings                 |
+| -------- | ------------------------ |
+| `issues` | SYNC_ROOM                |
+| `git`    | ARTIFACTS                |
+| `media`  | MEDIA                    |
+| `apps`   | APPS, APP_RUNNER, LOADER |
+
+Inspect the name, exact account and pinned database
 in the generated Cloudflare build output. The checked-in Wrangler file
 always omits the private installation settings.
 
 For an authorized deployment run the following with the same environment.
+It stops if `BOLT_INSTALL` isn't set, so it can't replace another Worker that
+has the default name.
 
 ```sh
 bun run --cwd apps/worker deploy --tag release-1
@@ -369,10 +398,10 @@ secrets and bindings are compatible with both. Use the previous Worker
 version ID, which is distinct from the deployment ID.
 
 ```sh
-bun run cf workers deployments create --worker "$WORKER_NAME" \\
+bun run cf workers deployments create --worker "$WORKER_NAME" \
   --strategy percentage --versions '[{"version_id":"PREVIOUS_VERSION","percentage":100}]'
 bun run test:live
-bun run cf workers deployments create --worker "$WORKER_NAME" \\
+bun run cf workers deployments create --worker "$WORKER_NAME" \
   --strategy percentage --versions '[{"version_id":"NEW_VERSION","percentage":100}]'
 bun run test:live
 ```

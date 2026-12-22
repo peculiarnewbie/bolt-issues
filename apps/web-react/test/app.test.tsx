@@ -202,27 +202,28 @@ describe("router helpers", () => {
 });
 
 describe("module extension registry", () => {
+	// Not a real module: its routes would already be registered.
 	test("gates module nav items and routes on /api/v1/meta modules and permissions", () => {
 		const prevNavCount = moduleNavItems.length;
 		const prevRouteCount = moduleRoutes.length;
 
 		registerModuleExtension({
-			module: "git",
+			module: "sample",
 			navItems: [
 				{
-					id: "test-git-repos",
-					module: "git",
-					label: "Repositories",
-					to: "/repos",
+					id: "sample-list",
+					module: "sample",
+					label: "Sample",
+					to: "/sample",
 					icon: "repo",
-					permission: "git.read",
+					permission: "sample.read",
 				},
 			],
 			routes: [
 				{
-					id: "test-git-repos-route",
-					module: "git",
-					match: (pathname) => (pathname === "/repos" ? {} : null),
+					id: "sample-list-route",
+					module: "sample",
+					match: (pathname) => (pathname === "/sample" ? {} : null),
 					render: () => <div>Repos</div>,
 				},
 			],
@@ -235,10 +236,10 @@ describe("module extension registry", () => {
 		};
 		const metaOn: Meta = {
 			name: "Issues",
-			modules: ["git"],
+			modules: ["sample"],
 			signIn: ["local"],
 		};
-		const memberWithGit: Me = {
+		const memberWithAccess: Me = {
 			id: "jane",
 			name: "Jane",
 			email: "jane@acme.test",
@@ -246,31 +247,31 @@ describe("module extension registry", () => {
 			role: "member",
 			disabled: false,
 			via: "web",
-			permissions: ["issues.read", "git.read"],
+			permissions: ["issues.read", "sample.read"],
 		};
-		const memberWithoutGit: Me = {
-			...memberWithGit,
+		const memberWithoutAccess: Me = {
+			...memberWithAccess,
 			permissions: ["issues.read"],
 		};
 
 		try {
-			expect(isModuleEnabled(metaOff, "git")).toBe(false);
-			expect(isModuleEnabled(metaOn, "git")).toBe(true);
-			expect(getEnabledModuleNavItems(metaOff, memberWithGit)).toEqual(
-				[],
-			);
-			expect(getEnabledModuleNavItems(metaOn, memberWithoutGit)).toEqual(
+			expect(isModuleEnabled(metaOff, "sample")).toBe(false);
+			expect(isModuleEnabled(metaOn, "sample")).toBe(true);
+			expect(getEnabledModuleNavItems(metaOff, memberWithAccess)).toEqual(
 				[],
 			);
 			expect(
-				getEnabledModuleNavItems(metaOn, memberWithGit).map(
+				getEnabledModuleNavItems(metaOn, memberWithoutAccess),
+			).toEqual([]);
+			expect(
+				getEnabledModuleNavItems(metaOn, memberWithAccess).map(
 					(item) => item.to,
 				),
-			).toContain("/repos");
-			expect(matchEnabledModuleRoute(metaOff, "/repos", "")).toBeNull();
+			).toContain("/sample");
+			expect(matchEnabledModuleRoute(metaOff, "/sample", "")).toBeNull();
 			expect(
-				matchEnabledModuleRoute(metaOn, "/repos", "")?.route.id,
-			).toBe("test-git-repos-route");
+				matchEnabledModuleRoute(metaOn, "/sample", "")?.route.id,
+			).toBe("sample-list-route");
 		} finally {
 			moduleNavItems.length = prevNavCount;
 			moduleRoutes.length = prevRouteCount;

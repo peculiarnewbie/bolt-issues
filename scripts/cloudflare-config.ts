@@ -12,8 +12,10 @@ import {
 	resolveAndParseConfig,
 } from "@cloudflare/config";
 
-// The checked-in tooling configuration must never contain operator settings.
+// The checked-in copy has the default tools and no operator settings,
+// whatever the shell that writes or checks it has set.
 delete process.env.BOLT_INSTALL;
+delete process.env.BOLT_TOOLS;
 const worker = join(import.meta.dir, "../apps/worker");
 const config = (await import(join(worker, "cloudflare.config.ts"))).default;
 const parsed = await resolveAndParseConfig(config, {
