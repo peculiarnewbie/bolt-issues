@@ -46,6 +46,10 @@ export function signIn(services: Services<Env>): SignInAdapter {
 					credential: { kind: "session", id: account.sessionId },
 				};
 			},
+			lookUp: async (subject) => {
+				const account = await env.ACME_AUTH.account(subject);
+				return account && { role: ROLES[account.role] };
+			},
 			signInUrl: (returnTo) =>
 				"https://auth.example.com/login?next=" +
 				encodeURIComponent(returnTo),
@@ -70,6 +74,10 @@ return the built-in adapter when `env.LOCAL_SIGN_IN` is `"true"`.
 - **Give each agent its own `token` credential**, even when it acts for a
   person. Leases, history and reviews tell credentials apart. `scopes` narrows
   what a token may do, and no token can manage people.
+- **Answer `lookUp` for access tokens.** A token made here carries no cookie
+  of yours to check, so the app asks for its owner's account by `subject`,
+  with their role, every five minutes while the token is in use. Return `null`
+  for an account you turned off. Without `lookUp`, nobody can make tokens.
 - **Check the address in `signInUrl`** before sending someone back to it.
 
 ### Who sets roles
@@ -88,3 +96,36 @@ The sign-in page shows **Continue with ACME**. Everything under `/api/auth`
 belongs to the adapter, so the built-in sign-in can't be used alongside it.
 Writes and live connections started by another site are refused, including
 your own subdomains, whatever your cookie's `SameSite` setting.
+
+## Access tokens
+
+People make tokens for agents, scripts and Git on the **Access tokens** page.
+They work with every adapter.
+
+- **A token acts for the person who made it**, with the permissions they
+  picked and never more than their role allows today. No token can manage
+  people or other tokens.
+- **What it writes carries its name**, so give each agent its own.
+- **It lasts 90 days** unless you choose otherwise, up to a year. Revoking it
+  takes effect on the next request.
+- **Turning a person off deletes their tokens.** With your own application's
+  accounts, a token stops within five minutes of the account being turned off
+  there.
+
+Send it as `Authorization: Bearer TOKEN`. The app keeps only a hash, so it is
+shown once.
+
+### Git
+
+With Git hosting on, each repository has an address like
+`https://HOSTNAME/api/git/web.git` to clone from and push to. Git asks for a
+username, which can be anything, and a password, which is the token.
+
+| Push to | Who can |
+| --- | --- |
+| `refs/pr/<number>/head` | The pull request's author and maintainers. |
+| The default branch | Maintainers, while it is empty or when the repository needs no approvals or checks. |
+| Other branches and tags | Maintainers. |
+
+Cloning needs `repos.read` and pushing needs `repos.write`. Whoever pushes to
+a pull request can't approve it with the same session or token.

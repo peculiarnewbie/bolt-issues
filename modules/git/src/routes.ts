@@ -38,6 +38,7 @@ import {
 	RepoSettingsSchema,
 	RepoTreeSchema,
 	ReviewVerdictSchema,
+	gitPath,
 } from "./schemas";
 import { GitService, type GitActor } from "./service";
 
@@ -76,6 +77,11 @@ const parseCsv = (value: string | undefined): string[] | undefined => {
 	return parts.length > 0 ? parts : undefined;
 };
 
+const cloneable = <R extends { name: string }>(repo: R, request: Request) => ({
+	...repo,
+	cloneUrl: new URL(request.url).origin + gitPath(repo.name),
+});
+
 const reposOp = operations("repos");
 const codeOp = operations("code");
 const pullsOp = operations("pulls");
@@ -102,7 +108,12 @@ export const gitRoutes = <Env extends GitEnv>({
 				}),
 				response: t.Object({ repos: t.Array(RepoOverviewSchema) }),
 			},
-			({ actor }) => gitServiceFor(services).listRepos(asGitActor(actor)),
+			async ({ actor, request }) => {
+				const { repos } = await gitServiceFor(services).listRepos(
+					asGitActor(actor),
+				);
+				return { repos: repos.map((repo) => cloneable(repo, request)) };
+			},
 		)
 		.post(
 			"/repos",
@@ -113,7 +124,8 @@ export const gitRoutes = <Env extends GitEnv>({
 					summary: "Create a repository",
 					description:
 						"Creates a new Git repository in Cloudflare Artifacts and registers " +
-						"it in D1 with the caller as its maintainer.",
+						"it in D1 with the caller as its maintainer. Push the first commits " +
+						"to `cloneUrl`.",
 					permission: "repos.admin",
 					agent: "write",
 				}),
@@ -126,8 +138,14 @@ export const gitRoutes = <Env extends GitEnv>({
 				}),
 				response: RepoOverviewSchema,
 			},
-			({ actor, body }) =>
-				gitServiceFor(services).createRepo(asGitActor(actor), body),
+			async ({ actor, body, request }) =>
+				cloneable(
+					await gitServiceFor(services).createRepo(
+						asGitActor(actor),
+						body,
+					),
+					request,
+				),
 		)
 		.get(
 			"/repos/:repo",
@@ -144,8 +162,14 @@ export const gitRoutes = <Env extends GitEnv>({
 				params: t.Object({ repo: RepoNameParam }),
 				response: RepoOverviewSchema,
 			},
-			({ actor, params }) =>
-				gitServiceFor(services).getRepo(asGitActor(actor), params.repo),
+			async ({ actor, params, request }) =>
+				cloneable(
+					await gitServiceFor(services).getRepo(
+						asGitActor(actor),
+						params.repo,
+					),
+					request,
+				),
 		)
 		.get(
 			"/repos/:repo/settings",
@@ -899,8 +923,8 @@ export const gitRoutes = <Env extends GitEnv>({
 					summary: "Mint a short-lived pull request Git credential",
 					description:
 						"Mints a short-lived read token directly for Artifacts, or a scoped " +
-						"write credential for the Worker's push proxy (refs/pr/<n>/head only, " +
-						"never a raw write token for main).",
+						"write credential for this deployment's Git address (refs/pr/<n>/head " +
+						"only). An access token with repos.write can push there too.",
 					permission: "repos.read",
 					agent: "write",
 				}),

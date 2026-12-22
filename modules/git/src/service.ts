@@ -14,6 +14,7 @@ import {
 	type Ref,
 	type RefProvider,
 	type RefStatus,
+	users,
 } from "@bolt-issues/core";
 import type { Permission } from "@bolt-issues/api";
 import {
@@ -49,7 +50,13 @@ import {
 	type ReviewVerdict,
 } from "./git-sql";
 import { prRange } from "./pr-range";
-import type { PrPushGrant } from "./push-proxy";
+import {
+	refusal,
+	ZERO,
+	type GitGrant,
+	type GitPushed,
+	type ReceivePackCommand,
+} from "./git-proxy";
 import type { ListRefs } from "./refs";
 import {
 	CHECK_CONTEXT_RE,
@@ -57,6 +64,7 @@ import {
 	DEFAULT_CHANGES_LIMIT,
 	DEFAULT_COMMIT_LIMIT,
 	FORK_SUFFIX_RE,
+	gitPath,
 	isSafeDirectoryPath,
 	isSafeRepoPath,
 	MAX_CHANGES_LIMIT,
@@ -65,7 +73,6 @@ import {
 	MAX_REQUIRED_CHECKS,
 	NEW_REPO_NAME_RE,
 	PR_PUSH_TOKEN_PREFIX,
-	prPushPath,
 	prRef,
 	REPO_NAME_RE,
 } from "./schemas";
@@ -189,6 +196,8 @@ export class GitService {
 		actor: GitActor,
 	): Promise<"maintainer" | "writer" | "reader"> {
 		if (actor.permissions.has("repos.admin")) return "maintainer";
+		// A read-only token stays read-only on its owner's own repositories.
+		if (!actor.permissions.has("repos.write")) return "reader";
 		const [row] = await this.db
 			.select({ role: repoContributors.role })
 			.from(repoContributors)
@@ -198,8 +207,7 @@ export class GitService {
 					eq(repoContributors.userId, actor.userId),
 				),
 			);
-		if (row) return row.role;
-		return actor.permissions.has("repos.write") ? "writer" : "reader";
+		return row?.role ?? "writer";
 	}
 
 	// --- Repositories, settings, contributors ---
@@ -255,8 +263,9 @@ export class GitService {
 				).catch(() => null);
 				const access: "maintainer" | "writer" | "reader" = isAdmin
 					? "maintainer"
-					: (memberRoles.get(row.name) ??
-						(canWrite ? "writer" : "reader"));
+					: canWrite
+						? (memberRoles.get(row.name) ?? "writer")
+						: "reader";
 				return {
 					name: row.name,
 					description: row.description,
@@ -1779,97 +1788,208 @@ export class GitService {
 
 		return {
 			mode: "write" as const,
-			remote: `${origin.replace(/\/$/, "")}${prPushPath(repoName, number)}`,
+			remote: `${origin.replace(/\/$/, "")}${gitPath(repoName)}`,
 			ref,
 			token,
 			expiresAt,
 		};
 	}
 
-	async verifyPrPushToken(
-		repoName: string,
-		number: number,
-		token: string,
-	): Promise<PrPushGrant> {
-		if (!token.startsWith(PR_PUSH_TOKEN_PREFIX)) {
-			throw new Problem(403, "Not a pull request push credential.");
-		}
-		const tokenHash = await sha256Hex(token);
+	/** The holder of a pull request's push credential, while it's good. */
+	private async prPushHolder(repoName: string, token: string) {
 		const [row] = await this.db
-			.select()
+			.select({ grant: prPushTokens, disabledAt: users.disabledAt })
 			.from(prPushTokens)
-			.where(eq(prPushTokens.tokenHash, tokenHash));
-		const now = this.isoNow();
+			.leftJoin(users, eq(users.id, prPushTokens.userId))
+			.where(eq(prPushTokens.tokenHash, await sha256Hex(token)));
 		if (
 			!row ||
-			row.repo !== repoName ||
-			row.number !== number ||
-			row.revokedAt !== null ||
-			row.expiresAt <= now
+			row.disabledAt ||
+			row.grant.repo !== repoName ||
+			row.grant.revokedAt !== null ||
+			row.grant.expiresAt <= this.isoNow()
 		) {
 			throw new Problem(
-				403,
-				"Invalid, expired or revoked push credential.",
+				401,
+				"This push credential is wrong, expired or for another repository. Ask for a new one.",
 			);
 		}
-		const pr = await this.requirePr(repoName, number);
-		if (pr.status !== "open") {
-			throw conflict(`Pull request #${number} is ${pr.status}.`);
+		return row.grant;
+	}
+
+	/**
+	 * Lets one Git request through to Artifacts. `caller` is a person or
+	 * their token, or the secret of a pull request's push credential.
+	 */
+	async openGit(
+		repoName: string,
+		mode: "read" | "write",
+		caller: GitActor | { pushToken: string },
+	): Promise<GitGrant> {
+		const holder =
+			"pushToken" in caller
+				? await this.prPushHolder(repoName, caller.pushToken)
+				: null;
+		const actor = "pushToken" in caller ? null : caller;
+		const need = mode === "write" ? "repos.write" : "repos.read";
+		if (actor && !actor.permissions.has(need)) {
+			throw new Problem(
+				403,
+				`This needs the ${need} permission. Use a token that carries it.`,
+			);
 		}
 		const repoRow = await this.requireRepo(repoName);
+		if (holder) {
+			const pr = await this.requirePr(repoName, holder.number);
+			if (pr.status !== "open")
+				throw conflict(`Pull request #${pr.number} is ${pr.status}.`);
+		}
 		const minted = await withRepo(this.artifacts, repoName, async (r) => {
 			const [info, tok] = await Promise.all([
 				r.info(),
-				r.createToken("write", PUSH_TOKEN_TTL_SECONDS),
+				r.createToken(
+					mode,
+					mode === "write"
+						? PUSH_TOKEN_TTL_SECONDS
+						: READ_TOKEN_TTL_SECONDS,
+				),
 			]);
 			return {
 				remote: repoRow.remote || info.remote || "",
 				artifactsToken: tokenSecret(tok),
-				artifactsTokenId: tok.id,
+				artifactsTokenId: mode === "write" ? tok.id : null,
 			};
 		});
 		return {
 			...minted,
-			ref: prRef(number),
-			userId: row.userId,
-			via: row.via,
+			userId: holder?.userId ?? actor!.userId,
+			via: holder?.via ?? actor!.via,
+			refuse: async (commands) =>
+				holder
+					? refusal(commands, prRef(holder.number))
+					: this.refusePush(repoRow, actor!, commands),
 		};
 	}
 
-	async completePrPush(input: {
+	/** Why a person can't push these updates, or null when they can. */
+	private async refusePush(
+		repoRow: typeof repos.$inferSelect,
+		actor: GitActor,
+		commands: readonly ReceivePackCommand[],
+	): Promise<string | null> {
+		const { name, defaultBranch } = repoRow;
+		const maintainer =
+			(await this.resolveAccess(name, actor)) === "maintainer";
+		const numbers: number[] = [];
+		for (const command of commands) {
+			const { ref } = command;
+			const number = Number(/^refs\/pr\/(\d{1,7})\/head$/.exec(ref)?.[1]);
+			if (number) {
+				const refused = refusal([command], ref);
+				if (refused !== null) return refused;
+				const [pr] = await this.db
+					.select()
+					.from(pullRequests)
+					.where(
+						and(
+							eq(pullRequests.repo, name),
+							eq(pullRequests.number, number),
+						),
+					);
+				if (!pr) return `There's no pull request #${number}.`;
+				if (pr.status !== "open")
+					return `Pull request #${number} is ${pr.status}.`;
+				if (pr.authorId !== actor.userId && !maintainer)
+					return `Only its author or a maintainer can push to pull request #${number}.`;
+				numbers.push(number);
+				continue;
+			}
+			if (!/^refs\/(heads|tags)\/./.test(ref))
+				return `${ref} can't be pushed. Push to a branch, a tag or refs/pr/<number>/head.`;
+			if (!maintainer)
+				return `Only maintainers can push to ${ref}. Open a pull request and push to refs/pr/<number>/head.`;
+			if (ref !== `refs/heads/${defaultBranch}`) continue;
+			if (command.new === ZERO)
+				return `${defaultBranch} is the default branch and can't be deleted.`;
+			const guarded =
+				repoRow.requiredApprovals > 0 ||
+				parseJsonArray(repoRow.requiredChecks).length > 0;
+			// The first push is how a repository gets its code.
+			if (
+				guarded &&
+				(await branchTip(this.artifacts, name, defaultBranch)) !== null
+			)
+				return `${defaultBranch} needs approvals or checks, so it doesn't take direct pushes. Open a pull request, or have an admin set both to none in the repository's settings.`;
+		}
+		// Whoever pushes to a pull request can't also approve it.
+		const now = this.isoNow();
+		for (const number of numbers) {
+			await this.db
+				.insert(prPushers)
+				.values({
+					repo: name,
+					number,
+					credentialId: actor.credentialId,
+					userId: actor.userId,
+					via: actor.via,
+					firstAt: now,
+					lastAt: now,
+				})
+				.onConflictDoUpdate({
+					target: [
+						prPushers.repo,
+						prPushers.number,
+						prPushers.credentialId,
+					],
+					set: { lastAt: now },
+				});
+		}
+		return null;
+	}
+
+	/** Ends a push: its Artifacts token first, then what it changed. */
+	async completePush(input: GitPushed): Promise<void> {
+		const { repo, artifactsTokenId, pushed } = input;
+		if (artifactsTokenId !== null)
+			await withRepo(this.artifacts, repo, (r) =>
+				r.revokeToken(artifactsTokenId),
+			).catch(() => {});
+		for (const { ref, old, new: head } of pushed) {
+			const number = Number(/^refs\/pr\/(\d+)\/head$/.exec(ref)?.[1]);
+			if (number)
+				await this.recordPrPush({
+					repo,
+					number,
+					head,
+					previousHead: old === ZERO ? null : old,
+					actorId: input.userId,
+					via: input.via,
+				});
+		}
+		if (pushed.some(({ ref }) => ref.startsWith("refs/heads/")))
+			await this.db
+				.update(repos)
+				.set({ updatedAt: this.isoNow() })
+				.where(eq(repos.name, repo));
+	}
+
+	private async recordPrPush(input: {
 		repo: string;
 		number: number;
-		artifactsTokenId: string;
-		head: string | null;
-		previousHead?: string | null;
-		actorId?: string | null;
-		via?: string | null;
-	}): Promise<{
-		changed: boolean;
-		head: string | null;
+		head: string;
 		previousHead: string | null;
-	}> {
-		await withRepo(this.artifacts, input.repo, (r) =>
-			r.revokeToken(input.artifactsTokenId),
-		).catch(() => {});
-
+		actorId: string;
+		via: string;
+	}): Promise<void> {
 		const pr = await this.requirePr(input.repo, input.number);
-		if (!input.head || pr.status !== "open") {
-			return { changed: false, head: pr.head, previousHead: pr.head };
-		}
+		if (pr.status !== "open") return;
 
 		let nextHead = input.head;
-		if (
-			input.previousHead !== undefined &&
-			input.previousHead !== pr.head
-		) {
+		if (input.previousHead !== pr.head) {
 			const live = await this.resolvePrRefHead(input.repo, input.number);
 			if (live) nextHead = live;
 		}
-
-		if (nextHead === pr.head) {
-			return { changed: false, head: pr.head, previousHead: pr.head };
-		}
+		if (nextHead === pr.head) return;
 
 		const now = this.isoNow();
 		await this.db.batch([
@@ -1887,8 +2007,8 @@ export class GitService {
 				repo: input.repo,
 				number: input.number,
 				kind: "pushed",
-				actorId: input.actorId ?? null,
-				via: input.via ?? null,
+				actorId: input.actorId,
+				via: input.via,
 				head: nextHead,
 				detail: "",
 				createdAt: now,
@@ -1902,8 +2022,6 @@ export class GitService {
 				at: now,
 			}),
 		]);
-
-		return { changed: true, head: nextHead, previousHead: pr.head };
 	}
 
 	// --- Checks & Core Ports ---

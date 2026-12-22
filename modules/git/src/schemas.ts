@@ -16,8 +16,8 @@ export const DEFAULT_CHANGES_LIMIT = 50;
 export const MAX_CHANGES_LIMIT = 100;
 
 export const prRef = (number: number) => `refs/pr/${number}/head`;
-export const prPushPath = (repo: string, number: number) =>
-	`/api/repos/${repo}/prs/${number}/git`;
+/** Where Git clones a repository from and pushes to. */
+export const gitPath = (repo: string) => `/api/git/${repo}.git`;
 
 export const isSafeRepoPath = (path: string): boolean =>
 	path.length > 0 &&
@@ -147,7 +147,13 @@ export const RepoOverviewSchema = t.Object({
 	name: t.String(),
 	description: t.String(),
 	defaultBranch: t.String(),
-	remote: t.String(),
+	remote: t.String({
+		description: "The repository's own address in Artifacts.",
+	}),
+	cloneUrl: t.String({
+		description:
+			"Clone from and push to this, with an access token as the password.",
+	}),
 	access: RepoAccessSchema,
 	mainCommit: t.Union([t.String(), t.Null()]),
 	openPrs: t.Integer(),

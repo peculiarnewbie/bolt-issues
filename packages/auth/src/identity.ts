@@ -3,6 +3,7 @@ import type { DrizzleD1Database } from "drizzle-orm/d1";
 import type { Refusal, Role } from "@bolt-issues/api";
 import { users } from "@bolt-issues/core";
 import { normalEmail } from "./config";
+import { identities } from "./auth-sql";
 import type { Admitted } from "./policy";
 
 /** An account another system has already verified. */
@@ -54,9 +55,21 @@ export async function admitIdentity(
 			? "admin"
 			: otherwise);
 	const read = async () =>
-		(await db.select().from(users).where(eq(users.id, id)))[0];
-	let user = await read();
-	if (!user) {
+		(
+			await db
+				.select({ user: users, linked: identities.subject })
+				.from(users)
+				.leftJoin(
+					identities,
+					and(
+						eq(identities.userId, users.id),
+						eq(identities.provider, identity.issuer),
+					),
+				)
+				.where(eq(users.id, id))
+		)[0];
+	let found = await read();
+	if (!found) {
 		await db
 			.insert(users)
 			.values({
@@ -68,18 +81,31 @@ export async function admitIdentity(
 				createdAt: options.now().toISOString(),
 			})
 			.onConflictDoNothing();
-		user = await read();
-		if (!user)
+		found = await read();
+		if (!found)
 			return {
 				refused:
 					`${email} belongs to another account here. Ask the ` +
 					"operator to check this deployment's people.",
 			};
 	}
+	const { user } = found;
 	if (user.disabledAt)
 		return {
 			refused: `The account for ${email} is turned off. Ask an admin.`,
 		};
+	// The id is a hash, so this is the only way back to the account.
+	if (found.linked === null && identity.kind === "person")
+		await db
+			.insert(identities)
+			.values({
+				provider: identity.issuer,
+				subject: identity.subject,
+				userId: id,
+				email,
+				createdAt: options.now().toISOString(),
+			})
+			.onConflictDoNothing();
 
 	const next = {
 		email,
@@ -106,4 +132,19 @@ export async function admitIdentity(
 	)
 		await db.update(users).set(next).where(eq(users.id, id));
 	return { userId: id, role: next.role };
+}
+
+/** The other system's id for a person here, once they've called. */
+export async function subjectOf(
+	db: DrizzleD1Database,
+	issuer: string,
+	userId: string,
+): Promise<string | null> {
+	const [row] = await db
+		.select({ subject: identities.subject })
+		.from(identities)
+		.where(
+			and(eq(identities.userId, userId), eq(identities.provider, issuer)),
+		);
+	return row?.subject ?? null;
 }

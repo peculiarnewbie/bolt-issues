@@ -48,7 +48,7 @@ export default {
 			}
 			if (
 				path.startsWith("/api/v1/") &&
-				!/^\/api\/v1\/(?:me|meta|people(?:\/.*)?)$/.test(path)
+				!/^\/api\/v1\/(?:me(?:\/.*)?|meta|people(?:\/.*)?)$/.test(path)
 			) {
 				return problem(
 					404,

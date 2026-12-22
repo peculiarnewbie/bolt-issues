@@ -42,6 +42,7 @@ const icons = {
 	check: "M5 13l4 4L19 7",
 	blame: "M4 6h6M4 12h6M4 18h6M14 6h6M14 12h6M14 18h6",
 	refresh: "M21 12a9 9 0 1 1-2.6-6.4L21 8m0-5v5h-5",
+	key: "M21 3l-9.5 9.5M16 8l3 3M11 15.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0z",
 	code: "M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16",
 };
 export function Icon(props: { name: keyof typeof icons }) {

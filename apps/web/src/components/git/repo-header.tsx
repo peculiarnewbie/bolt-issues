@@ -35,7 +35,7 @@ export function RepoHeader() {
 	};
 
 	const copyRemote = async () => {
-		const remote = ctx.overview()?.remote;
+		const remote = ctx.overview()?.cloneUrl;
 		if (!remote) return;
 		try {
 			await navigator.clipboard.writeText(remote);
@@ -99,15 +99,15 @@ export function RepoHeader() {
 							>
 								updated {formatRelativeTime(ov().updatedAt)}
 							</span>
-							<Show when={ov().remote}>
+							<Show when={ov().cloneUrl}>
 								<Button
 									size="small"
 									variant="ghost"
 									onClick={copyRemote}
-									title={ov().remote}
+									title={ov().cloneUrl}
 								>
 									<Icon name={copied() ? "check" : "copy"} />
-									{copied() ? "Copied URL" : "Copy remote"}
+									{copied() ? "Copied URL" : "Copy clone URL"}
 								</Button>
 							</Show>
 						</div>

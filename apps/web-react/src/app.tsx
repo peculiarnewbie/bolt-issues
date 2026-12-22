@@ -20,6 +20,7 @@ import {
 } from "./pages/fallback";
 import { HomePage } from "./pages/home";
 import { SignInPage } from "./pages/sign-in";
+import { TokensPage } from "./pages/tokens";
 import { Button, Notice, Spinner } from "./ui";
 
 registerGitModule();
@@ -153,6 +154,8 @@ export function AppShell() {
 						initialError={appMatch.error}
 					/>
 				);
+			case "tokens":
+				return <RequireAuth>{() => <TokensPage />}</RequireAuth>;
 			case "welcome":
 				return <WelcomeFallbackPage />;
 			case "docs":

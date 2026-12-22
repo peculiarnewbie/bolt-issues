@@ -1,9 +1,14 @@
 import { Elysia, t, type AnyElysia } from "elysia";
 import { openapi } from "@elysia/openapi";
 import { createAuth, operations, createProblems } from "@bolt-issues/api";
-import { getPerson, peopleRoutes, signInRoutes } from "@bolt-issues/auth";
+import {
+	getPerson,
+	peopleRoutes,
+	signInRoutes,
+	tokenRoutes,
+} from "@bolt-issues/auth";
 import { authServices } from "./auth-config";
-import { authenticate, signIn } from "./sign-in";
+import { authenticate, signIn, tokenContext } from "./sign-in";
 import { services } from "./services";
 
 // No runtime `cloudflare:*` imports in this file or anything it imports:
@@ -15,6 +20,10 @@ const people = authServices(services);
 function directory() {
 	const current = services();
 	return { db: current.db, config: signIn(current).people };
+}
+function tokenServices() {
+	const current = services();
+	return { db: current.db, config: tokenContext(current) };
 }
 const op = operations("meta");
 
@@ -35,6 +44,7 @@ export function application<Routes extends AnyElysia>(
 		.use(auth)
 		.use(routes)
 		.use(peopleRoutes(auth, directory, issues))
+		.use(tokenRoutes(auth, tokenServices))
 		.get(
 			"/meta",
 			{

@@ -13,10 +13,10 @@ import {
 	gitMigrations,
 	GitService,
 	handleGitArtifacts,
-	handlePrGitProxy,
+	gitTarget,
+	handleGitProxy,
 	parseReceivePackCommands,
 	parseRefAdvertisement,
-	prGitTarget,
 	prPushTokens,
 	refusal,
 	type GitActor,
@@ -51,6 +51,38 @@ async function setup() {
 
 const pkt = (line: string) =>
 	`${(line.length + 4).toString(16).padStart(4, "0")}${line}`;
+
+/** One Git request, as `git` sends it, from an already known caller. */
+const sendGit = (
+	git: GitService,
+	body: string,
+	options: {
+		caller: GitActor | { pushToken: string };
+		fetch: (request: Request) => Promise<Response>;
+		service?: string;
+		headers?: Record<string, string>;
+	},
+) => {
+	const name = options.service ?? "git-receive-pack";
+	const url = `https://git.example/api/git/web.git/${name}`;
+	return handleGitProxy(
+		new Request(url, {
+			method: "POST",
+			headers: {
+				authorization: `Basic ${btoa("git:secret")}`,
+				"content-type": `application/x-${name}-request`,
+				...options.headers,
+			},
+			body,
+		}),
+		gitTarget(new URL(url).pathname)!,
+		{
+			open: ({ repo, mode }) => git.openGit(repo, mode, options.caller),
+			complete: (input) => git.completePush(input),
+			fetch: options.fetch,
+		},
+	);
+};
 
 describe("repositories, settings, and contributors", () => {
 	test("creates repos, validates names, manages settings and contributors", async () => {
@@ -505,7 +537,7 @@ describe("pull requests, head-pinned reviews, self-approval, readiness, and inbo
 	});
 });
 
-describe("scoped push proxy", () => {
+describe("Git address", () => {
 	test("enforces refs/pr/<n>/head only, revokes Artifacts write token, and updates PR head", async () => {
 		const { service, artifacts, db } = await setup();
 		await service.createRepo(admin, { name: "web" });
@@ -521,7 +553,7 @@ describe("scoped push proxy", () => {
 			"https://git.example",
 		);
 		expect(cred.mode).toBe("write");
-		expect(cred.remote).toBe("https://git.example/api/repos/web/prs/1/git");
+		expect(cred.remote).toBe("https://git.example/api/git/web.git");
 		expect(cred.token.startsWith("bolt_pr_")).toBe(true);
 
 		// Token is stored hashed only
@@ -545,42 +577,21 @@ describe("scoped push proxy", () => {
 			});
 		};
 
-		const sendPush = (commandLine: string, token = cred.token) => {
-			const target = prGitTarget(
-				"/api/repos/web/prs/1/git/git-receive-pack",
-			)!;
-			const body = `${pkt(commandLine)}0000PACK_DATA`;
-			return handlePrGitProxy(
-				new Request(
-					"https://git.example/api/repos/web/prs/1/git/git-receive-pack",
-					{
-						method: "POST",
-						headers: {
-							authorization: `Bearer ${token}`,
-							"content-type":
-								"application/x-git-receive-pack-request",
-						},
-						body,
-					},
-				),
-				target,
-				{
-					verify: ({ repo: r, number, token: t }) =>
-						service.verifyPrPushToken(r, number, t),
-					complete: async (input) => {
-						await service.completePrPush(input);
-					},
-					fetch: upstreamFetch,
-				},
-			);
-		};
+		const sendPush = (commandLine: string, token = cred.token) =>
+			sendGit(service, `${pkt(commandLine)}0000PACK_DATA`, {
+				caller: { pushToken: token },
+				fetch: upstreamFetch,
+			});
 
 		// Refusing push to main
 		const mainPush = await sendPush(
 			`${base} ${newHead} refs/heads/main\0report-status\n`,
 		);
-		expect(mainPush.status).toBe(403);
-		expect(await mainPush.text()).toContain("refs/pr/1/head only");
+		// A report, not an HTTP error, so `git push` prints the reason.
+		expect(mainPush.status).toBe(200);
+		expect(await mainPush.text()).toContain(
+			"ng refs/heads/main This pull request takes pushes to refs/pr/1/head only",
+		);
 		expect(forwarded).toHaveLength(0);
 		expect(artifacts.activeTokens("web")).toHaveLength(0);
 
@@ -588,7 +599,6 @@ describe("scoped push proxy", () => {
 		const deletePush = await sendPush(
 			`${base} ${"0".repeat(40)} refs/pr/1/head\0report-status\n`,
 		);
-		expect(deletePush.status).toBe(403);
 		expect(await deletePush.text()).toContain("can't be deleted");
 
 		// Refusing wrong token
@@ -617,6 +627,162 @@ describe("scoped push proxy", () => {
 			["opened", null],
 			["pushed", newHead],
 		]);
+	});
+
+	test("a person's token pushes what their access allows", async () => {
+		const { service, artifacts } = await setup();
+		await service.createRepo(admin, { name: "web" });
+		const sent: string[] = [];
+		const push = (caller: GitActor, ...lines: string[]) =>
+			sendGit(service, `${lines.map(pkt).join("")}0000PACK_DATA`, {
+				caller,
+				fetch: async (req) => {
+					sent.push(req.url);
+					const ok = lines.map((line) =>
+						pkt(`ok ${line.split(" ")[2]!.split("\0")[0]}\n`),
+					);
+					const report = `${pkt("unpack ok\n")}${ok.join("")}0000`;
+					return new Response(`${pkt(`\x01${report}`)}0000`);
+				},
+			});
+		const zero = "0".repeat(40);
+		const a = "a".repeat(40);
+		const b = "b".repeat(40);
+		const caps = "\0report-status-v2 side-band-64k\n";
+		const refused = async (answer: Promise<Response>, why: string) => {
+			const { status, text } = await answer.then(async (r) => ({
+				status: r.status,
+				text: await r.text(),
+			}));
+			expect(text).toContain(why);
+			// Before the push is read it's an HTTP error, after it a report.
+			if (status !== 403) expect(text).toContain("ng refs/");
+		};
+
+		// A read-only token stays read-only, even on its owner's repository.
+		const readOnly: GitActor = {
+			...admin,
+			permissions: new Set(["repos.read"]),
+		};
+		await refused(
+			push(readOnly, `${zero} ${a} refs/heads/main${caps}`),
+			"repos.write",
+		);
+		await refused(
+			push(jane, `${zero} ${a} refs/heads/main${caps}`),
+			"Only maintainers",
+		);
+		expect(sent).toHaveLength(0);
+
+		// An empty repository takes its first commits directly.
+		const first = await push(admin, `${zero} ${a} refs/heads/main${caps}`);
+		expect(first.status).toBe(200);
+		expect(sent).toEqual([
+			`${artifacts.repo("web").remote}/git-receive-pack`,
+		]);
+		const base = artifacts.repo("web").commit({ "a.txt": "a\n" }, "Init");
+
+		// After that the default branch follows its merge settings.
+		await refused(
+			push(admin, `${base} ${b} refs/heads/main${caps}`),
+			"doesn't take direct pushes",
+		);
+		await refused(
+			push(
+				admin,
+				`${zero} ${b} refs/heads/next${caps}`,
+				`${base} ${b} refs/heads/main\n`,
+			),
+			"doesn't take direct pushes",
+		);
+		await service.updateRepoSettings(admin, "web", {
+			requiredApprovals: 0,
+		});
+		expect(
+			(await push(admin, `${base} ${b} refs/heads/main${caps}`)).status,
+		).toBe(200);
+		await refused(
+			push(admin, `${base} ${zero} refs/heads/main${caps}`),
+			"can't be deleted",
+		);
+		await refused(
+			push(admin, `${zero} ${b} refs/hidden/x${caps}`),
+			"can't be pushed",
+		);
+
+		// Pull requests take pushes from their author and maintainers.
+		await service.createPullRequest(jane, "web", { title: "Change" });
+		await refused(
+			push(sam, `${zero} ${b} refs/pr/1/head${caps}`),
+			"Only its author",
+		);
+		await refused(
+			push(jane, `${zero} ${b} refs/pr/9/head${caps}`),
+			"no pull request #9",
+		);
+		expect(
+			(await push(jane, `${zero} ${b} refs/pr/1/head${caps}`)).status,
+		).toBe(200);
+		expect((await service.getPullRequest("web", 1)).head).toBe(b);
+		expect(artifacts.activeTokens("web")).toHaveLength(0);
+
+		// The credential that pushed can't approve.
+		await service.addContributor(admin, "web", {
+			userId: jane.userId,
+			role: "maintainer",
+		});
+		await expect(
+			service.submitPrReview(jane, "web", 1, {
+				verdict: "approve",
+				head: b,
+			}),
+		).rejects.toMatchObject({ status: 403 });
+	});
+
+	test("clones stream through with a read token, and a turned-off person's push credential stops", async () => {
+		const { service, artifacts, d1 } = await setup();
+		await service.createRepo(admin, { name: "web" });
+		artifacts.repo("web").commit({ "a.txt": "a\n" }, "Init");
+		let seen: Request | undefined;
+		const fetch = async (req: Request) => {
+			seen = req;
+			return new Response("PACK", {
+				headers: {
+					"content-type": "application/x-git-upload-pack-result",
+					"set-cookie": "no=1",
+				},
+			});
+		};
+		const clone = await sendGit(service, "0000", {
+			caller: viewer,
+			fetch,
+			service: "git-upload-pack",
+			headers: { "git-protocol": "version=2", cookie: "session=1" },
+		});
+		expect(await clone.text()).toBe("PACK");
+		expect(clone.headers.get("set-cookie")).toBeNull();
+		expect(seen!.headers.get("git-protocol")).toBe("version=2");
+		expect(seen!.headers.get("cookie")).toBeNull();
+		expect(seen!.headers.get("authorization")).toStartWith("Bearer art_");
+
+		await service.createPullRequest(admin, "web", { title: "Change" });
+		const { token } = await service.createPrCredential(
+			admin,
+			"web",
+			1,
+			"write",
+			"https://git.example",
+		);
+		await service.openGit("web", "write", { pushToken: token });
+		await d1
+			.prepare(
+				"INSERT INTO users (id, email, name, role, created_at, disabled_at) VALUES (?, 'a@example.com', 'A', 'admin', '', 'now')",
+			)
+			.bind(admin.userId)
+			.run();
+		await expect(
+			service.openGit("web", "write", { pushToken: token }),
+		).rejects.toMatchObject({ status: 401 });
 	});
 
 	test("parses pkt-lines and ref advertisements accurately", () => {

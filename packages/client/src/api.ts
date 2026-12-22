@@ -116,6 +116,32 @@ export type Me = Person & {
 	permissions: string[];
 };
 
+export type AccessToken = {
+	id: string;
+	name: string;
+	scopes: string[];
+	createdAt: string;
+	expiresAt: string;
+	lastUsedAt: string | null;
+};
+
+export type AccessTokens = {
+	tokens: AccessToken[];
+	/** The permissions this person can give a token. */
+	grantable: { name: string; description: string }[];
+	/** Why tokens are off here, when they are. */
+	unavailable?: string;
+};
+
+/** What the tokens page offers for how long a token lasts. */
+export const TOKEN_LIFETIMES = [
+	{ days: 7, label: "7 days" },
+	{ days: 30, label: "30 days" },
+	{ days: 90, label: "90 days" },
+	{ days: 365, label: "1 year" },
+] as const;
+export const DEFAULT_TOKEN_DAYS = 90;
+
 export type Meta = {
 	name: string;
 	modules: string[];
@@ -305,6 +331,37 @@ export function createApiClient(origin?: string, fetchImpl?: typeof fetch) {
 		getMeta: () => call<Meta>("/api/v1/meta"),
 		getMe: () => call<Me>("/api/v1/me"),
 		getPeople: () => call<{ people: Person[] }>("/api/v1/people"),
+		listTokens: () => call<AccessTokens>("/api/v1/me/tokens"),
+		/**
+		 * Makes a token and returns it, this once. A retry after a lost
+		 * answer can't show it again.
+		 */
+		createToken: async (
+			input: { name: string; scopes: string[]; expiresInDays: number },
+			options?: MutationHeaders,
+		): Promise<{ name: string; token: string }> => {
+			const { name, token } = saved(
+				await call<AccessToken & { token: string | null }>(
+					"/api/v1/me/tokens",
+					{
+						method: "POST",
+						body: input,
+						...(options && { headers: options.headers }),
+					},
+				),
+			);
+			if (token === null)
+				throw new Error(
+					`The token ${name} was made, but the answer was lost. ` +
+						"Reload, revoke it and make another.",
+				);
+			return { name, token };
+		},
+		revokeToken: (id: string, options?: MutationHeaders) =>
+			call<{ ok: boolean }>(`/api/v1/me/tokens/${enc(id)}`, {
+				method: "DELETE",
+				...(options && { headers: options.headers }),
+			}),
 		listTeams: (overview?: boolean) =>
 			call<TeamOverview[]>("/api/v1/teams", {
 				query: overview !== undefined ? { overview } : {},
@@ -478,7 +535,9 @@ export function createSessionStore(options: {
 	workspaceOrigin?: string | null;
 	fetchMe: () => Promise<{ data: Me | null; status: number }>;
 	/** Its `url`, if any, is where the host finishes signing out. */
-	postSignOut: () => Promise<{ data: { ok?: boolean; url?: string } | null } | void>;
+	postSignOut: () => Promise<{
+		data: { ok?: boolean; url?: string } | null;
+	} | void>;
 	forgetCaches: (owner: string) => Promise<void>;
 	storage?: StorageLike | null;
 	onUnauthorized?: () => void;

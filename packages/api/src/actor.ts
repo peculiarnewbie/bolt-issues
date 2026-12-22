@@ -9,18 +9,25 @@ export type Actor = {
 	permissions: ReadonlySet<Permission>;
 	/**
 	 * The client the call came through, recorded with every write: `web`,
-	 * `cli`, or an OAuth client's name such as `Executor`.
+	 * `token`, or an OAuth client's name such as `Executor`.
 	 */
 	via: string;
 	/** The session or token, for the audit trail and for revoking it. */
 	credential: { kind: "session" | "token"; id: string };
+	/** The token's name, recorded with its writes. A lease's label wins. */
+	label?: string;
 };
 
 /** A request's actor, and a refreshed session cookie to send back. */
 export type Authenticated = { actor: Actor; setCookie?: string };
 
 /** A known account this deployment won't let in, and what to do about it. */
-export type Refusal = { actor?: undefined; refused: string };
+export type Refusal = {
+	actor?: undefined;
+	refused: string;
+	/** 401 for a dead token, 503 when it couldn't be checked, else 403. */
+	status?: 401 | 403 | 503;
+};
 
 /**
  * Finds the actor for a request from its cookie or `Authorization`

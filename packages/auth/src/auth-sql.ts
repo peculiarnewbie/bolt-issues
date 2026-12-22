@@ -1,3 +1,4 @@
+import type { Permission } from "@bolt-issues/api";
 import {
 	index,
 	integer,
@@ -63,3 +64,28 @@ export const emailCodes = sqliteTable("email_codes", {
 	windowStart: text("window_start").notNull(),
 	sentAt: text("sent_at").notNull(),
 });
+
+/**
+ * A person's access token, for agents, scripts and Git. Only a hash of it
+ * is stored. The person's role and account are read on every use.
+ */
+export const tokens = sqliteTable(
+	"tokens",
+	{
+		id: text("id").primaryKey(),
+		/** SHA-256 of the token, which is 256 random bits. */
+		hash: text("hash").notNull().unique(),
+		userId: text("user_id").notNull(),
+		/** What the token is for. Recorded with what it writes. */
+		name: text("name").notNull(),
+		/** The permissions it may use, as a JSON array. */
+		scopes: text("scopes", { mode: "json" })
+			.$type<Permission[]>()
+			.notNull(),
+		createdAt: text("created_at").notNull(),
+		expiresAt: text("expires_at").notNull(),
+		/** Moved forward every few minutes at most, not on every use. */
+		lastUsedAt: text("last_used_at"),
+	},
+	(t) => [index("tokens_user_idx").on(t.userId)],
+);

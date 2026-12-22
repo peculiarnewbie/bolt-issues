@@ -143,7 +143,8 @@ Changing `AUTH_SECRET` later signs everyone out.
 ### Option: Cloudflare Access
 
 Access stops every request before it reaches the app. This adapter admits
-one owner and optional read-only agents. Git clients can't push through it.
+one owner and optional read-only agents. Agents that write, and Git, need
+[one more step](#agents-and-git-behind-access).
 
 Use the exact production hostname shown by Cloudflare. Create or reuse a
 [self-hosted Access application](https://developers.cloudflare.com/workers/configuration/cloudflare-access/)
@@ -241,6 +242,29 @@ JSON object. The adapter rejects the method before validation. At the end,
 remove the test policy, remove the client ID on upgrade, delete the temporary
 token with `bun run cf zero-trust access service-tokens delete TOKEN_UUID`
 and delete its local secret file. Recheck anonymous denial.
+
+#### Agents and Git behind Access
+
+An [access token](sign-in.md#access-tokens) says who is calling, but Access
+still stops the request first. There are two ways through:
+
+- **An agent that can set headers** sends its Access service token's two
+  headers together with `Authorization: Bearer TOKEN`. The access token
+  decides what it may do, so its service token doesn't need to be in
+  `access.readers`. It does need a Service Auth policy.
+- **Git** only sends a username and password. In the Access application, open
+  **Destinations**, then **Public path overrides**, and
+  [add the pattern](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/#make-specific-paths-public)
+  `/api/git/*`. The app then asks for an access token there itself, and answers 401 to
+  everything else.
+
+Leave every other path protected. After adding the override, check that
+`git ls-remote https://HOSTNAME/api/git/web.git` asks for a password, and that
+`/api/v1/me` still goes to Access. Access doesn't log requests to public paths.
+
+Pushes pass through the Worker, so one push can't be larger than your
+Cloudflare plan's [request body limit](https://developers.cloudflare.com/workers/platform/limits/)
+(100 MB on Free and Pro).
 
 ## 3. Check and deploy
 

@@ -182,6 +182,7 @@ export type AppRouteMatch =
 			returnTo: string | undefined;
 			error: string | undefined;
 	  }
+	| { kind: "tokens" }
 	| { kind: "welcome" }
 	| { kind: "docs"; topic: string | undefined }
 	| { kind: "issue"; key: string; team: string; number: number }
@@ -205,6 +206,7 @@ export function matchAppRoute(
 			error: params.get("error") ?? undefined,
 		};
 	}
+	if (clean === "/tokens") return { kind: "tokens" };
 	if (clean === "/welcome") return { kind: "welcome" };
 	if (clean === "/docs") return { kind: "docs", topic: undefined };
 	if (clean.startsWith("/docs/")) {

@@ -62,6 +62,7 @@ export type RepoOverview = {
 	description: string;
 	defaultBranch: string;
 	remote: string;
+	cloneUrl: string;
 	access: RepoAccess;
 	mainCommit: string | null;
 	openPrs: number;

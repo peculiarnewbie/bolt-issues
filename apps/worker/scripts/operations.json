@@ -1,11 +1,14 @@
 {
 	"shared": [
+		"createToken",
 		"getMe",
 		"getMeta",
 		"invitePerson",
 		"listInvites",
 		"listPeople",
+		"listTokens",
 		"removeInvite",
+		"revokeToken",
 		"updatePerson"
 	],
 	"issues": [

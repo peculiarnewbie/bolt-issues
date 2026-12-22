@@ -219,6 +219,26 @@ export async function checkBrowser(base, profile) {
 			await fill("Name", "Jane");
 			await click("Sign in locally");
 			await see("Create your first issue team");
+			// A token works outside the browser until it's revoked.
+			await link("Access tokens");
+			await fill("Name", "Build agent");
+			await click("Create token");
+			await page.getByText(/^Choose at least one permission/).waitFor();
+			await page.getByRole("checkbox", { name: /issues\.read/ }).check();
+			await click("Create token");
+			const token = await page.locator(".token-secret").innerText();
+			const asAgent = () =>
+				fetch(new URL("/api/v1/me", base), {
+					headers: { authorization: "Bearer " + token },
+				});
+			const agent = await (await asAgent()).json();
+			assert.equal(agent.label, "Build agent");
+			assert.deepEqual(agent.permissions, ["issues.read"]);
+			await click("Done");
+			page.once("dialog", (dialog) => dialog.accept());
+			await click("Revoke Build agent");
+			await see("No tokens yet");
+			assert.equal((await asAgent()).status, 401);
 			await link("Documentation");
 			await link("Open workspace");
 			// Uppercase keys must remain reachable beside the lowercase site routes.

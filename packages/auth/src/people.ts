@@ -14,6 +14,7 @@ import {
 import { invites } from "./auth-sql";
 import { normalEmail, type AuthConfig } from "./config";
 import { endSessionsOf } from "./sessions";
+import { endTokensOf } from "./tokens";
 
 type Db = DrizzleD1Database;
 
@@ -62,7 +63,7 @@ export async function getPerson(db: Db, id: string): Promise<Person> {
 
 /**
  * Changes a person's role, or turns their account off or on. Turning it
- * off ends their sessions. The owner stays an admin, and there's always
+ * off ends their sessions and deletes their tokens. The owner stays an admin, and there's always
  * at least one active admin.
  */
 export async function updatePerson(
@@ -114,7 +115,9 @@ export async function updatePerson(
 		receipt,
 		[
 			db.update(users).set(set).where(eq(users.id, id)),
-			...(disabled && !person.disabled ? [endSessionsOf(db, id)] : []),
+			...(disabled && !person.disabled
+				? [endSessionsOf(db, id), endTokensOf(db, id)]
+				: []),
 		],
 		result,
 	);

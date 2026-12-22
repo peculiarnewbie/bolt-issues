@@ -1,6 +1,7 @@
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 import {
 	permissionsFor,
+	type Authenticate,
 	type Authenticated,
 	type Services,
 } from "@bolt-issues/api";
@@ -8,10 +9,12 @@ import {
 	admitIdentity,
 	fromAnotherSite,
 	identityUserId,
+	type Recheck,
 	type SignInAdapter,
 } from "@bolt-issues/auth";
 import { accessPolicy, type AccessPolicy } from "./access-policy";
 import type { Env } from "./env";
+import { GIT_BASE_PATH } from "./git-path";
 import { permissionTable } from "./grants";
 
 const verified = new WeakMap<Request, Authenticated>();
@@ -39,10 +42,23 @@ export function accessGate(
 	return async (
 		services: Services<Env>,
 		request: Request,
+		token?: () => ReturnType<Authenticate>,
 	): Promise<Response | undefined> => {
 		const url = new URL(request.url);
 		const jwt = request.headers.get("Cf-Access-Jwt-Assertion");
-		if (url.origin !== "https://" + policy.hostname || !jwt)
+		if (url.origin !== "https://" + policy.hostname)
+			return deny(401, "Sign in through the configured Access hostname.");
+		// Access stops requests at its edge, so what gets here without its
+		// assertion came through a path the operator made public. Git asks
+		// for a credential itself; anything else has to bring a live token.
+		if (url.pathname.startsWith(GIT_BASE_PATH)) return;
+		const caller = await token?.();
+		if (caller && !url.pathname.startsWith("/api/auth/")) {
+			if ("refused" in caller)
+				return deny(caller.status ?? 403, caller.refused);
+			return;
+		}
+		if (!jwt)
 			return deny(401, "Sign in through the configured Access hostname.");
 		const write = !["GET", "HEAD", "OPTIONS"].includes(request.method);
 		const socket =
@@ -154,12 +170,19 @@ export function accessSignIn(
 	const policy = accessPolicy(JSON.parse(value));
 	return {
 		methods: ["access"],
-		gate: (request) => (gate ??= accessGate(policy))(services, request),
+		gate: (request, token) =>
+			(gate ??= accessGate(policy))(services, request, token),
 		authenticate: (request) => Promise.resolve(accessActor(request)),
 		people: {
 			now: () => new Date(),
 			ownerEmail: policy.ownerEmail,
 			managedBy: { name: "Cloudflare Access", roles: true },
+		},
+		async recheck({ email }): Promise<Recheck> {
+			if (email === policy.ownerEmail) return {};
+			return {
+				refused: `Cloudflare Access no longer admits ${email}. Ask the deployment owner.`,
+			};
 		},
 	};
 }

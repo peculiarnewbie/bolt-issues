@@ -164,6 +164,8 @@ describe("router helpers", () => {
 			kind: "docs",
 			topic: "agents",
 		});
+		expect(matchAppRoute("/tokens")).toEqual({ kind: "tokens" });
+		expect(matchAppRoute("/TOKENS")).toMatchObject({ kind: "team" });
 		expect(matchAppRoute("/welcome")).toEqual({ kind: "welcome" });
 		expect(matchAppRoute("/unknown/deep/path")).toEqual({
 			kind: "not-found",

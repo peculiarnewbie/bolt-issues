@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TeamRouteImport } from './routes/$team'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as TokensRouteImport } from './routes/tokens'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsTopicRouteImport } from './routes/docs.$topic'
@@ -38,6 +39,11 @@ const TeamRoute = TeamRouteImport.update({
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TokensRoute = TokensRouteImport.update({
+  id: '/tokens',
+  path: '/tokens',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WelcomeRoute = WelcomeRouteImport.update({
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$team': typeof TeamRoute
   '/sign-in': typeof SignInRoute
+  '/tokens': typeof TokensRoute
   '/welcome': typeof WelcomeRoute
   '/docs/$topic': typeof DocsTopicRoute
   '/issue/$key': typeof IssueKeyRoute
@@ -122,6 +129,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$team': typeof TeamRoute
   '/sign-in': typeof SignInRoute
+  '/tokens': typeof TokensRoute
   '/welcome': typeof WelcomeRoute
   '/docs/$topic': typeof DocsTopicRoute
   '/issue/$key': typeof IssueKeyRoute
@@ -139,6 +147,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$team': typeof TeamRoute
   '/sign-in': typeof SignInRoute
+  '/tokens': typeof TokensRoute
   '/welcome': typeof WelcomeRoute
   '/docs/$topic': typeof DocsTopicRoute
   '/issue/$key': typeof IssueKeyRoute
@@ -158,6 +167,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$team'
     | '/sign-in'
+    | '/tokens'
     | '/welcome'
     | '/docs/$topic'
     | '/issue/$key'
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$team'
     | '/sign-in'
+    | '/tokens'
     | '/welcome'
     | '/docs/$topic'
     | '/issue/$key'
@@ -191,6 +202,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$team'
     | '/sign-in'
+    | '/tokens'
     | '/welcome'
     | '/docs/$topic'
     | '/issue/$key'
@@ -209,6 +221,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   TeamRoute: typeof TeamRoute
   SignInRoute: typeof SignInRoute
+  TokensRoute: typeof TokensRoute
   WelcomeRoute: typeof WelcomeRoute
   DocsTopicRoute: typeof DocsTopicRoute
   IssueKeyRoute: typeof IssueKeyRoute
@@ -238,6 +251,13 @@ declare module '@tanstack/solid-router' {
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tokens': {
+      id: '/tokens'
+      path: '/tokens'
+      fullPath: '/tokens'
+      preLoaderRoute: typeof TokensRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/welcome': {
@@ -353,6 +373,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   TeamRoute: TeamRoute,
   SignInRoute: SignInRoute,
+  TokensRoute: TokensRoute,
   WelcomeRoute: WelcomeRoute,
   DocsTopicRoute: DocsTopicRoute,
   IssueKeyRoute: IssueKeyRoute,

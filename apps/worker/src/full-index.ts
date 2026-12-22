@@ -99,7 +99,7 @@ export default {
 			!issuesEnabled &&
 			path.startsWith("/api/v1/") &&
 			!GIT_V1.test(path) &&
-			!/^\/api\/v1\/(?:me|meta|people(?:\/.*)?)$/.test(path)
+			!/^\/api\/v1\/(?:me(?:\/.*)?|meta|people(?:\/.*)?)$/.test(path)
 		) {
 			return problem(
 				404,

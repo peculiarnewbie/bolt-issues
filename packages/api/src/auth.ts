@@ -12,7 +12,9 @@ export const createAuth = (authenticate: Authenticate) =>
 			async derive({ request, set }) {
 				const found = await authenticate(request);
 				if (found && "refused" in found)
-					return problem(403, { detail: found.refused });
+					return problem(found.status ?? 403, {
+						detail: found.refused,
+					});
 				if (found?.setCookie)
 					set.headers["set-cookie"] = found.setCookie;
 				const actor = found?.actor;

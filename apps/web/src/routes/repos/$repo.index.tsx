@@ -300,7 +300,7 @@ function RepoCodePage() {
 	});
 
 	const cloneCommand = () => {
-		const remote = ctx.overview()?.remote;
+		const remote = ctx.overview()?.cloneUrl;
 		return remote ? `git clone ${remote}` : "";
 	};
 
@@ -401,7 +401,7 @@ function RepoCodePage() {
 							onInput={setFilter}
 						/>
 					</Show>
-					<Show when={ctx.overview()?.remote}>
+					<Show when={ctx.overview()?.cloneUrl}>
 						<Button
 							size="small"
 							onClick={() => setShowClone((v) => !v)}
@@ -415,7 +415,7 @@ function RepoCodePage() {
 
 			<div class="page-body">
 				<div class="git-column">
-					<Show when={showClone() && ctx.overview()?.remote}>
+					<Show when={showClone() && ctx.overview()?.cloneUrl}>
 						<Card title="Clone repository">
 							<div class="stack">
 								<div class="git-code-block">
@@ -441,10 +441,11 @@ function RepoCodePage() {
 									</Button>
 								</div>
 								<p class="git-faint">
-									Remote URL:{" "}
-									<span class="git-mono">
-										{ctx.overview()!.remote}
-									</span>
+									Git asks for a password. Use an{" "}
+									<Link class="text-link" to="/tokens">
+										access token
+									</Link>{" "}
+									with any username.
 								</p>
 							</div>
 						</Card>
@@ -460,14 +461,23 @@ function RepoCodePage() {
 					<Switch>
 						<Match when={isEmptyRepo()}>
 							<Empty title="This repository is empty">
-								Nothing has been pushed to{" "}
-								<strong>{ctx.repo()}</strong> yet.
-								<Show when={ctx.overview()?.remote}>
+								<p>
+									Nothing has been pushed to{" "}
+									<strong>{ctx.repo()}</strong> yet.
+								</p>
+								<Show when={ctx.overview()?.cloneUrl}>
 									<div class="git-code-block">
 										<pre class="git-code-pre">
-											{`git remote add origin ${ctx.overview()!.remote}\ngit push -u origin ${ctx.overview()!.defaultBranch}`}
+											{`git remote add origin ${ctx.overview()!.cloneUrl}\ngit push -u origin ${ctx.overview()!.defaultBranch}`}
 										</pre>
 									</div>
+									<p>
+										Use an{" "}
+										<Link class="text-link" to="/tokens">
+											access token
+										</Link>{" "}
+										with repos.write as the password.
+									</p>
 								</Show>
 							</Empty>
 						</Match>

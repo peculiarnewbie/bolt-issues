@@ -49,8 +49,8 @@ export function RepoLayout(props: {
 	}, [loadOverview]);
 
 	function copyRemote() {
-		if (!overview?.remote || typeof navigator === "undefined") return;
-		void navigator.clipboard?.writeText(overview.remote).then(() => {
+		if (!overview?.cloneUrl || typeof navigator === "undefined") return;
+		void navigator.clipboard?.writeText(overview.cloneUrl).then(() => {
 			setCopied(true);
 			setTimeout(() => setCopied(false), 1800);
 		});
@@ -99,9 +99,11 @@ export function RepoLayout(props: {
 					)
 				}
 			>
-				{overview?.remote && (
+				{overview?.cloneUrl && (
 					<div className="git-clone-box">
-						<code title={overview.remote}>{overview.remote}</code>
+						<code title={overview.cloneUrl}>
+							{overview.cloneUrl}
+						</code>
 						<Button
 							size="small"
 							variant="ghost"

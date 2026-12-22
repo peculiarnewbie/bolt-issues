@@ -12,5 +12,12 @@ export const migrations: readonly Migration[] = [
 			"CREATE INDEX `identities_user_idx` ON `identities` (`user_id`);",
 			"CREATE INDEX `sessions_user_idx` ON `sessions` (`user_id`);"
 		]
+	},
+	{
+		"id": "auth/20261222072802_tokens",
+		"statements": [
+			"CREATE TABLE `tokens` (\n\t`id` text PRIMARY KEY,\n\t`hash` text NOT NULL UNIQUE,\n\t`user_id` text NOT NULL,\n\t`name` text NOT NULL,\n\t`scopes` text NOT NULL,\n\t`created_at` text NOT NULL,\n\t`expires_at` text NOT NULL,\n\t`last_used_at` text\n);",
+			"CREATE INDEX `tokens_user_idx` ON `tokens` (`user_id`);"
+		]
 	}
 ];

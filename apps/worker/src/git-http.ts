@@ -1,10 +1,12 @@
 import type { Services } from "@bolt-issues/api";
+import { Problem } from "@bolt-issues/core";
 import {
 	ARTIFACTS_BASE_PATH,
 	GitService,
 	handleGitArtifacts,
-	handlePrGitProxy,
-	prGitTarget,
+	gitTarget,
+	handleGitProxy,
+	PR_PUSH_TOKEN_PREFIX,
 } from "@bolt-issues/git";
 import { authenticate } from "./sign-in";
 import type { Env } from "./env";
@@ -18,7 +20,8 @@ const problem = (status: number, detail: string) =>
 /**
  * Handles raw Git HTTP endpoints mounted outside Elysia's `/api/v1` router:
  * - `/api/artifacts/*`: authenticated read-only `@cloudflare/artifacts/server` proxy
- * - `/api/repos/:repo/prs/:number/git/*`: token-scoped Git smart-HTTP push proxy
+ * - `/api/git/:repo.git/*`: cloning, fetching and pushing with an access token,
+ *   or with a pull request's push credential. Never with a cookie.
  *
  * Returns `null` when the request path does not belong to these endpoints.
  */
@@ -47,7 +50,7 @@ export async function handleGitRawRequest(
 		return handleGitArtifacts(request, services.env.ARTIFACTS);
 	}
 
-	const target = prGitTarget(pathname);
+	const target = gitTarget(pathname);
 	if (target) {
 		if (!services.env.ARTIFACTS) {
 			return problem(
@@ -60,12 +63,34 @@ export async function handleGitRawRequest(
 			d1: services.env.DB,
 			artifacts: services.env.ARTIFACTS,
 		});
-		return handlePrGitProxy(request, target, {
-			verify: ({ repo, number, token }) =>
-				git.verifyPrPushToken(repo, number, token),
-			complete: async (input) => {
-				await git.completePrPush(input);
+		return handleGitProxy(request, target, {
+			async open({ repo, mode, secret }) {
+				if (secret.startsWith(PR_PUSH_TOKEN_PREFIX))
+					return git.openGit(repo, mode, { pushToken: secret });
+				// Only the credential, as the API takes it, so that a
+				// host's own tokens work here too and its cookies don't.
+				const found = await authenticate(
+					services,
+					new Request(request.url, {
+						headers: { authorization: `Bearer ${secret}` },
+					}),
+				);
+				if (found && "refused" in found)
+					throw new Problem(found.status ?? 403, found.refused);
+				if (!found)
+					throw new Problem(
+						401,
+						"Use an access token as the password.",
+					);
+				const { actor } = found;
+				return git.openGit(repo, mode, {
+					userId: actor.userId,
+					credentialId: actor.credential.id,
+					via: actor.via,
+					permissions: actor.permissions,
+				});
 			},
+			complete: (input) => git.completePush(input),
 			...(upstreamFetch && { fetch: upstreamFetch }),
 		});
 	}

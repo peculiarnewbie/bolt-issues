@@ -454,14 +454,18 @@ only to signed-in people, with a sandboxing CSP and `nosniff`.
   lands within five minutes. A cookie on a write from another site
   (`Sec-Fetch-Site`, else `Origin`) counts as none. One secret,
   `AUTH_SECRET`, gives a separate HKDF-derived key per use (cookies,
-  OAuth state, email codes, tokens).
+  OAuth state, email codes).
 - **Roles** are viewer, member and admin, each holding the permissions
   of the ones before (`issues.read`, `issues.write`, `teams.admin`,
   `people.admin`; modules add theirs). Sign-in lives under `/api/auth`,
   outside the API description; people are managed with `listPeople`,
   `invitePerson` and `updatePerson`, which agents can't call.
-- **Personal access tokens** with scopes, stored as peppered hashes, sent
-  as `Authorization: Bearer`. They're how Executor connects to a
+- **Personal access tokens** with scopes, sent as `Authorization: Bearer`,
+  or as Git's password. The Worker checks them ahead of the sign-in adapter
+  (`apps/worker/src/sign-in.ts`), so they work with all of them. The
+  person's role and account are read on every use. Where accounts live
+  elsewhere, the adapter's `recheck` asks about them every five minutes.
+  Only a person makes and revokes tokens, never a token. They're how Executor connects to a
   self-hosted deployment, because Executor's OAuth discovery URL can't vary
   per instance yet.
 - **Device authorization** (RFC 8628) for `bolt login` and runners.
@@ -477,9 +481,10 @@ only to signed-in people, with a sandboxing CSP and `nosniff`.
 - **Everything else is ours and small**: GitHub and Google sign-in (direct
   calls to their token endpoints), email codes, signed session cookies,
   roles, tokens and the device grant, in `packages/auth` (about 1,600
-  lines with sign-in, sessions and people; tokens and the device grant
-  come next). Tokens are random, stored as peppered HMACs, compared
-  in constant time, and single-use where they should be, using a
+  lines with sign-in, sessions and people; the device grant comes next).
+  Tokens are 256 random bits, stored as plain SHA-256 hashes: nobody can
+  guess one from its hash, and they don't depend on `AUTH_SECRET`. Email
+  codes can be guessed, so theirs are peppered, and single-use through a
   conditional `UPDATE … RETURNING`.
 - **Why not better-auth.** It covers all of this with less of our own
   code, but:
@@ -642,7 +647,5 @@ What the numbers say:
   ahead-of-time compiled routes (about 3.5 kB each). Elysia still pulls
   in TypeBox's type builders and Elysia's own type module at runtime;
   worth a look with Elysia upstream before the bundle grows further.
-- A token's own name should label writes outside a lease (creating an
-  issue, say). `Author.label` carries it once tokens exist.
 - `@tanstack/router-plugin` has no 2.x yet; 1.170 works with Solid Router
   2.0 RC but pulls a second `router-core`. Move when 2.x ships.

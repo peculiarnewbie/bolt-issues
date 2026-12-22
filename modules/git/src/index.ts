@@ -48,18 +48,19 @@ export { migrations as gitMigrations } from "./migrations.generated";
 export { prRange } from "./pr-range";
 export {
 	MAX_COMMAND_BYTES,
-	handlePrGitProxy,
+	gitSecret,
+	gitTarget,
+	handleGitProxy,
 	parseReceivePackCommands,
-	prGitTarget,
-	pushToken,
 	refusal,
 	reportAccepted,
+	type GitGrant,
+	type GitProxyDeps,
+	type GitPushed,
+	type GitTarget,
 	type ParsedCommands,
-	type PrGitProxyDeps,
-	type PrGitTarget,
-	type PrPushGrant,
 	type ReceivePackCommand,
-} from "./push-proxy";
+} from "./git-proxy";
 export {
 	fetchRefs,
 	parseRefAdvertisement,

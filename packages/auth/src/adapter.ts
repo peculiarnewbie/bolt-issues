@@ -4,13 +4,19 @@ import {
 	type Authenticate,
 	type Permission,
 	type PermissionTable,
+	type Refusal,
 	type Role,
 } from "@bolt-issues/api";
 import { authenticate, fromAnotherSite } from "./authenticate";
 import { signInMethods, type AuthConfig } from "./config";
-import { admitIdentity } from "./identity";
+import { eq } from "drizzle-orm";
+import { users } from "@bolt-issues/core";
+import { admitIdentity, subjectOf } from "./identity";
 import type { PeopleConfig } from "./people";
 import { safeReturn } from "./routes";
+
+/** Still welcome, with their role if it's decided elsewhere; or refused. */
+export type Recheck = { role?: Role } | Refusal;
 
 /**
  * How a deployment finds out who is calling. The Worker picks one in
@@ -23,10 +29,22 @@ export type SignInAdapter = {
 	/** The host's name, for "Continue with ACME". */
 	name?: string;
 	/** Answers a request before any route sees it, or lets it through. */
-	gate?(request: Request): Promise<Response | undefined>;
+	gate?(
+		request: Request,
+		/** Checks one of our tokens, if the request carries one. */
+		token?: () => ReturnType<Authenticate>,
+	): Promise<Response | undefined>;
 	authenticate: Authenticate;
 	/** Who manages people: this deployment, or the host. */
 	people: PeopleConfig;
+	/**
+	 * Asks whether the person behind a token may still come in, and for
+	 * their role if it's decided elsewhere. Called every few minutes while
+	 * a token is in use. Their account here is checked on every call.
+	 */
+	recheck?(person: { userId: string; email: string }): Promise<Recheck>;
+	/** Why nobody can use tokens here, when they can't. */
+	noTokens?: string;
 };
 
 /**
@@ -88,6 +106,12 @@ export type HostSignIn = {
 	 * it carries nothing valid, including for accounts that are turned off.
 	 */
 	identify(request: Request): Promise<HostCaller | null>;
+	/**
+	 * The account behind a `subject` right now, or null once it's turned
+	 * off. A token has no cookie for `identify` to check, so without this
+	 * nobody can make one: it would outlive the account.
+	 */
+	lookUp?(subject: string): Promise<{ role?: Role } | null>;
 	/** The host's sign-in page, told the address here to come back to. */
 	signInUrl(returnTo: string): string;
 	/** Where signing out goes. Without it, only this browser's copy is cleared. */
@@ -107,6 +131,9 @@ const problem = (status: number, detail: string) =>
 		},
 	);
 const SAFE = new Set(["GET", "HEAD", "OPTIONS"]);
+const noRole = (host: HostSignIn): Refusal => ({
+	refused: `${host.name} gave this account no role here. Ask an admin there.`,
+});
 
 export function hostSignIn(
 	context: {
@@ -126,6 +153,32 @@ export function hostSignIn(
 			ownerEmail: host.roles === "local" ? ownerEmail : null,
 			managedBy: { name: host.name, roles: host.roles === "host" },
 		},
+		...(host.lookUp
+			? {
+					recheck: async ({ userId, email }) => {
+						const subject = await subjectOf(
+							context.db,
+							host.issuer,
+							userId,
+						);
+						const account =
+							subject !== null && (await host.lookUp!(subject));
+						if (!account)
+							return {
+								refused: `The ${host.name} account for ${email} is turned off or unknown. Ask an admin there.`,
+							};
+						if (host.roles === "local") return {};
+						if (!account.role) return noRole(host);
+						await context.db
+							.update(users)
+							.set({ role: account.role })
+							.where(eq(users.id, userId));
+						return { role: account.role };
+					},
+				}
+			: {
+					noTokens: `Tokens are off here, because ${host.name} can't be asked whether their owner still has an account. The operator can add lookUp to the sign-in adapter.`,
+				}),
 		// The built-in sign-in routes must not make sessions here, so every
 		// path under /api/auth is answered before they see it.
 		async gate(request) {
@@ -175,10 +228,7 @@ export function hostSignIn(
 				return null;
 			const caller = await host.identify(request);
 			if (!caller) return null;
-			if (host.roles === "host" && !caller.role)
-				return {
-					refused: `${host.name} gave this account no role here. Ask an admin there.`,
-				};
+			if (host.roles === "host" && !caller.role) return noRole(host);
 			const who = await admitIdentity(
 				context.db,
 				{

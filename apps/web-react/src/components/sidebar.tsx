@@ -253,6 +253,10 @@ export function Sidebar() {
 				<Icon name="book" />
 				Documentation
 			</Link>
+			<Link className="nav-item" to="/tokens">
+				<Icon name="key" />
+				Access tokens
+			</Link>
 			<div className="profile">
 				<Avatar id={me?.id ?? null} />
 				<span className="truncate">{me?.name}</span>

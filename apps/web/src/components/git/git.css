@@ -388,6 +388,7 @@
 }
 .git-code-pre {
 	margin: 0;
+	text-align: start;
 	font-family: var(--mono);
 	font-size: 12px;
 	line-height: 18px;

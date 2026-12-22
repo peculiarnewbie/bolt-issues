@@ -6,7 +6,7 @@
 export class Problem extends Error {
 	override readonly name = "Problem";
 	constructor(
-		readonly status: 400 | 401 | 403 | 404 | 409 | 422 | 429,
+		readonly status: 400 | 401 | 403 | 404 | 409 | 422 | 429 | 503,
 		message: string,
 	) {
 		super(message);

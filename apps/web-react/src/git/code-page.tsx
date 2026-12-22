@@ -51,20 +51,38 @@ export function CodePage(props: {
 
 	return (
 		<RepoLayout repo={props.repo} tab="code">
-			{({ overview }) => (
-				<CodeBrowser
-					repo={props.repo}
-					me={props.me}
-					refParam={refParam}
-					dirPath={dirParam}
-					filePath={fileParam}
-					blameMode={blameMode}
-					defaultBranch={overview?.defaultBranch}
-				/>
-			)}
+			{({ overview }) =>
+				// Artifacts answers an error for a branch without commits.
+				overview && !overview.mainCommit && !refParam ? (
+					<EmptyRepository />
+				) : (
+					<CodeBrowser
+						repo={props.repo}
+						me={props.me}
+						refParam={refParam}
+						dirPath={dirParam}
+						filePath={fileParam}
+						blameMode={blameMode}
+						defaultBranch={overview?.defaultBranch}
+					/>
+				)
+			}
 		</RepoLayout>
 	);
 }
+
+const EmptyRepository = () => (
+	<Empty title="This repository is empty">
+		<p>
+			Push the first commits to the clone address above. Git asks for a
+			password: use an{" "}
+			<Link className="text-link" to="/tokens">
+				access token
+			</Link>{" "}
+			with repos.write.
+		</p>
+	</Empty>
+);
 
 export function CodeBrowser(props: {
 	repo: string;
@@ -395,12 +413,7 @@ function TreeViewer(props: {
 	}
 
 	if (props.entries.length === 0 && !props.dirPath) {
-		return (
-			<Empty title="This repository is empty">
-				Push commits to the default branch or open a pull request to get
-				started.
-			</Empty>
-		);
+		return <EmptyRepository />;
 	}
 
 	return (

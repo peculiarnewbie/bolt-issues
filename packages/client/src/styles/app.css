@@ -459,3 +459,21 @@ select,
 		display: none;
 	}
 }
+
+.tokens {
+	display: grid;
+	gap: 16px;
+	max-width: 880px;
+}
+.token-secret {
+	display: block;
+	padding: 8px 12px;
+	border-radius: 6px;
+	background: var(--fill);
+	box-shadow: var(--hairline);
+	font-family: var(--mono);
+	font-size: 12px;
+	line-height: 18px;
+	overflow-wrap: anywhere;
+	user-select: all;
+}

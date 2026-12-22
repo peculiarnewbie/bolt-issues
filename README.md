@@ -140,6 +140,9 @@ domains and address come from that file. The built-in sign-in requires
 | `EMAIL_FROM`                               | Email codes, sent from this address. Also add a `send_email` binding named `EMAIL` (Cloudflare Email Service) to `cloudflare.config.ts`. |
 | `PUBLIC_URL`                               | The address people use, when it differs from what the Worker sees.                                                                       |
 
+People make access tokens for agents, scripts and Git on the **Access tokens**
+page ([how they work](docs/sign-in.md#access-tokens)).
+
 Admins invite people and change their roles with the `invitePerson` and
 `updatePerson` operations; a People page is still to come.
 

@@ -1,8 +1,15 @@
 import type { Authenticate, Services } from "@bolt-issues/api";
-import { builtInSignIn, type SignInAdapter } from "@bolt-issues/auth";
+import {
+	authenticateToken,
+	builtInSignIn,
+	tokenOf,
+	type SignInAdapter,
+	type TokenContext,
+} from "@bolt-issues/auth";
 import { accessSignIn } from "./access";
 import { authConfig } from "./auth-config";
 import type { Env } from "./env";
+import { permissionTable } from "./grants";
 
 /**
  * How this deployment signs people in. To use your own application's
@@ -21,11 +28,53 @@ export async function checkSignIn(
 	services: Services<Env>,
 	request: Request,
 ): Promise<Response | undefined> {
-	return signIn(services).gate?.(request);
+	const adapter = signIn(services);
+	return adapter.gate?.(request, () =>
+		tokenCaller(services, adapter, request),
+	);
+}
+
+/** What tokens need to know about this deployment. */
+export const tokenContext = (
+	services: Services<Env>,
+	{ recheck, noTokens }: SignInAdapter = signIn(services),
+): TokenContext => ({
+	permissions: permissionTable(services.env),
+	...(recheck && { recheck }),
+	...(noTokens !== undefined && { noTokens }),
+});
+
+const callers = new WeakMap<Request, ReturnType<Authenticate>>();
+
+/** Our own tokens work the same in front of every adapter. */
+function tokenCaller(
+	services: Services<Env>,
+	adapter: SignInAdapter,
+	request: Request,
+): ReturnType<Authenticate> {
+	const token = tokenOf(request);
+	if (token === null) return Promise.resolve(null);
+	let caller = callers.get(request);
+	if (!caller) {
+		caller = authenticateToken(
+			services.db,
+			tokenContext(services, adapter),
+			token,
+		);
+		callers.set(request, caller);
+	}
+	return caller;
 }
 
 /** The caller of a request, for the routes and the sockets outside them. */
-export const authenticate = (
+export async function authenticate(
 	services: Services<Env>,
 	request: Request,
-): ReturnType<Authenticate> => signIn(services).authenticate(request);
+): ReturnType<Authenticate> {
+	const adapter = signIn(services);
+	// A dead token is refused here, never swapped for the browser's session.
+	return (
+		(await tokenCaller(services, adapter, request)) ??
+		adapter.authenticate(request)
+	);
+}
