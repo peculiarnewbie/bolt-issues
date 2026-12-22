@@ -4,7 +4,7 @@ Status: 2026-12-22. Issues, Git, media, apps, sign-in and access tokens are
 built and have run on a real Cloudflare account. Sections marked **Not built**
 are plans.
 
-bolt-issues is an issue tracker for teams whose agents do as much of the
+Kuau is a set of tools for teams whose agents do as much of the
 work as the people do. It runs on Cloudflare: each organisation deploys
 its own copy into its own account. Git hosting and CI are optional
 modules. Most teams keep their own source host and connect it instead.
@@ -376,12 +376,12 @@ on means adding its bindings and deploying.
 
 **Not built.**
 
-- A repo opts in with `.bolt/ci.json` on its default branch: steps,
+- A repo opts in with `.kuau/ci.json` on its default branch: steps,
   instance size, and which branches and pull requests trigger it.
 - A run starts from a `push` or `pr.pushed` event, once per commit; a new
   push to a pull request cancels its previous run.
 - A Workflow runs it. It first offers the job to self-hosted runners
-  (`bolt runner`, connected over WebSocket to a `RunnerPool` Durable
+  (`kuau runner`, connected over WebSocket to a `RunnerPool` Durable
   Object, matched by labels). Otherwise it starts a `ci-<repo>-<sha>`
   container. The runner reports back and the Workflow waits for that
   event (`waitForEvent`) instead of polling.
@@ -520,7 +520,7 @@ module implements and the Worker hands over.
   Only a person makes and revokes tokens, never a token. They're how Executor connects to a
   self-hosted deployment, because Executor's OAuth discovery URL can't vary
   per instance yet.
-- **Device authorization** (RFC 8628) for `bolt login` and runners.
+- **Device authorization** (RFC 8628) for `kuau login` and runners.
 - **OAuth 2.1 server**, for a hosted instance and for when Executor
   supports per-instance discovery: RFC 8414 metadata with an exact
   `issuer`, authorization code with PKCE S256, client self-registration
@@ -585,16 +585,16 @@ module implements and the Worker hands over.
 - Keyboard first: `c` create, `j`/`k` move, `enter` open, `s`/`p`/`a`/`l`
   for state, priority, assignee and labels, `/` filter, `⌘K` commands.
 
-### 10.2 CLI (`bolt`)
+### 10.2 CLI (`kuau`)
 
 **Not built.** Git, the web app and the HTTP API cover what works today.
 
-- `bolt login` (device authorization). Tokens go in the OS keychain, or a
+- `kuau login` (device authorization). Tokens go in the OS keychain, or a
   0600 file where there's none.
-- `bolt issue list | show | create | edit | comment | next | claim |
+- `kuau issue list | show | create | edit | comment | next | claim |
 check | release | link | attach`, all with `--json`. Text output ends
   each issue with its URL.
-- `bolt runner` runs CI jobs for a deployment (§7.4).
+- `kuau runner` runs CI jobs for a deployment (§7.4).
 - A single Bun-compiled binary per platform. The API client is Eden,
   typed from the Worker.
 
@@ -620,7 +620,7 @@ catalog's Gitea app is:
   records next to the token's label.
 
 Listing: first publish it to Explore (executor.sh/explore, self-serve from
-an Executor Cloud org, as `@<verified-domain>/bolt-issues`), then open a
+an Executor Cloud org, as `@<verified-domain>/kuau`), then open a
 pull request adding it to the official catalog
 (`UsefulSoftwareCo/executor-apps`).
 
@@ -689,7 +689,6 @@ Next:
 - Ask Executor upstream for per-account OAuth discovery and for an
   invocation's session id in the app context. Either would improve
   sign-in or attribution.
-- Product name. `bolt-issues` is the working name and npm scope.
 - The Worker bundle is 716 kB minified (192 kB gzipped) with 36
   operations and sign-in. At 27 operations it was 666 kB: TypeBox about 150 kB once its 39 other languages are cut at
   build time, Elysia 191 kB, Drizzle 103 kB, and 101 kB of

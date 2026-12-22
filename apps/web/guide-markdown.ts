@@ -15,9 +15,9 @@ const sources = chapters.map(({ key, name, source }) => ({
 	url: "/docs/" + key + ".md",
 }));
 const index = [
-	"# Issues",
+	"# Kuau",
 	"",
-	"Open-source issue tracking for people and agents. Read the agent guide before claiming work.",
+	"Developer tools for people and agents, in your own Cloudflare account: issues, Git hosting, media and small apps. Read the agent guide before claiming work.",
 	"",
 	"- [Source code](" + repository + ")",
 	...sources.map((guide) => "- [" + guide.name + "](" + guide.url + ")"),

@@ -1,4 +1,4 @@
-import type { Me, Meta } from "@bolt-issues/client/api";
+import type { Me, Meta } from "@kuau/client/api";
 import type { ReactNode } from "react";
 import type { IconName } from "./components/chrome";
 import type { NavigateFn } from "./router";

@@ -3,7 +3,7 @@ import type {
 	SyncedIssue,
 	SyncedLabel,
 	SyncedState,
-} from "@bolt-issues/core/wire";
+} from "@kuau/core/wire";
 import {
 	CLOSED_LIMIT,
 	applyPull,
@@ -441,7 +441,7 @@ export const WARM_TEAMS = 4;
 /** Deletes every IndexedDB cache belonging to `owner`. */
 export async function deleteOwnerDatabases(owner: string): Promise<void> {
 	if (typeof indexedDB === "undefined") return;
-	const prefix = `bolt-issues:${owner}:`;
+	const prefix = `kuau:${owner}:`;
 	const all = (await indexedDB.databases?.()) ?? [];
 	await Promise.all(
 		all
@@ -475,7 +475,7 @@ export function createTeamRegistry<T extends { close(): void }>(
 		if (entry) {
 			entries.delete(key);
 		} else {
-			entry = open(team, `bolt-issues:${owner}:${team}:v1`);
+			entry = open(team, `kuau:${owner}:${team}:v1`);
 		}
 		entries.set(key, entry);
 		for (const [oldest, old] of entries) {

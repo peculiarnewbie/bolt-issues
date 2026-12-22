@@ -1,7 +1,7 @@
-# Deploy Issues with cf
+# Deploy Kuau with cf
 
 Deploy a private workspace in your own Cloudflare account.
-The [Issues project](https://github.com/peculiarnewbie/bolt-issues)
+The [project](https://github.com/peculiarnewbie/bolt-issues)
 installs the [Cloudflare CLI](https://developers.cloudflare.com/cf/)
 locally. **You don’t need to install `cf` globally.**
 
@@ -11,16 +11,16 @@ Paste this into a coding agent with terminal access, even in an empty
 directory. It will check your local tools before connecting to Cloudflare.
 
 ```text prompt
-Deploy Issues to my Cloudflare account. Check Git, Bun and Node.js first. Help me set up any missing tools. Clone https://github.com/peculiarnewbie/bolt-issues.git if needed.
+Deploy Kuau to my Cloudflare account. Check Git, Bun and Node.js first. Help me set up any missing tools. Clone https://github.com/peculiarnewbie/bolt-issues.git if needed.
 
-Follow .agents/skills/deploy-bolt-issues/SKILL.md and docs/deploy.md. In the project root, use `bun install --frozen-lockfile` to install the pinned cf CLI. Check `bun run cf --version`, then `bun run cf whoami`. Let me sign in if needed.
+Follow .agents/skills/deploy-kuau/SKILL.md and docs/deploy.md. In the project root, use `bun install --frozen-lockfile` to install the pinned cf CLI. Check `bun run cf --version`, then `bun run cf whoami`. Let me sign in if needed.
 
-Check whether I already have Issues deployed on Cloudflare. Ask me which Cloudflare account, Worker name and owner email to use, how people should sign in, and whether I want a custom domain. Ask only for missing or ambiguous details.
+Check whether I already have Kuau deployed on Cloudflare. Ask me which Cloudflare account, Worker name and owner email to use, which tools I want, how people should sign in, and whether I want a custom domain. Ask only for missing or ambiguous details.
 
 Preserve existing data on upgrades. Show me the dry run before deploying, then verify access and give me the URL.
 ```
 
-The [deployment skill](../.agents/skills/deploy-bolt-issues/SKILL.md) walks
+The [deployment skill](../.agents/skills/deploy-kuau/SKILL.md) walks
 the agent through setup and verification. Keep login codes and tokens in
 your browser or CLI. Follow the steps below if you prefer to deploy manually.
 
@@ -54,9 +54,9 @@ Run `bun run cf whoami` to see which accounts you can access. If you
 need to sign in, run `bun run cf auth login`, finish in your browser and
 repeat `bun run cf whoami`.
 
-Check whether this account already hosts an Issues workspace. For an
+Check whether this account already hosts a Kuau workspace. For an
 upgrade, reuse the Worker name and database ID from your existing
-`BOLT_INSTALL` file. For a new workspace, choose a Worker name and the
+`KUAU_INSTALL` file. For a new workspace, choose a Worker name and the
 owner’s email address. The following commands use the name you enter.
 
 ```sh
@@ -86,8 +86,8 @@ The built-in sign-in is the default. Use
 instead, or [your own application's accounts](sign-in.md). An existing
 installation keeps the one it has: its people are tied to it.
 
-Make a private file outside the checkout. Set `BOLT_INSTALL` to its absolute
-path, for example `export BOLT_INSTALL="$HOME/.config/bolt-issues/install.json"`.
+Make a private file outside the checkout. Set `KUAU_INSTALL` to its absolute
+path, for example `export KUAU_INSTALL="$HOME/.config/kuau/install.json"`.
 These fields are identifiers. Keep all passwords, session cookies and
 client secrets out of this file.
 
@@ -288,23 +288,23 @@ Cloudflare plan's [request body limit](https://developers.cloudflare.com/workers
 
 ### Git hosting
 
-To host repositories, put `git` in `BOLT_TOOLS`, like `BOLT_TOOLS=issues,git`.
+To host repositories, put `git` in `KUAU_TOOLS`, like `KUAU_TOOLS=issues,git`.
 They live in [Artifacts](https://developers.cloudflare.com/artifacts/), in a
 namespace named after the Worker. The dry run then also shows ARTIFACTS. Keep
 `git` in every later deployment. [The Git guide](git.md) covers using it.
 
 ### Media
 
-To store files, put `media` in `BOLT_TOOLS` in the next section, like
-`BOLT_TOOLS=issues,media`. The first deployment makes an R2 bucket named after
+To store files, put `media` in `KUAU_TOOLS` in the next section, like
+`KUAU_TOOLS=issues,media`. The first deployment makes an R2 bucket named after
 the Worker, ending in `-media`. If the account has never used R2, turn it on
 once in the dashboard first. The dry run then also shows MEDIA. Keep `media`
 in every later deployment. Leaving it out hides the files without deleting them.
 
 ### Apps
 
-To run [apps](apps.md), put `git` and `apps` in `BOLT_TOOLS`, like
-`BOLT_TOOLS=issues,git,media,apps`. They use
+To run [apps](apps.md), put `git` and `apps` in `KUAU_TOOLS`, like
+`KUAU_TOOLS=issues,git,media,apps`. They use
 [Dynamic Workers](https://developers.cloudflare.com/dynamic-workers/), which
 need the Workers Paid plan. The first deployment makes an R2 bucket ending in
 `-apps`, and the dry run also shows APPS, APP_RUNNER and LOADER. Keep both
@@ -323,7 +323,7 @@ saved: don't delete it.
 ## 3. Check and deploy
 
 ```sh
-export BOLT_TOOLS=issues   # or the tools you chose, like issues,git,media
+export KUAU_TOOLS=issues   # or the tools you chose, like issues,git,media
 bun check
 bun test
 bun scripts/migrations.ts --check
@@ -348,7 +348,7 @@ in the generated Cloudflare build output. The checked-in Wrangler file
 always omits the private installation settings.
 
 For an authorized deployment run the following with the same environment.
-It stops if `BOLT_INSTALL` isn't set, so it can't replace another Worker that
+It stops if `KUAU_INSTALL` isn't set, so it can't replace another Worker that
 has the default name.
 
 ```sh
@@ -377,18 +377,18 @@ The optional live test works behind Access only. It requires an authorized owner
 to create one Demo team and issue. Use `cf access login` with cloudflared
 installed. The test consumes the login privately and checks two isolated
 browser contexts for a matching socket message and a visible edit.
-Alternatively set `BOLT_BROWSER_STATE` to a private Playwright storage-state
+Alternatively set `KUAU_BROWSER_STATE` to a private Playwright storage-state
 file containing only the approved Access login. Delete it after testing.
 Replace `WORKER_HOSTNAME` below with the protected hostname in your install file.
 
 ```sh
 bun run cf access login https://WORKER_HOSTNAME
 bun run test:live --create-demo
-export BOLT_TEST_ISSUE="ORIGINAL_ID_PRINTED_ABOVE"
+export KUAU_TEST_ISSUE="ORIGINAL_ID_PRINTED_ABOVE"
 ```
 
 For an upgrade, repeat section 3 from the new release with the same
-`BOLT_INSTALL` and a new tag. Run `bun run test:live` with the original
+`KUAU_INSTALL` and a new tag. Run `bun run test:live` with the original
 issue ID and login. Verify the Worker URL, database UUID, owner, issue
 history and live edit. The test intentionally leaves DEMO-1 for later checks.
 

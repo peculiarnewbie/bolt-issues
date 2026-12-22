@@ -1,4 +1,4 @@
-import type { Permission } from "@bolt-issues/api";
+import type { Permission } from "@kuau/api";
 import {
 	index,
 	integer,

@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { createMutationController, saved } from "@bolt-issues/client/api";
+import { createMutationController, saved } from "@kuau/client/api";
 
 export { saved };
 

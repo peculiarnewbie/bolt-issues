@@ -1,6 +1,6 @@
 // Local acceptance test only. Each run gets a new disposable D1 binding.
-import { createIssueCache } from "@bolt-issues/client/cache";
-import { LeaseHeld, Problem } from "@bolt-issues/core/issues";
+import { createIssueCache } from "@kuau/client/cache";
+import { LeaseHeld, Problem } from "@kuau/core/issues";
 import { install, issuesFor } from "./host";
 
 export default {

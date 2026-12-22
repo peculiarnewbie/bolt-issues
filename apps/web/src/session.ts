@@ -1,11 +1,11 @@
 import { redirect } from "@tanstack/solid-router";
 import { createSignal } from "solid-js";
-import { forgetTeamCaches } from "@bolt-issues/client";
+import { forgetTeamCaches } from "@kuau/client";
 import {
 	createSessionStore,
 	resolveWorkspaceOrigin,
 	type Me,
-} from "@bolt-issues/client/api";
+} from "@kuau/client/api";
 import { api, signIn } from "./api";
 
 export type { Me };

@@ -1,4 +1,4 @@
-import "@bolt-issues/client/styles/media.css";
+import "@kuau/client/styles/media.css";
 import { createFileRoute, Link, useNavigate } from "@tanstack/solid-router";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import {
@@ -7,16 +7,8 @@ import {
 	hasThumbnail,
 	type MediaFile,
 	type MediaUpload,
-} from "@bolt-issues/client/media";
-import {
-	Button,
-	Card,
-	Empty,
-	Field,
-	Notice,
-	Spinner,
-	Tag,
-} from "@bolt-issues/ui";
+} from "@kuau/client/media";
+import { Button, Card, Empty, Field, Notice, Spinner, Tag } from "@kuau/ui";
 import { AppBar, Icon, Time } from "../components/chrome";
 import { createMutation } from "../components/mutation";
 import { nameOf } from "../directory";

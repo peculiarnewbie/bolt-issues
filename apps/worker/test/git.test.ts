@@ -1,11 +1,11 @@
 import { beforeEach, expect, test } from "bun:test";
 import { drizzle } from "drizzle-orm/d1";
-import { checkContract } from "@bolt-issues/api";
-import { coreMigrations, migrate } from "@bolt-issues/core";
-import { testD1 } from "@bolt-issues/core/testing";
-import { authMigrations } from "@bolt-issues/auth";
-import { gitMigrations, gitRoutes } from "@bolt-issues/git";
-import { MockArtifactsBinding } from "@bolt-issues/git/testing";
+import { checkContract } from "@kuau/api";
+import { coreMigrations, migrate } from "@kuau/core";
+import { testD1 } from "@kuau/core/testing";
+import { authMigrations } from "@kuau/auth";
+import { gitMigrations, gitRoutes } from "@kuau/git";
+import { MockArtifactsBinding } from "@kuau/git/testing";
 import { resetAuthConfig } from "../src/auth-config";
 import type { Env } from "../src/env";
 import { app as fullApp } from "../src/app";

@@ -1,11 +1,11 @@
-import type { TeamStore } from "@bolt-issues/client/store";
+import type { TeamStore } from "@kuau/client/store";
 import {
 	flattenGroupRows,
 	PRIORITY,
 	type Group,
 	type View,
-} from "@bolt-issues/client/views";
-import type { SyncedIssue } from "@bolt-issues/core/wire";
+} from "@kuau/client/views";
+import type { SyncedIssue } from "@kuau/core/wire";
 import { useMemo } from "react";
 import { useDirectory } from "../hooks";
 import { Link } from "../router";

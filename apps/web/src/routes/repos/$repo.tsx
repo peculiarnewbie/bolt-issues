@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/solid-router";
 import { Show } from "solid-js";
-import { Button, Empty, Notice, Spinner } from "@bolt-issues/ui";
+import { Button, Empty, Notice, Spinner } from "@kuau/ui";
 import { AppBar } from "../../components/chrome";
 import { isRepoName } from "../../components/git/format";
 import {

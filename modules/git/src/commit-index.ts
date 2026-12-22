@@ -1,4 +1,4 @@
-import { chunk, invalid } from "@bolt-issues/core";
+import { chunk, invalid } from "@kuau/core";
 import { branchTip, withRepo, type ArtifactsWorkerBinding } from "./artifacts";
 import {
 	BLAME_VERSIONS,

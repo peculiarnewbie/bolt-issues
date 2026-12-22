@@ -1,7 +1,7 @@
-import "@bolt-issues/client/styles/schedule.css";
+import "@kuau/client/styles/schedule.css";
 import { Link } from "@tanstack/solid-router";
-import { Button, Dialog } from "@bolt-issues/ui";
-import type { TeamCache } from "@bolt-issues/client";
+import { Button, Dialog } from "@kuau/ui";
+import type { TeamCache } from "@kuau/client";
 import {
 	formatIssueDateRange,
 	formatMonthHeading,
@@ -12,13 +12,13 @@ import {
 	today,
 	visibleSpan,
 	weekStarts,
-} from "@bolt-issues/client/dates";
+} from "@kuau/client/dates";
 import {
 	flattenGroupRows,
 	groupIssuesByDay,
 	type Group,
 	type View,
-} from "@bolt-issues/client/views";
+} from "@kuau/client/views";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { Icon } from "./chrome";
 import { StateGlyph } from "./glyphs";

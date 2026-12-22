@@ -1,4 +1,4 @@
-import { safeReturnPath } from "@bolt-issues/client/api";
+import { safeReturnPath } from "@kuau/client/api";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, detailOf, useMeta, workspaceOrigin } from "../hooks";
 import { Link, useNavigate } from "../router";
@@ -16,9 +16,9 @@ export function SignInPage(props: {
 	const [error, setError] = useState(props.initialError ?? "");
 
 	useEffect(() => {
-		document.title = "Sign in · Issues";
+		document.title = "Sign in · Kuau";
 		return () => {
-			document.title = "Issues";
+			document.title = "Kuau";
 		};
 	}, []);
 
@@ -43,12 +43,12 @@ export function SignInPage(props: {
 				<div className="visitor-nav-inner">
 					<Link className="visitor-brand" to="/">
 						<span className="mark" aria-hidden="true" />
-						Issues
+						Kuau
 					</Link>
 				</div>
 			</header>
 			<main className="panel sign-in">
-				<h1>Sign in to Issues</h1>
+				<h1>Sign in to Kuau</h1>
 				{error && <Notice error>{error}</Notice>}
 				{!loaded ? (
 					<Spinner label="Checking sign-in methods" />

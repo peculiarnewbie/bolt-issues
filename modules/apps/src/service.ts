@@ -11,7 +11,7 @@ import {
 	type CodeStore,
 	type Receipt,
 	type StoredCommit,
-} from "@bolt-issues/core";
+} from "@kuau/core";
 import { apps, appSessions } from "./apps-sql";
 import { APP_BASE_PATH } from "./paths";
 import type { AppRunnerStub, LogLine } from "./runner-types";

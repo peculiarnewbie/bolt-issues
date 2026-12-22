@@ -52,7 +52,7 @@ export const fetchRefs =
 			{
 				headers: {
 					authorization: `Bearer ${token}`,
-					"user-agent": "git/2.47.0 (bolt-git)",
+					"user-agent": "git/2.47.0 (kuau-git)",
 				},
 			},
 		);

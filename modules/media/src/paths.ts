@@ -1,6 +1,6 @@
-import { invalid } from "@bolt-issues/core";
+import { invalid } from "@kuau/core";
 
-export { typeOf } from "@bolt-issues/core";
+export { typeOf } from "@kuau/core";
 
 /** Files are served from here, and uploaded to here. */
 export const MEDIA_BASE_PATH = "/media/";

@@ -7,9 +7,9 @@ import {
 	type JWTPayload,
 } from "jose";
 import { drizzle } from "drizzle-orm/d1";
-import { migrate, coreMigrations, users } from "@bolt-issues/core";
-import { testD1 } from "@bolt-issues/core/testing";
-import { authMigrations } from "@bolt-issues/auth";
+import { migrate, coreMigrations, users } from "@kuau/core";
+import { testD1 } from "@kuau/core/testing";
+import { authMigrations } from "@kuau/auth";
 import { accessActor, accessGate } from "../src/access";
 import { accessPolicy } from "../src/access-policy";
 import { parseInstall } from "../install";

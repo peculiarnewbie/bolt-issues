@@ -1,5 +1,5 @@
-import type { CodeStore } from "@bolt-issues/core";
-import { gitServiceFor } from "@bolt-issues/git";
+import type { CodeStore } from "@kuau/core";
+import { gitServiceFor } from "@kuau/git";
 import type { Env } from "./env";
 import { drizzle } from "drizzle-orm/d1";
 

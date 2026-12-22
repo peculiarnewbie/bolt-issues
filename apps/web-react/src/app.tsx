@@ -1,4 +1,4 @@
-import type { Me } from "@bolt-issues/client/api";
+import type { Me } from "@kuau/client/api";
 import { Component, useEffect, type ErrorInfo, type ReactNode } from "react";
 import { useNavState } from "./components/chrome";
 import { IssueDetail } from "./components/issue-detail";

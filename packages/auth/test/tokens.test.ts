@@ -1,13 +1,9 @@
 import { beforeEach, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
-import {
-	CORE_PERMISSIONS,
-	type Authenticated,
-	type Refusal,
-} from "@bolt-issues/api";
-import { coreMigrations, migrate, users } from "@bolt-issues/core";
-import { testD1 } from "@bolt-issues/core/testing";
+import { CORE_PERMISSIONS, type Authenticated, type Refusal } from "@kuau/api";
+import { coreMigrations, migrate, users } from "@kuau/core";
+import { testD1 } from "@kuau/core/testing";
 import {
 	authenticateToken,
 	authMigrations,
@@ -62,7 +58,7 @@ test("a token acts for its owner with its scopes, and only its hash is kept", as
 		name: " Build agent ",
 		scopes: ["issues.read", "issues.write"],
 	});
-	expect(made.token).toMatch(/^bolt_pat_[\w-]{43}$/);
+	expect(made.token).toMatch(/^kuau_pat_[\w-]{43}$/);
 	expect(made.name).toBe("Build agent");
 	expect(made.expiresAt).toBe("2027-03-11T12:00:00.000Z");
 	expect(JSON.stringify(await db.select().from(tokens))).not.toContain(
@@ -169,7 +165,7 @@ test("another system is asked about the owner every few minutes, not every call"
 test("only our own bearer tokens are picked up", () => {
 	const of = (authorization: string) =>
 		tokenOf(new Request("https://x.test", { headers: { authorization } }));
-	expect(of("Bearer bolt_pat_abc")).toBe("bolt_pat_abc");
+	expect(of("Bearer kuau_pat_abc")).toBe("kuau_pat_abc");
 	expect(of("Bearer acme_abc")).toBeNull();
-	expect(of(`Basic ${btoa("git:bolt_pat_abc")}`)).toBeNull();
+	expect(of(`Basic ${btoa("git:kuau_pat_abc")}`)).toBeNull();
 });

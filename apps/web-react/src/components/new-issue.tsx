@@ -1,5 +1,5 @@
-import type { TeamStore } from "@bolt-issues/client/store";
-import { parseCriteriaText, PRIORITY } from "@bolt-issues/client/views";
+import type { TeamStore } from "@kuau/client/store";
+import { parseCriteriaText, PRIORITY } from "@kuau/client/views";
 import { useMemo, useState, type FormEvent } from "react";
 import { api, saved, useDirectory, useMutation } from "../hooks";
 import { useNavigate } from "../router";

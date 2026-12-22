@@ -1,4 +1,4 @@
-import { detailOf, saved, type Me } from "@bolt-issues/client/api";
+import { detailOf, saved, type Me } from "@kuau/client/api";
 import { useInvalidateArtifacts, useRepos } from "@cloudflare/artifacts/react";
 import {
 	useCallback,

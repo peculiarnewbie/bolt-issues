@@ -1,5 +1,5 @@
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
-import type { CodeStore } from "@bolt-issues/core";
+import type { CodeStore } from "@kuau/core";
 import { DATA_HEADER, type LogLine, type OpenApp } from "./runner-types";
 import { MAX_SERVER_BYTES, openFile, type AppServer } from "./snapshot";
 

@@ -1,4 +1,4 @@
-import type { Permission, Role } from "@bolt-issues/api";
+import type { Permission, Role } from "@kuau/api";
 import { Keys } from "./crypto";
 
 export type OAuthProviderId = "github" | "google";

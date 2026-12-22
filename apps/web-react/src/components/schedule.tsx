@@ -1,4 +1,4 @@
-import "@bolt-issues/client/styles/schedule.css";
+import "@kuau/client/styles/schedule.css";
 import {
 	formatIssueDateRange,
 	formatMonthHeading,
@@ -10,14 +10,14 @@ import {
 	visibleSpan,
 	weekStarts,
 	type MonthWindow,
-} from "@bolt-issues/client/dates";
-import type { TeamStore } from "@bolt-issues/client/store";
+} from "@kuau/client/dates";
+import type { TeamStore } from "@kuau/client/store";
 import {
 	flattenGroupRows,
 	groupIssuesByDay,
 	type Group,
 	type View,
-} from "@bolt-issues/client/views";
+} from "@kuau/client/views";
 import { useMemo, useState, type CSSProperties } from "react";
 import { Link } from "../router";
 import { Button, Dialog } from "../ui";

@@ -6,11 +6,11 @@ import solid from "@solidjs/vite-plugin";
 import stylex from "@stylexjs/unplugin";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 
-const tools = selectTools(process.env.BOLT_TOOLS);
+const tools = selectTools(process.env.KUAU_TOOLS);
 const hasApp = tools.length > 0;
 const worker = "http://localhost:8787";
-const install = process.env.BOLT_INSTALL
-	? readInstall(process.env.BOLT_INSTALL)
+const install = process.env.KUAU_INSTALL
+	? readInstall(process.env.KUAU_INSTALL)
 	: undefined;
 
 export default defineConfig({
@@ -27,7 +27,7 @@ export default defineConfig({
 		),
 	},
 	// Compile the package’s TSX and StyleX in the same pass as the app.
-	optimizeDeps: { exclude: ["@bolt-issues/ui"] },
+	optimizeDeps: { exclude: ["@kuau/ui"] },
 	plugins: [
 		!hasApp && {
 			name: "empty-install",
@@ -37,10 +37,7 @@ export default defineConfig({
 					html
 						.replace("/src/main.tsx", "/src/empty.ts")
 						.replace(/<meta name="description"[^>]*>/, "")
-						.replace(
-							"<title>Issues</title>",
-							"<title>Developer tools</title>",
-						),
+						.replace("<title>Kuau</title>", "<title>Kuau</title>"),
 			},
 		},
 		hasApp && guideMarkdown(),

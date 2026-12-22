@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Me, Meta } from "@bolt-issues/client/api";
+import type { Me, Meta } from "@kuau/client/api";
 import { createArtifactsClient } from "@cloudflare/artifacts";
 import { createMockArtifactsTransport } from "@cloudflare/artifacts/mock";
 import { renderToStaticMarkup } from "react-dom/server";

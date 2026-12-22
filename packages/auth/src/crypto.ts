@@ -59,7 +59,7 @@ export class Keys {
 						name: "HKDF",
 						hash: "SHA-256",
 						salt: new Uint8Array(),
-						info: encoder.encode(`bolt-issues ${use}`),
+						info: encoder.encode(`kuau ${use}`),
 					},
 					secret,
 					{ name: "HMAC", hash: "SHA-256", length: 256 },

@@ -3,13 +3,13 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { selectUi, webAppDir } from "../apps/selection.ts";
 
-const ui = selectUi(process.env.BOLT_UI);
+const ui = selectUi(process.env.KUAU_UI);
 const dir = webAppDir(ui);
 const root = join(import.meta.dirname, "..");
 const cwd = join(root, dir);
 
 if (!existsSync(cwd)) {
-	console.error(`UI app directory not found for BOLT_UI=${ui}: ${dir}`);
+	console.error(`UI app directory not found for KUAU_UI=${ui}: ${dir}`);
 	process.exit(1);
 }
 

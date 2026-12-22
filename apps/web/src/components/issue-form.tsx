@@ -1,4 +1,4 @@
-import { Button, Field, TextArea, Notice } from "@bolt-issues/ui";
+import { Button, Field, TextArea, Notice } from "@kuau/ui";
 import { createSignal, Show, untrack } from "solid-js";
 
 export type IssueText = { title: string; body: string };

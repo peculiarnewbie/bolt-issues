@@ -2,7 +2,7 @@ import {
 	requestJson,
 	type ApiResult,
 	type MutationHeaders,
-} from "@bolt-issues/client/api";
+} from "@kuau/client/api";
 
 export const NEW_REPO_NAME_PATTERN = "^[a-z](?:[a-z0-9-]{0,38}[a-z0-9])$";
 export const CHECK_CONTEXT_PATTERN = "^[a-z0-9][a-z0-9._/-]{0,79}$";

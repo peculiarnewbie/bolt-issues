@@ -4,7 +4,7 @@ import type {
 	SyncedLabel,
 	SyncedState,
 	TeamPull,
-} from "@bolt-issues/core/wire";
+} from "@kuau/core/wire";
 
 export type TeamMeta = {
 	team: { key: string; name: string };

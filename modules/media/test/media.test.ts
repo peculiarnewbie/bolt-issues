@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
-import { migrate, sharedMigrations } from "@bolt-issues/core";
-import { testD1 } from "@bolt-issues/core/testing";
+import { migrate, sharedMigrations } from "@kuau/core";
+import { testD1 } from "@kuau/core/testing";
 import {
 	mediaMigrations,
 	mediaPath,

@@ -1,5 +1,5 @@
-import type { Services } from "@bolt-issues/api";
-import { Problem } from "@bolt-issues/core";
+import type { Services } from "@kuau/api";
+import { Problem } from "@kuau/core";
 import {
 	ARTIFACTS_BASE_PATH,
 	GitService,
@@ -7,7 +7,7 @@ import {
 	gitTarget,
 	handleGitProxy,
 	PR_PUSH_TOKEN_PREFIX,
-} from "@bolt-issues/git";
+} from "@kuau/git";
 import { authenticate } from "./sign-in";
 import type { Env } from "./env";
 import { problem } from "./http";

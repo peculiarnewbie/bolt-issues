@@ -264,7 +264,7 @@ skills/
 
 ### Imports and ownership
 
-- Expose `@bolt-issues/core/ports` as a narrow public entry point. It contains
+- Expose `@kuau/core/ports` as a narrow public entry point. It contains
   the contracts shared across modules. Give framework-free wire data and test
   helpers separate entry points. Keep existing public import paths available
   during migration.
@@ -606,19 +606,19 @@ process.
 
 The [embedded example](../examples/embedded-issues/README.md) runs from
 packed libraries outside the workspace with `bun run test:embedded`.
-The Worker routes and a second host now use `@bolt-issues/core/issues`.
+The Worker routes and a second host now use `@kuau/core/issues`.
 The second host supplies sessions, permissions and its own D1 binding.
 It can omit the account directory, shared event log, HTTP framework and
 live notifications. The engine currently checks database-wide permissions.
 It has no team-level isolation.
 
-The headless `@bolt-issues/client/cache` entry point and the Solid app use
+The headless `@kuau/client/cache` entry point and the Solid app use
 the same confirmed rows and pending edits. The isolated test exercises a
 claim race, a denied release, a concurrent update, a rollback and a release
 in a local Worker. It leaves transport and persistence to the host.
 
 The existing Worker retains its original migration ledger. A fresh embedded
-host uses the plan in `@bolt-issues/core/issues/d1` for Issues and receipts.
+host uses the plan in `@kuau/core/issues/d1` for Issues and receipts.
 Tests compare the resulting issue tables and indexes across both histories.
 Neither path migrates a pre-existing foreign schema.
 

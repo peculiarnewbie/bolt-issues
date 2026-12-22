@@ -1,6 +1,6 @@
 import { and, asc, count, eq, isNull, ne, sql } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import type { Role } from "@bolt-issues/api";
+import type { Role } from "@kuau/api";
 import {
 	commit,
 	guard,
@@ -10,7 +10,7 @@ import {
 	invalid,
 	notFound,
 	users,
-} from "@bolt-issues/core";
+} from "@kuau/core";
 import { invites } from "./auth-sql";
 import { normalEmail, type AuthConfig } from "./config";
 import { endSessionsOf } from "./sessions";

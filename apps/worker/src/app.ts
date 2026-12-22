@@ -1,7 +1,7 @@
 import { Elysia } from "elysia";
-import { coreRoutes } from "@bolt-issues/api";
-import { gitRoutes } from "@bolt-issues/git";
-import { mediaRoutes } from "@bolt-issues/media";
+import { coreRoutes } from "@kuau/api";
+import { gitRoutes } from "@kuau/git";
+import { mediaRoutes } from "@kuau/media";
 import { application, auth } from "./application";
 import { appRoutes } from "./app-routes";
 import { services } from "./services";

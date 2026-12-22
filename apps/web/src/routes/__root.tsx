@@ -1,8 +1,8 @@
 import { Outlet, createRootRoute, useLocation } from "@tanstack/solid-router";
 import { Show } from "solid-js";
 import * as stylex from "@stylexjs/stylex";
-import { Button, Notice } from "@bolt-issues/ui";
-import { colors, edge, font, shape, tone } from "@bolt-issues/ui/tokens.stylex";
+import { Button, Notice } from "@kuau/ui";
+import { colors, edge, font, shape, tone } from "@kuau/ui/tokens.stylex";
 import { me } from "../session";
 import { Sidebar } from "../components/sidebar";
 import { collapsed } from "../components/chrome";

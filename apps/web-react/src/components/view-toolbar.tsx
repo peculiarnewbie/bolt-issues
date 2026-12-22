@@ -1,4 +1,4 @@
-import type { TeamStore } from "@bolt-issues/client/store";
+import type { TeamStore } from "@kuau/client/store";
 import {
 	activeFilterCount,
 	defaults,
@@ -10,7 +10,7 @@ import {
 	VIEW_SCOPES,
 	type SavedView,
 	type View,
-} from "@bolt-issues/client/views";
+} from "@kuau/client/views";
 import {
 	useCallback,
 	useEffect,

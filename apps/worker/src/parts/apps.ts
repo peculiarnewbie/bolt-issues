@@ -1,5 +1,5 @@
-import { APPS_PERMISSIONS } from "@bolt-issues/api";
-import { appsMigrations } from "@bolt-issues/apps";
+import { APPS_PERMISSIONS } from "@kuau/api";
+import { appsMigrations } from "@kuau/apps";
 import { handleAppRequest } from "../app-http";
 import type { Part } from "../worker";
 

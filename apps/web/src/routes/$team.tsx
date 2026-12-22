@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/solid-router";
 import { Show } from "solid-js";
-import { teamCache } from "@bolt-issues/client";
+import { teamCache } from "@kuau/client";
 import { Workspace } from "../components/workspace";
 import { requireSession } from "../session";
 

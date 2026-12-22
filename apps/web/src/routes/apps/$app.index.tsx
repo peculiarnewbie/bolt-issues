@@ -1,4 +1,4 @@
-import "@bolt-issues/client/styles/apps.css";
+import "@kuau/client/styles/apps.css";
 import { createFileRoute, Link } from "@tanstack/solid-router";
 import {
 	createEffect,
@@ -15,8 +15,8 @@ import {
 	createAppStore,
 	shortCommit,
 	startCommands,
-} from "@bolt-issues/client/apps";
-import { Button, Card, Notice, Spinner } from "@bolt-issues/ui";
+} from "@kuau/client/apps";
+import { Button, Card, Notice, Spinner } from "@kuau/ui";
 import { AppBar, Icon } from "../../components/chrome";
 import { requireSession } from "../../session";
 

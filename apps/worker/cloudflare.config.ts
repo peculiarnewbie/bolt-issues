@@ -3,11 +3,11 @@ import { selectTools } from "../selection.ts";
 import { bindings, defineConfig, exports, triggers } from "cf/config";
 
 const install =
-	process.env.BOLT_INSTALL === undefined
+	process.env.KUAU_INSTALL === undefined
 		? undefined
-		: readInstall(process.env.BOLT_INSTALL);
-const name = install?.name ?? "bolt-issues";
-const tools = selectTools(process.env.BOLT_TOOLS);
+		: readInstall(process.env.KUAU_INSTALL);
+const name = install?.name ?? "kuau";
+const tools = selectTools(process.env.KUAU_TOOLS);
 const issues = tools.includes("issues");
 const git = tools.includes("git");
 const media = tools.includes("media");

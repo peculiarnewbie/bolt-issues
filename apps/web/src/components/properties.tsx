@@ -1,11 +1,11 @@
-import type { TeamCache, IssueEdit } from "@bolt-issues/client";
-import type { SyncedIssue } from "@bolt-issues/core/wire";
-import { Card } from "@bolt-issues/ui";
+import type { TeamCache, IssueEdit } from "@kuau/client";
+import type { SyncedIssue } from "@kuau/core/wire";
+import { Card } from "@kuau/ui";
 import { createMemo, For, Show } from "solid-js";
 import { members, nameOf } from "../directory";
 import { Avatar, LabelChip } from "./chrome";
 import { PriorityGlyph, StateGlyph } from "./glyphs";
-import { PRIORITY } from "@bolt-issues/client/views";
+import { PRIORITY } from "@kuau/client/views";
 
 export type PropertyPatch = Pick<
 	IssueEdit,

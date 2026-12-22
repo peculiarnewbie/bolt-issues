@@ -1,8 +1,8 @@
 import { useNavigate } from "@tanstack/solid-router";
 import { For, Show } from "solid-js";
-import { Button, Dialog, Field, TextArea, Notice } from "@bolt-issues/ui";
-import type { TeamCache } from "@bolt-issues/client";
-import { parseCriteriaText, PRIORITY } from "@bolt-issues/client/views";
+import { Button, Dialog, Field, TextArea, Notice } from "@kuau/ui";
+import type { TeamCache } from "@kuau/client";
+import { parseCriteriaText, PRIORITY } from "@kuau/client/views";
 import { api } from "../api";
 import { createMutation, saved } from "./mutation";
 

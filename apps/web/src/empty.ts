@@ -8,8 +8,8 @@ document.getElementById("app")!.innerHTML = `
 		<h1>No tools enabled</h1>
 		<p>This Worker is ready. To try Issues locally, run the following
 		command from the repository root.</p>
-		<pre><code>BOLT_TOOLS=issues bun run dev</code></pre>
+		<pre><code>KUAU_TOOLS=issues bun run dev</code></pre>
 		<p>For an existing installation, rebuild the app and Worker together
-		with <code>BOLT_TOOLS=issues</code>. Keep the same D1 database to
+		with <code>KUAU_TOOLS=issues</code>. Keep the same D1 database to
 		reconnect to your data.</p>
 	</main>`;

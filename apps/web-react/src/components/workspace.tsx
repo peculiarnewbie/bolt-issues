@@ -1,11 +1,11 @@
-import "@bolt-issues/client/styles/workspace.css";
+import "@kuau/client/styles/workspace.css";
 import {
 	createViewMemory,
 	defaults,
 	issueGroups,
 	type View,
-} from "@bolt-issues/client/views";
-import type { SyncedIssue } from "@bolt-issues/core/wire";
+} from "@kuau/client/views";
+import type { SyncedIssue } from "@kuau/core/wire";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, saved, useTeamStore } from "../hooks";
 import { useNavigate } from "../router";

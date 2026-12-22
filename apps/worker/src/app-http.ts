@@ -1,16 +1,7 @@
-import { permissionsFor, type Services } from "@bolt-issues/api";
-import {
-	APP_BASE_PATH,
-	appServiceFor,
-	handleApp,
-	runnerOf,
-} from "@bolt-issues/apps";
-import {
-	handleMedia,
-	MEDIA_BASE_PATH,
-	mediaServiceFor,
-} from "@bolt-issues/media";
-import type { Role } from "@bolt-issues/api";
+import { permissionsFor, type Services } from "@kuau/api";
+import { APP_BASE_PATH, appServiceFor, handleApp, runnerOf } from "@kuau/apps";
+import { handleMedia, MEDIA_BASE_PATH, mediaServiceFor } from "@kuau/media";
+import type { Role } from "@kuau/api";
 import { codeStore } from "./app-code";
 import type { Env } from "./env";
 import { permissionTable } from "./grants";

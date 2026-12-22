@@ -1,16 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import {
-	createMutationController,
-	type Me,
-	type Meta,
-} from "@bolt-issues/client/api";
+import { createMutationController, type Me, type Meta } from "@kuau/client/api";
 import {
 	memoryPersister,
 	openTeamStore,
 	type SyncSource,
-} from "@bolt-issues/client/store";
-import { defaults, issueGroups } from "@bolt-issues/client/views";
-import type { SyncedIssue, TeamPull } from "@bolt-issues/core/wire";
+} from "@kuau/client/store";
+import { defaults, issueGroups } from "@kuau/client/views";
+import type { SyncedIssue, TeamPull } from "@kuau/core/wire";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PriorityGlyph, StateGlyph } from "../src/components/glyphs";
 import { IssueList } from "../src/components/issue-list";

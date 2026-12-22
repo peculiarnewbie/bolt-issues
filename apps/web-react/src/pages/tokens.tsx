@@ -3,7 +3,7 @@ import {
 	TOKEN_LIFETIMES,
 	type AccessToken,
 	type AccessTokens,
-} from "@bolt-issues/client/api";
+} from "@kuau/client/api";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { AppBar, Icon, Time } from "../components/chrome";
 import { api, detailOf, saved, useMutation } from "../hooks";

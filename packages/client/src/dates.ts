@@ -1,4 +1,4 @@
-import type { SyncedIssue } from "@bolt-issues/core/wire";
+import type { SyncedIssue } from "@kuau/core/wire";
 
 // These are calendar days, independent of the browser's time zone. Only the
 // choice of today's day uses the viewer's local time.

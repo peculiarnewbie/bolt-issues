@@ -3,7 +3,7 @@
 An app is a repository that runs. Push to it and it's live, for everyone who
 can sign in here. Nothing is built or deployed on the way: what's in the
 commit is what's served. Apps are optional: [turn them on](deploy.md#apps) by
-adding `git` and `apps` to `BOLT_TOOLS`.
+adding `git` and `apps` to `KUAU_TOOLS`.
 
 ## Make one
 

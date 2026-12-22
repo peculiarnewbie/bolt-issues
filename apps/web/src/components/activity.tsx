@@ -1,5 +1,5 @@
-import { Button, Card, Notice, TextArea } from "@bolt-issues/ui";
-import { formatEventText } from "@bolt-issues/client/views";
+import { Button, Card, Notice, TextArea } from "@kuau/ui";
+import { formatEventText } from "@kuau/client/views";
 import { createSignal, For, Show } from "solid-js";
 import { api } from "../api";
 import { nameOf } from "../directory";

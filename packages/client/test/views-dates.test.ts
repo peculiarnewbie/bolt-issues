@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { SyncedIssue } from "@bolt-issues/core/wire";
+import type { SyncedIssue } from "@kuau/core/wire";
 import {
 	formatIssueDateRange,
 	formatMonthHeading,

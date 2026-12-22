@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/solid-router";
 import { createEffect, createSignal, For, Show } from "solid-js";
-import { Button, Card, Notice, Spinner } from "@bolt-issues/ui";
+import { Button, Card, Notice, Spinner } from "@kuau/ui";
 import { Icon } from "../../components/chrome";
 import {
 	FileDiffPanel,

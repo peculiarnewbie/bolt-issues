@@ -1,4 +1,4 @@
-import { parseKey } from "@bolt-issues/core/wire";
+import { parseKey } from "@kuau/core/wire";
 import {
 	createContext,
 	useCallback,

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/solid-router";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
-import { Button, Card, Empty, Notice, Spinner, Tag } from "@bolt-issues/ui";
+import { Button, Card, Empty, Notice, Spinner, Tag } from "@kuau/ui";
 import { Icon } from "../../components/chrome";
 import { createMutation, saved } from "../../components/mutation";
 import {

@@ -19,7 +19,7 @@ async function launch() {
 	return chromium.launch({ executablePath });
 }
 
-/** The app pages, the same in either web app (BOLT_UI). */
+/** The app pages, the same in either web app (KUAU_UI). */
 export async function checkAppPages(base, call) {
 	const browser = await launch();
 	let repo;
@@ -169,7 +169,7 @@ const attempt = async (run) => {
 })();
 `;
 
-/** The media page, the same in either web app (BOLT_UI). */
+/** The media page, the same in either web app (KUAU_UI). */
 /** A pull request someone else's token opened, merged from its page. */
 export async function checkMerge(base, call) {
 	const browser = await launch();
@@ -466,13 +466,13 @@ export async function checkBrowser(base, profile) {
 			await link("Create a team");
 			await page.waitForURL("**/docs#create-a-team");
 			await link("Deploy to Cloudflare");
-			await see("Deploy Issues with cf");
+			await see("Deploy Kuau with cf");
 			assert.equal(await page.evaluate(() => window.scrollY), 0);
 			assert.equal(
 				await page
 					.getByRole("link", { name: "deployment skill" })
 					.getAttribute("href"),
-				"https://github.com/peculiarnewbie/bolt-issues/blob/main/.agents/skills/deploy-bolt-issues/SKILL.md",
+				"https://github.com/peculiarnewbie/bolt-issues/blob/main/.agents/skills/deploy-kuau/SKILL.md",
 			);
 			await click("Copy prompt");
 			await see("Copied");
@@ -492,7 +492,7 @@ export async function checkBrowser(base, profile) {
 				/bun install --frozen-lockfile.*pinned cf CLI/,
 			);
 			assert.match(prompt, /bun run cf --version.*bun run cf whoami/);
-			assert.match(prompt, /already have Issues deployed on Cloudflare/);
+			assert.match(prompt, /already have Kuau deployed on Cloudflare/);
 			assert.doesNotMatch(prompt, /acme-issues|@example\.com/);
 			const index = await (
 				await page.request.get(new URL("/llms.txt", base).href)

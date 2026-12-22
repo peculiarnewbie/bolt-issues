@@ -1,16 +1,16 @@
 import { beforeEach, expect, test } from "bun:test";
 import { drizzle } from "drizzle-orm/d1";
-import { coreMigrations, migrate } from "@bolt-issues/core";
-import { testD1 } from "@bolt-issues/core/testing";
+import { coreMigrations, migrate } from "@kuau/core";
+import { testD1 } from "@kuau/core/testing";
 import {
 	authMigrations,
 	authenticateToken,
 	createToken,
 	hostSignIn,
 	type HostSignIn,
-} from "@bolt-issues/auth";
-import { gitMigrations } from "@bolt-issues/git";
-import { MockArtifactsBinding } from "@bolt-issues/git/testing";
+} from "@kuau/auth";
+import { gitMigrations } from "@kuau/git";
+import { MockArtifactsBinding } from "@kuau/git/testing";
 import { resetAuthConfig } from "../src/auth-config";
 import type { Env } from "../src/env";
 import { app } from "../src/app";
@@ -198,7 +198,7 @@ test("Git asks for a credential, takes a token as the password and ignores cooki
 	const basic = (secret: string) => ({
 		authorization: `Basic ${btoa(`git:${secret}`)}`,
 	});
-	for (const headers of [{}, { cookie }, basic("nope"), basic("bolt_pr_0")]) {
+	for (const headers of [{}, { cookie }, basic("nope"), basic("kuau_pr_0")]) {
 		const asked = await git("git-upload-pack", headers as {});
 		expect(asked.status).toBe(401);
 		expect(asked.headers.get("www-authenticate")).toStartWith("Basic");
@@ -240,7 +240,7 @@ test("behind Access, paths made public take tokens and Git, and nothing else", a
 	for (const path of ["/api/v1/me", "/api/v1/meta", "/openapi.json"]) {
 		expect((await at(path, {})).status).toBe(401);
 		expect((await at(path, { cookie })).status).toBe(401);
-		expect((await at(path, bearer("bolt_pat_wrong"))).status).toBe(401);
+		expect((await at(path, bearer("kuau_pat_wrong"))).status).toBe(401);
 	}
 	// Another hostname would skip Access altogether.
 	expect(

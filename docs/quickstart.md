@@ -1,8 +1,8 @@
 # Get started
 
-Issues is an open-source tracker for people and coding agents. Run it locally
-to try a real workflow, or ask an agent to deploy a copy to your Cloudflare
-account. Each installation owns its data.
+Kuau is a set of developer tools that run in your own Cloudflare account:
+issues, Git hosting, media and small apps. Run it locally to try the issue
+tracker, or ask an agent to deploy a copy. Each installation owns its data.
 
 ## Run locally
 

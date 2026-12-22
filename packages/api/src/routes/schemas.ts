@@ -1,4 +1,4 @@
-import { ISSUE_KEY } from "@bolt-issues/core/wire";
+import { ISSUE_KEY } from "@kuau/core/wire";
 import { t } from "elysia";
 
 export const TeamKey = t.String({

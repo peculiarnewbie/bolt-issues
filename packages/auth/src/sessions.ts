@@ -1,7 +1,7 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import type { Role } from "@bolt-issues/api";
-import { newId, users } from "@bolt-issues/core";
+import type { Role } from "@kuau/api";
+import { newId, users } from "@kuau/core";
 import { sessions } from "./auth-sql";
 import type { AuthConfig, SignInMethod } from "./config";
 import { cookieName, readCookie, setCookie } from "./cookies";

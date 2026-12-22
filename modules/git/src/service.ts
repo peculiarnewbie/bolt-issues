@@ -18,8 +18,8 @@ import {
 	type RefProvider,
 	type RefStatus,
 	users,
-} from "@bolt-issues/core";
-import type { Permission } from "@bolt-issues/api";
+} from "@kuau/core";
+import type { Permission } from "@kuau/api";
 import {
 	artifactsErrorCode,
 	branchTip,

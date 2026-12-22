@@ -1,4 +1,4 @@
-import "@bolt-issues/client/styles/apps.css";
+import "@kuau/client/styles/apps.css";
 import {
 	APP_ALLOW,
 	APP_SANDBOX,
@@ -6,7 +6,7 @@ import {
 	shortCommit,
 	startCommands,
 	type AppDetail,
-} from "@bolt-issues/client/apps";
+} from "@kuau/client/apps";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppBar, Icon } from "../components/chrome";
 import { Link } from "../router";

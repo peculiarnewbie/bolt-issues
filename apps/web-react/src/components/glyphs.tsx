@@ -1,6 +1,6 @@
-import "@bolt-issues/client/styles/glyphs.css";
-import { PRIORITY } from "@bolt-issues/client/views";
-import type { StateCategory } from "@bolt-issues/core/wire";
+import "@kuau/client/styles/glyphs.css";
+import { PRIORITY } from "@kuau/client/views";
+import type { StateCategory } from "@kuau/core/wire";
 import type { ReactNode } from "react";
 
 /** A state's mark, drawn by its category, in the category's color. */

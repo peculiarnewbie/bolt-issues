@@ -7,7 +7,7 @@ export type Role = (typeof ROLES)[number];
  * augmenting this interface and listing them in its `permissions`:
  *
  * ```ts
- * declare module "@bolt-issues/api" {
+ * declare module "@kuau/api" {
  * 	interface Permissions { "git.merge": true }
  * }
  * ```

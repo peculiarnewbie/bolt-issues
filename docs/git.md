@@ -4,7 +4,7 @@ Host repositories in your own Cloudflare account and review changes to them.
 The files live in [Artifacts](https://developers.cloudflare.com/artifacts/),
 and history, reviews and settings in the deployment's D1 database. Git hosting
 is optional: [turn it on](deploy.md#git-hosting) by adding `git` to
-`BOLT_TOOLS`. It works with or without Issues.
+`KUAU_TOOLS`. It works with or without Issues.
 
 ## Make a repository
 

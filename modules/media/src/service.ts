@@ -7,7 +7,7 @@ import {
 	newId,
 	notFound,
 	type Receipt,
-} from "@bolt-issues/core";
+} from "@kuau/core";
 import {
 	mediaFiles,
 	mediaFolders,

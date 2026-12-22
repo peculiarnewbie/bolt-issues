@@ -1,6 +1,6 @@
-import type { TeamStore } from "@bolt-issues/client/store";
-import { openLabelCounts } from "@bolt-issues/client/views";
-import type { SyncedLabel } from "@bolt-issues/core/wire";
+import type { TeamStore } from "@kuau/client/store";
+import { openLabelCounts } from "@kuau/client/views";
+import type { SyncedLabel } from "@kuau/core/wire";
 import { useMemo, useState, type FormEvent } from "react";
 import { api, saved, useMutation } from "../hooks";
 import { Button, Dialog, Empty, Field, Notice } from "../ui";

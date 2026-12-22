@@ -18,7 +18,7 @@ export function parseInstall(value: Record<string, unknown>) {
 				!/^[a-f0-9-]{36}$/.test(value.databaseId)))
 	)
 		throw new Error(
-			"Check the Worker name, account ID and D1 ID in BOLT_INSTALL.",
+			"Check the Worker name, account ID and D1 ID in KUAU_INSTALL.",
 		);
 	const access =
 		value.access === undefined ? undefined : accessPolicy(value.access);

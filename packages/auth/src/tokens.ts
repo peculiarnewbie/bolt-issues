@@ -6,7 +6,7 @@ import {
 	type Permission,
 	type PermissionTable,
 	type Refusal,
-} from "@bolt-issues/api";
+} from "@kuau/api";
 import {
 	commit,
 	conflict,
@@ -17,7 +17,7 @@ import {
 	staleWrite,
 	users,
 	type Receipt,
-} from "@bolt-issues/core";
+} from "@kuau/core";
 import type { SignInAdapter } from "./adapter";
 import { tokens } from "./auth-sql";
 import { randomToken, tokenHash } from "./crypto";
@@ -25,7 +25,7 @@ import { randomToken, tokenHash } from "./crypto";
 type Db = DrizzleD1Database;
 
 /** Leads every token, so that one left in code or a log is recognizable. */
-export const TOKEN_PREFIX = "bolt_pat_";
+export const TOKEN_PREFIX = "kuau_pat_";
 export const TOKEN_DAYS = { default: 90, max: 365 } as const;
 const MAX_TOKENS = 50;
 /** How long a token goes between checks with a host, and `lastUsedAt` moves. */

@@ -1,5 +1,5 @@
 {
-	"name": "@bolt-issues/ui",
+	"name": "@kuau/ui",
 	"version": "0.0.0",
 	"description": "Compact, themeable controls for Solid 2 and StyleX.",
 	"license": "MIT",

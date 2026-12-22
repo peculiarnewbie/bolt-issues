@@ -1,4 +1,4 @@
-import { detailOf, saved, type Me } from "@bolt-issues/client/api";
+import { detailOf, saved, type Me } from "@kuau/client/api";
 import type { ArtifactTreeEntry } from "@cloudflare/artifacts";
 import { useFile, useRefs, useTree } from "@cloudflare/artifacts/react";
 import { useCallback, useEffect, useMemo, useState } from "react";

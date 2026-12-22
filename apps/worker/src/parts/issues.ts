@@ -1,6 +1,6 @@
-import { CORE_PERMISSIONS } from "@bolt-issues/api";
-import { issueTables } from "@bolt-issues/core";
-import { createIssues } from "@bolt-issues/core/issues";
+import { CORE_PERMISSIONS } from "@kuau/api";
+import { issueTables } from "@kuau/core";
+import { createIssues } from "@kuau/core/issues";
 import { problem } from "../http";
 import { authenticate } from "../sign-in";
 import type { Part } from "../worker";

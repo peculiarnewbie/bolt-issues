@@ -1,5 +1,5 @@
 {
-	"name": "@bolt-issues/web-react",
+	"name": "@kuau/web-react",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
@@ -8,8 +8,8 @@
 		"build": "vite build"
 	},
 	"dependencies": {
-		"@bolt-issues/client": "workspace:*",
-		"@bolt-issues/core": "workspace:*",
+		"@kuau/client": "workspace:*",
+		"@kuau/core": "workspace:*",
 		"@cloudflare/artifacts": "0.1.0",
 		"@fontsource-variable/geist": "5.3.1",
 		"react": "19.3.1",

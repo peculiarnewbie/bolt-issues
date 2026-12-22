@@ -1,8 +1,4 @@
-import type {
-	LinkRole,
-	StateCategory,
-	SyncedIssue,
-} from "@bolt-issues/core/wire";
+import type { LinkRole, StateCategory, SyncedIssue } from "@kuau/core/wire";
 import type { IssueEdit } from "./cache";
 
 export type ApiError = { value: unknown } | null;
@@ -506,7 +502,7 @@ export function createApiClient(origin?: string, fetchImpl?: typeof fetch) {
 	};
 }
 
-export const SESSION_STORAGE_KEY = "bolt-issues:me";
+export const SESSION_STORAGE_KEY = "kuau:me";
 
 export type SiteConfig = { site: string; workspace: string } | null;
 

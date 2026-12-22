@@ -1,5 +1,5 @@
 {
-	"name": "@bolt-issues/client",
+	"name": "@kuau/client",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
@@ -31,11 +31,11 @@
 		}
 	},
 	"peerDependencies": {
-		"@bolt-issues/core": "workspace:*",
+		"@kuau/core": "workspace:*",
 		"solid-js": "2.0.5"
 	},
 	"devDependencies": {
-		"@bolt-issues/core": "workspace:*",
+		"@kuau/core": "workspace:*",
 		"solid-js": "2.0.5"
 	}
 }

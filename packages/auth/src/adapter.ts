@@ -6,11 +6,11 @@ import {
 	type PermissionTable,
 	type Refusal,
 	type Role,
-} from "@bolt-issues/api";
+} from "@kuau/api";
 import { authenticate, fromAnotherSite } from "./authenticate";
 import { signInMethods, type AuthConfig } from "./config";
 import { eq } from "drizzle-orm";
-import { users } from "@bolt-issues/core";
+import { users } from "@kuau/core";
 import { admitIdentity, subjectOf } from "./identity";
 import type { PeopleConfig } from "./people";
 import { safeReturn } from "./routes";

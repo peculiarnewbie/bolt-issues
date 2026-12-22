@@ -1,11 +1,11 @@
 ---
-name: deploy-bolt-issues
-description: Install, upgrade, verify or roll back this repository's Issues Worker in an operator's own Cloudflare account using the pinned cf CLI. Use for live installations and deployment rehearsals.
+name: deploy-kuau
+description: Install, upgrade, verify or roll back this repository's Worker in an operator's own Cloudflare account using the pinned cf CLI. Use for live installations and deployment rehearsals.
 metadata:
     version: "1.2.0"
 ---
 
-# Deploy Bolt Issues
+# Deploy Kuau
 
 Read [the operator guide](../../../docs/deploy.md) in the same checkout. Use
 the requested revision and the repository's existing build commands. A
@@ -23,8 +23,8 @@ version before attempting login.
 ## Inspect and deploy
 
 1. Run `bun run cf whoami`. If needed, run `bun run cf auth login` and let
-   the user sign in. Check whether Issues is already deployed on Cloudflare
-   using the operator’s `BOLT_INSTALL` file and the selected account’s
+   the user sign in. Check whether Kuau is already deployed on Cloudflare
+   using the operator’s `KUAU_INSTALL` file and the selected account’s
    Workers and D1 databases. Ask the user which Cloudflare account to use,
    what to name the Worker, which email should own the workspace, how people
    should sign in (built-in unless they say otherwise), and whether to use
@@ -34,7 +34,7 @@ version before attempting login.
    example names. Inspect the target Worker, D1, current deployment,
    hostname and, if used, Access applications. Describe planned changes and any
    new billable resources.
-2. Reuse the operator's external `BOLT_INSTALL` file and keep an existing
+2. Reuse the operator's external `KUAU_INSTALL` file and keep an existing
    installation's sign-in unless asked to change it: people's ids depend on
    it. On a fresh install use the built-in sign-in with `ownerEmail` and at
    least one method from the guide. Have the user enter client secrets

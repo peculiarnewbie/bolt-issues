@@ -1,5 +1,5 @@
 {
-	"name": "@bolt-issues/git",
+	"name": "@kuau/git",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
@@ -8,8 +8,8 @@
 		"./testing": "./test/mock-artifacts.ts"
 	},
 	"dependencies": {
-		"@bolt-issues/api": "workspace:*",
-		"@bolt-issues/core": "workspace:*",
+		"@kuau/api": "workspace:*",
+		"@kuau/core": "workspace:*",
 		"@cloudflare/artifacts": "0.1.0",
 		"diff": "8.0.4",
 		"drizzle-orm": "1.0.0-rc.6",

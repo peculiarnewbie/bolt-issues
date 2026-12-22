@@ -1,7 +1,7 @@
-import { parseKey } from "@bolt-issues/core/wire";
+import { parseKey } from "@kuau/core/wire";
 import { Link, useLocation } from "@tanstack/solid-router";
 import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
-import { Button, Dialog, Notice, SearchField } from "@bolt-issues/ui";
+import { Button, Dialog, Notice, SearchField } from "@kuau/ui";
 import { api, detailOf } from "../api";
 import { loadDirectory, loadPeople, teams } from "../directory";
 import { hasModule, home, loadMeta, meta } from "../meta";
@@ -188,8 +188,7 @@ export function Sidebar() {
 		<nav aria-label="Workspace" class="workspace-nav">
 			<div class="brand-row">
 				<Link to={home()?.to ?? "/"} class="brand">
-					<span class="mark" aria-hidden="true" />{" "}
-					{home()?.title ?? "Issues"}
+					<span class="mark" aria-hidden="true" /> Kuau
 				</Link>
 				<ToggleNavigation />
 			</div>

@@ -1,4 +1,4 @@
-import type { SyncedIssue, SyncedState } from "@bolt-issues/core/wire";
+import type { SyncedIssue, SyncedState } from "@kuau/core/wire";
 import { today, validDay } from "./dates";
 import type { TeamStore } from "./store";
 

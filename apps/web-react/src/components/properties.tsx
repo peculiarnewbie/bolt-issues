@@ -1,6 +1,6 @@
-import type { IssueEdit, TeamStore } from "@bolt-issues/client/store";
-import { PRIORITY } from "@bolt-issues/client/views";
-import type { SyncedIssue } from "@bolt-issues/core/wire";
+import type { IssueEdit, TeamStore } from "@kuau/client/store";
+import { PRIORITY } from "@kuau/client/views";
+import type { SyncedIssue } from "@kuau/core/wire";
 import { useMemo } from "react";
 import { useDirectory } from "../hooks";
 import { Link } from "../router";

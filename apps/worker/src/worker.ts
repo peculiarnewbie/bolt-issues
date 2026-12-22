@@ -5,9 +5,9 @@ import {
 	sharedMigrations,
 	type Consumer,
 	type Migration,
-} from "@bolt-issues/core";
-import { authMigrations } from "@bolt-issues/auth";
-import type { PermissionTable, Services } from "@bolt-issues/api";
+} from "@kuau/core";
+import { authMigrations } from "@kuau/auth";
+import type { PermissionTable, Services } from "@kuau/api";
 import type { Env } from "./env";
 import { filterOpenApiSpec, problem } from "./http";
 import { startServices } from "./services";
@@ -23,7 +23,7 @@ const TOOL_BINDINGS = [
 ] as const;
 type ToolBinding = (typeof TOOL_BINDINGS)[number];
 
-/** One tool of the build. scripts/build.mjs picks them from BOLT_TOOLS. */
+/** One tool of the build. scripts/build.mjs picks them from KUAU_TOOLS. */
 export type Part = {
 	/** As people know it, for messages about a missing binding. */
 	title: string;

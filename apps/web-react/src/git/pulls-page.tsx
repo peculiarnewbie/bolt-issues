@@ -1,4 +1,4 @@
-import { detailOf, saved, type Me } from "@bolt-issues/client/api";
+import { detailOf, saved, type Me } from "@kuau/client/api";
 import { useRefs } from "@cloudflare/artifacts/react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Avatar, Icon, Time } from "../components/chrome";

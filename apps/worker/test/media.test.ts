@@ -1,10 +1,10 @@
 import { beforeEach, expect, test } from "bun:test";
 import { drizzle } from "drizzle-orm/d1";
-import { coreMigrations, migrate } from "@bolt-issues/core";
-import { testD1 } from "@bolt-issues/core/testing";
-import { authMigrations } from "@bolt-issues/auth";
-import { mediaMigrations } from "@bolt-issues/media";
-import { MockR2 } from "@bolt-issues/media/testing";
+import { coreMigrations, migrate } from "@kuau/core";
+import { testD1 } from "@kuau/core/testing";
+import { authMigrations } from "@kuau/auth";
+import { mediaMigrations } from "@kuau/media";
+import { MockR2 } from "@kuau/media/testing";
 import { app } from "../src/app";
 import { resetAuthConfig } from "../src/auth-config";
 import type { Env } from "../src/env";
@@ -159,7 +159,7 @@ test("private files need permission, and don't show whether they exist", async (
 	expect(
 		(
 			await file("/media/web/a.txt", {
-				headers: { authorization: "Bearer bolt_pat_gone" },
+				headers: { authorization: "Bearer kuau_pat_gone" },
 			})
 		).status,
 	).toBe(401);

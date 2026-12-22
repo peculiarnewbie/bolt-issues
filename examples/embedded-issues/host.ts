@@ -1,5 +1,5 @@
-import { createIssues } from "@bolt-issues/core/issues";
-import { issueMigrations, migrate } from "@bolt-issues/core/issues/d1";
+import { createIssues } from "@kuau/core/issues";
+import { issueMigrations, migrate } from "@kuau/core/issues/d1";
 
 // A session already verified by the host. Never take these grants from a request.
 type Session = {

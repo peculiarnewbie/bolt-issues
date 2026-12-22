@@ -38,7 +38,7 @@ function Brand() {
 	return (
 		<Link class="site-brand" to="/welcome">
 			<span class="mark" aria-hidden="true" />
-			Issues
+			Kuau
 		</Link>
 	);
 }
@@ -52,9 +52,9 @@ export function SiteFrame(props: {
 	createEffect(
 		() => props.title,
 		(title) => {
-			document.title = title + " · Issues";
+			document.title = title + " · Kuau";
 			return () => {
-				document.title = "Issues";
+				document.title = "Kuau";
 			};
 		},
 	);

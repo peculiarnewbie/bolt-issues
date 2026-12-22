@@ -1,7 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import type { Refusal, Role } from "@bolt-issues/api";
-import { users } from "@bolt-issues/core";
+import type { Refusal, Role } from "@kuau/api";
+import { users } from "@kuau/core";
 import { normalEmail } from "./config";
 import { identities } from "./auth-sql";
 import type { Admitted } from "./policy";

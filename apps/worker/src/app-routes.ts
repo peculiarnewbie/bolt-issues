@@ -1,5 +1,5 @@
-import type { ModuleContext } from "@bolt-issues/api";
-import { appRoutes as routes } from "@bolt-issues/apps";
+import type { ModuleContext } from "@kuau/api";
+import { appRoutes as routes } from "@kuau/apps";
 import { codeStore } from "./app-code";
 import type { Env } from "./env";
 

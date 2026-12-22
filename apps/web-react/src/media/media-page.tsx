@@ -1,11 +1,11 @@
-import "@bolt-issues/client/styles/media.css";
+import "@kuau/client/styles/media.css";
 import {
 	createMediaStore,
 	formatBytes,
 	hasThumbnail,
 	type MediaFile,
 	type MediaSnapshot,
-} from "@bolt-issues/client/media";
+} from "@kuau/client/media";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppBar, Icon, Time } from "../components/chrome";
 import { useDirectory, useMutation, type Me } from "../hooks";

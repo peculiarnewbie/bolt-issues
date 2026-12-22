@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import type { TeamStore } from "@bolt-issues/client/store";
-import type { SyncedIssue } from "@bolt-issues/core/wire";
-import { monthWindow, today, visibleSpan } from "@bolt-issues/client/dates";
+import type { TeamStore } from "@kuau/client/store";
+import type { SyncedIssue } from "@kuau/core/wire";
+import { monthWindow, today, visibleSpan } from "@kuau/client/dates";
 import {
 	defaults,
 	issueGroups,
 	parseSaved,
 	type View,
-} from "@bolt-issues/client/views";
+} from "@kuau/client/views";
 
 const now = "2026-01-01T12:00:00Z";
 function row(number: number, values: Partial<SyncedIssue>): SyncedIssue {

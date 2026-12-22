@@ -14,7 +14,7 @@ import {
 	type MutationSnapshot,
 	type Person,
 	type SiteConfig,
-} from "@bolt-issues/client/api";
+} from "@kuau/client/api";
 import {
 	emptyTeamStore,
 	forgetTeamStores,
@@ -22,7 +22,7 @@ import {
 	type IssueEdit,
 	type TeamSnapshot,
 	type TeamStoreController,
-} from "@bolt-issues/client/store";
+} from "@kuau/client/store";
 import {
 	useCallback,
 	useEffect,
@@ -285,7 +285,7 @@ export function useTeamStoreController(controller: TeamStoreController | null) {
 }
 
 /**
- * React hook backed by the shared `@bolt-issues/client/store` LRU team cache.
+ * React hook backed by the shared `@kuau/client/store` LRU team cache.
  * Keeps up to `WARM_TEAMS` synced in memory and IndexedDB so switching teams
  * paints immediately without waiting on the network.
  */

@@ -1,6 +1,6 @@
 import { Detail, History, Summaries } from "./responses";
 import { Elysia, t } from "elysia";
-import type { IssueInput, IssuePatch } from "@bolt-issues/core/issues";
+import type { IssueInput, IssuePatch } from "@kuau/core/issues";
 import type { ModuleContext } from "../module";
 import { mutationHeaders, operations } from "../op";
 import { issuesFor } from "./context";
