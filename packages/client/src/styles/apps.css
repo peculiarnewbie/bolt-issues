@@ -1,0 +1,96 @@
+.apps {
+	display: grid;
+	gap: 16px;
+	max-width: 960px;
+}
+.apps-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.apps-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	padding: 10px 14px;
+	border-top: 1px solid var(--rule);
+}
+.apps-row:first-child {
+	border-top: 0;
+}
+.apps-row:hover {
+	background: var(--hover);
+}
+.apps-name {
+	flex: 1 1 240px;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.apps-name > .muted {
+	display: block;
+	font-size: 12px;
+}
+.apps-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.app-frame {
+	flex: 1;
+	display: block;
+	width: 100%;
+	min-height: 0;
+	border: 0;
+	/* A page that sets no colors expects the browser's own. */
+	background: #fff;
+	color-scheme: light;
+}
+.app-strip {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 16px;
+	border-bottom: 1px solid var(--rule);
+	background: var(--fill);
+	font-size: 13px;
+}
+.app-code {
+	margin: 0;
+	padding: 12px;
+	border-radius: 6px;
+	background: var(--fill);
+	font-family: var(--mono, ui-monospace, monospace);
+	font-size: 12.5px;
+	line-height: 1.6;
+	overflow-x: auto;
+	white-space: pre;
+}
+.app-problems {
+	margin: 0;
+	padding-left: 18px;
+}
+.app-log {
+	margin: 0;
+	padding: 10px 14px;
+	max-height: 420px;
+	overflow: auto;
+	font-family: var(--mono, ui-monospace, monospace);
+	font-size: 12px;
+	line-height: 1.6;
+	list-style: none;
+}
+.app-log li {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 12px;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+.app-log [data-level="error"] {
+	color: var(--danger, #c0392b);
+}
+.app-log [data-level="warn"] {
+	color: var(--warning, #9a6700);
+}

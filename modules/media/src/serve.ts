@@ -1,5 +1,5 @@
 import type { Actor, Permission } from "@bolt-issues/api";
-import { Problem } from "@bolt-issues/core";
+import { parseRange, Problem } from "@bolt-issues/core";
 import { isPassive, pathOf } from "./paths";
 import { objectKey, type MediaService } from "./service";
 
@@ -179,22 +179,4 @@ async function serve(
 		);
 	}
 	return new Response(object.body, { status, headers });
-}
-
-/** One byte range. More than one, or nonsense, means the whole file. */
-export function parseRange(
-	header: string | null,
-	size: number,
-): { offset: number; length: number } | "unsatisfiable" | null {
-	const match = /^bytes=(\d*)-(\d*)$/.exec(header?.trim() ?? "");
-	if (!match || (!match[1] && !match[2])) return null;
-	if (!match[1]) {
-		const length = Math.min(Number(match[2]), size);
-		return length ? { offset: size - length, length } : "unsatisfiable";
-	}
-	const offset = Number(match[1]);
-	const end = match[2] ? Number(match[2]) : size - 1;
-	if (match[2] && end < offset) return null;
-	if (offset >= size) return "unsatisfiable";
-	return { offset, length: Math.min(end, size - 1) - offset + 1 };
 }

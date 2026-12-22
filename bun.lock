@@ -58,6 +58,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@bolt-issues/api": "workspace:*",
+        "@bolt-issues/apps": "workspace:*",
         "@bolt-issues/auth": "workspace:*",
         "@bolt-issues/core": "workspace:*",
         "@bolt-issues/git": "workspace:*",
@@ -77,6 +78,19 @@
         "miniflare": "5.20261208.1",
         "playwright-core": "1.66.0",
         "wrangler": "4.168.0",
+      },
+    },
+    "modules/apps": {
+      "name": "@bolt-issues/apps",
+      "version": "0.0.0",
+      "dependencies": {
+        "@bolt-issues/api": "workspace:*",
+        "@bolt-issues/core": "workspace:*",
+        "drizzle-orm": "1.0.0-rc.6",
+        "elysia": "2.0.0-rc.9",
+      },
+      "devDependencies": {
+        "drizzle-kit": "1.0.0-rc.6",
       },
     },
     "modules/git": {
@@ -219,6 +233,8 @@
     "@babel/types": ["@babel/types@7.29.18", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.17", "@babel/helper-validator-identifier": "^7.29.17" } }, "sha512-mE7CnaDw8d6YZeACu9N6OVAI/XJ0G4QmWGBfQ0jC+1UOvZheAwPeygLhDZ1sCce9lR4q/NuCfa4r6Jqs86Mgcg=="],
 
     "@bolt-issues/api": ["@bolt-issues/api@workspace:packages/api"],
+
+    "@bolt-issues/apps": ["@bolt-issues/apps@workspace:modules/apps"],
 
     "@bolt-issues/auth": ["@bolt-issues/auth@workspace:packages/auth"],
 

@@ -5,7 +5,7 @@ import type { Part } from "../worker";
 
 export const git: Part = {
 	title: "Git hosting",
-	binding: "ARTIFACTS",
+	bindings: ["ARTIFACTS"],
 	permissions: GIT_PERMISSIONS,
 	migrations: gitMigrations,
 	paths: /^\/api\/v1\/(?:repos|pulls)(?:\/|$)/,

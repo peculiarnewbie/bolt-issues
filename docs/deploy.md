@@ -263,6 +263,10 @@ still stops the request first. There are these ways through:
   wouldn't tell the app who is signed in there, and private files would stop
   opening.
 
+- **Apps** need `/_app/*` open. An [app's](apps.md) page has no cookies to show
+  Access. Its address carries a secret of its own instead, and the Worker
+  refuses any address without one.
+
 Leave every other path protected. After adding the override, check that
 `git ls-remote https://HOSTNAME/api/git/web.git` asks for a password, and that
 `/api/v1/me` still goes to Access. Access doesn't log requests to public paths.
@@ -278,6 +282,25 @@ To store files, put `media` in `BOLT_TOOLS` in the next section, like
 the Worker, ending in `-media`. If the account has never used R2, turn it on
 once in the dashboard first. The dry run then also shows MEDIA. Keep `media`
 in every later deployment. Leaving it out hides the files without deleting them.
+
+### Apps
+
+To run [apps](apps.md), put `git` and `apps` in `BOLT_TOOLS`, like
+`BOLT_TOOLS=issues,git,media,apps`. They use
+[Dynamic Workers](https://developers.cloudflare.com/dynamic-workers/), which
+need the Workers Paid plan. The first deployment makes an R2 bucket ending in
+`-apps`, and the dry run also shows APPS, APP_RUNNER and LOADER. Keep both
+tools in every later deployment: the apps' databases belong to APP_RUNNER.
+
+Each app server that runs on a given day counts as one Dynamic Worker, for each
+version of it. The plan includes 1,000 a month and charges $0.002 for each one
+after that, plus the usual
+[requests and CPU time](https://developers.cloudflare.com/dynamic-workers/pricing/).
+Apps without a server cost nothing extra.
+
+The bucket's `files/` and `snapshots/` folders hold copies of what's in the
+repositories, and are made again when they're missing. `data/` holds what apps
+saved: don't delete it.
 
 ## 3. Check and deploy
 

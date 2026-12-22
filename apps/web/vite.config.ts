@@ -51,11 +51,15 @@ export default defineConfig({
 	server: {
 		port: 5173,
 		strictPort: true,
+		// The Worker answers for itself. Vite would refuse the preflights of
+		// apps, whose pages have no origin.
+		cors: false,
 		proxy: {
 			"/api": { target: worker, ws: true },
 			"/openapi.json": { target: worker },
 			// Files, but not the app's own /media page.
 			"^/media/.+": { target: worker },
+			"/_app": { target: worker, ws: true },
 		},
 	},
 });

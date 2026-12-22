@@ -9,7 +9,10 @@ import {
 	newId,
 	notFound,
 	Problem,
+	type CodeActor,
 	type CodeHost,
+	type CodeReader,
+	type CodeStore,
 	type Consumer,
 	type Ref,
 	type RefProvider,
@@ -321,6 +324,7 @@ export class GitService {
 	async createRepo(
 		actor: GitActor,
 		input: { name: string; description?: string; defaultBranch?: string },
+		requiredApprovals = 1,
 	) {
 		const name = input.name.trim();
 		if (!NEW_REPO_NAME_RE.test(name) || FORK_SUFFIX_RE.test(name)) {
@@ -370,7 +374,7 @@ export class GitService {
 				createdAt: now,
 				updatedAt: now,
 				requiredChecks: "[]",
-				requiredApprovals: 1,
+				requiredApprovals,
 				lastPrNumber: 0,
 			}),
 			this.db
@@ -394,7 +398,7 @@ export class GitService {
 			mainCommit: null,
 			openPrs: 0,
 			requiredChecks: [] as string[],
-			requiredApprovals: 1,
+			requiredApprovals,
 			createdBy: actor.userId,
 			createdAt: now,
 			updatedAt: now,
@@ -2209,6 +2213,79 @@ export class GitService {
 						`# Open a PR in ${repoName} referencing ${issueKey}, then push to refs/pr/<n>/head`,
 					],
 				};
+			},
+		};
+	}
+
+	/** What the module that runs apps needs from their repositories. */
+	codeStore(): CodeStore {
+		const asGit = (actor: CodeActor): GitActor => ({
+			...actor,
+			permissions: actor.permissions as ReadonlySet<Permission>,
+		});
+		return {
+			create: async (actor, repo, description) => {
+				await this.createRepo(
+					asGit(actor),
+					{ name: repo, description },
+					0,
+				);
+			},
+			maintains: async (actor, repo) => {
+				await this.requireRepo(repo);
+				return (
+					(await this.resolveAccess(repo, asGit(actor))) ===
+					"maintainer"
+				);
+			},
+			read: async (repo, read) => {
+				const { defaultBranch } = await this.requireRepo(repo);
+				return withRepo(this.artifacts, repo, (open) => {
+					const reader: CodeReader = {
+						async commits(from, limit) {
+							try {
+								const found = await open.log({
+									ref: from ?? defaultBranch,
+									limit,
+								});
+								return found.map((commit) => {
+									const { hash, message, ...view } =
+										commitView(commit);
+									return {
+										hash,
+										tree: commit.treeHash,
+										message,
+										authorName: view.authorName,
+										authoredAt: view.authoredAt,
+									};
+								});
+							} catch (error) {
+								if (artifactsErrorCode(error) === "NOT_FOUND")
+									return [];
+								throw error;
+							}
+						},
+						async tree(id) {
+							const entries = await open.readTree(id);
+							// Not an empty one: callers keep what they read.
+							if (!entries)
+								throw new Error(
+									`${repo} has no folder with the id ${id}.`,
+								);
+							return entries
+								.filter(({ type }) =>
+									["tree", "blob", "exec"].includes(type),
+								)
+								.map(({ name, hash, type }) => ({
+									name,
+									id: hash,
+									kind: type === "tree" ? "folder" : "file",
+								}));
+						},
+						file: (id) => open.readBlob(id),
+					};
+					return read(reader);
+				});
 			},
 		};
 	}

@@ -4,10 +4,11 @@ import { useNavState } from "./components/chrome";
 import { IssueDetail } from "./components/issue-detail";
 import { Sidebar } from "./components/sidebar";
 import { Workspace } from "./components/workspace";
+import { registerAppsModule } from "./apps";
 import { registerGitModule } from "./git";
 import { useMeta, useSession, workspaceOrigin } from "./hooks";
 import { registerMediaModule } from "./media";
-import { matchEnabledModuleRoute } from "./modules";
+import { isModulePath, matchEnabledModuleRoute } from "./modules";
 import {
 	matchAppRoute,
 	RouterProvider,
@@ -25,6 +26,7 @@ import { TokensPage } from "./pages/tokens";
 import { Button, Notice, Spinner } from "./ui";
 
 registerGitModule();
+registerAppsModule();
 registerMediaModule();
 
 type ErrorBoundaryState = { error: unknown };
@@ -111,7 +113,7 @@ export function AppShell() {
 	const location = useLocation();
 	const navigate = useNavigate();
 	const { me } = useSession();
-	const { meta } = useMeta();
+	const { meta, loaded } = useMeta();
 	const { collapsed } = useNavState();
 
 	const showWorkspaceChrome = !!me && !VISITOR_PATHS.test(location.pathname);
@@ -145,6 +147,15 @@ export function AppShell() {
 				</RequireAuth>
 			);
 		}
+
+		if (!loaded && isModulePath(location.pathname, location.search))
+			return (
+				<main className="panel">
+					<div className="page-body">
+						<Spinner label="Loading" />
+					</div>
+				</main>
+			);
 
 		switch (appMatch?.kind) {
 			case "home":

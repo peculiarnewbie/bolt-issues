@@ -74,6 +74,9 @@ test("without a session, Access lets only reads of files reach media", async () 
 	const visit = (path: string, method = "GET") =>
 		new Request("https://" + policy.hostname + path, { method });
 	expect(await authorize(svc, visit("/media/web/a.png"))).toBeUndefined();
+	expect(
+		await authorize(svc, visit("/_app/x/votes", "POST")),
+	).toBeUndefined();
 	const bad = [visit("/media/web/a.png", "PUT"), visit("/media"), visit("/")];
 	for (const req of bad)
 		expect((await authorize(svc, req))?.status).toBe(401);

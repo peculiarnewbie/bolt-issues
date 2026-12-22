@@ -1,5 +1,7 @@
 import { invalid } from "@bolt-issues/core";
 
+export { typeOf } from "@bolt-issues/core";
+
 /** Files are served from here, and uploaded to here. */
 export const MEDIA_BASE_PATH = "/media/";
 export const FOLDER = /^[a-z0-9][a-z0-9-]{0,62}$/;
@@ -50,50 +52,6 @@ export const mediaUrl = (path: string) =>
 /** The address of one upload, which never changes. */
 export const versionUrl = (path: string, version: string) =>
 	`${mediaUrl(path)}?v=${version}`;
-
-const TYPES: Record<string, string> = {
-	avif: "image/avif",
-	gif: "image/gif",
-	ico: "image/x-icon",
-	jpeg: "image/jpeg",
-	jpg: "image/jpeg",
-	png: "image/png",
-	svg: "image/svg+xml",
-	webp: "image/webp",
-	m4v: "video/mp4",
-	mov: "video/quicktime",
-	mp4: "video/mp4",
-	webm: "video/webm",
-	flac: "audio/flac",
-	m4a: "audio/mp4",
-	mp3: "audio/mpeg",
-	ogg: "audio/ogg",
-	wav: "audio/wav",
-	otf: "font/otf",
-	ttf: "font/ttf",
-	woff: "font/woff",
-	woff2: "font/woff2",
-	css: "text/css; charset=utf-8",
-	csv: "text/csv; charset=utf-8",
-	html: "text/html; charset=utf-8",
-	js: "text/javascript; charset=utf-8",
-	json: "application/json",
-	md: "text/markdown; charset=utf-8",
-	mjs: "text/javascript; charset=utf-8",
-	txt: "text/plain; charset=utf-8",
-	vtt: "text/vtt; charset=utf-8",
-	xml: "application/xml",
-	glb: "model/gltf-binary",
-	gltf: "model/gltf+json",
-	pdf: "application/pdf",
-	wasm: "application/wasm",
-	zip: "application/zip",
-};
-
-/** The type a path is served as. By extension: a client can't pick it. */
-export const typeOf = (path: string): string =>
-	TYPES[/\.([^./]+)$/.exec(path)?.[1]?.toLowerCase() ?? ""] ??
-	"application/octet-stream";
 
 /** Types a browser only shows or plays. Anything else might run code. */
 export const isPassive = (type: string) =>

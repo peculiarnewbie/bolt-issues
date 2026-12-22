@@ -96,3 +96,12 @@ export function matchEnabledModuleRoute(
 	}
 	return null;
 }
+
+/**
+ * Whether the path is a module's in some deployment. `/apps` could be a team
+ * too, so it can't be routed before `/api/v1/meta` says what's on.
+ */
+export const isModulePath = (pathname: string, search: string): boolean =>
+	moduleRoutes.some((route) =>
+		route.match(pathname, new URLSearchParams(search)),
+	);

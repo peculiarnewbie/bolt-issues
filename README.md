@@ -93,6 +93,8 @@ default, regenerate it with `bun run cf:config`.
   A missing `DB` binding returns 503.
 - `git` adds repositories and pull requests on Cloudflare Artifacts.
 - `media` adds [file storage](docs/media.md) in an R2 bucket.
+- `apps` runs [small apps](docs/apps.md) straight from their repositories. It
+  needs `git` too, and the Workers Paid plan.
 
 Put commas between the ones you want, like `BOLT_TOOLS=issues,media`.
 

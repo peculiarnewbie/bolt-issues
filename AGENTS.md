@@ -38,6 +38,8 @@ apps/worker deploy:dry-run` checks a deploy without an account.
   at module load. Handlers reach bindings through `services()`, never
   while routes are being built. `src/worker.ts` holds the
   Cloudflare imports.
+- `modules/apps/src/runner.ts` imports `cloudflare:workers`, so only
+  `apps/worker/src/app-runner.ts` may import it, never a route.
 - A new tool needs a part in `apps/worker/src/parts`, its routes in
   `src/app.ts` and `scripts/build.mjs`, its binding in
   `cloudflare.config.ts` and its operations in `scripts/operations.json`.

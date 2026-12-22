@@ -10,7 +10,7 @@ const { "people.admin": _shared, ...permissions } = CORE_PERMISSIONS;
 
 export const issues: Part = {
 	title: "Issues",
-	binding: "SYNC_ROOM",
+	bindings: ["SYNC_ROOM"],
 	permissions,
 	migrations: issueTables,
 

@@ -87,5 +87,15 @@
 		"listMediaFolders",
 		"startMediaUpload",
 		"updateMediaFolder"
+	],
+	"apps": [
+		"createApp",
+		"deleteApp",
+		"getApp",
+		"getAppLogs",
+		"listAppVersions",
+		"listApps",
+		"openApp",
+		"updateApp"
 	]
 }

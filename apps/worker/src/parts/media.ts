@@ -5,7 +5,7 @@ import type { Part } from "../worker";
 
 export const media: Part = {
 	title: "Media",
-	binding: "MEDIA",
+	bindings: ["MEDIA"],
 	permissions: MEDIA_PERMISSIONS,
 	migrations: mediaMigrations,
 	paths: /^\/api\/v1\/media(?:\/|$)/,

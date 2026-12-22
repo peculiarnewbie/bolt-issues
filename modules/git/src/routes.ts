@@ -48,7 +48,7 @@ export interface GitEnv {
 }
 
 export function gitServiceFor<Env extends GitEnv>(
-	services: () => Services<Env>,
+	services: () => Pick<Services<Env>, "env" | "db">,
 ): GitService {
 	const current = services();
 	const artifacts = current.env.ARTIFACTS;

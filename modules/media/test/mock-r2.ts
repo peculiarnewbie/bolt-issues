@@ -2,12 +2,12 @@ type Stored = {
 	bytes: Uint8Array<ArrayBuffer>;
 	contentType: string | undefined;
 };
-type Body = ReadableStream | Uint8Array<ArrayBuffer>;
+type Body = ReadableStream | Uint8Array<ArrayBuffer> | ArrayBuffer | string;
 
 const read = async (body: Body) =>
 	new Uint8Array(await new Response(body).arrayBuffer());
 
-/** The part of an R2 bucket that media uses, in memory. */
+/** The part of an R2 bucket that media and apps use, in memory. */
 export class MockR2 {
 	readonly objects = new Map<string, Stored>();
 	readonly uploads = new Map<
@@ -50,10 +50,13 @@ export class MockR2 {
 			offset: 0,
 			length: stored.bytes.length,
 		};
+		const response = new Response(
+			stored.bytes.slice(offset, offset + length),
+		);
 		return {
 			...this.#object(key, stored),
-			body: new Response(stored.bytes.slice(offset, offset + length))
-				.body,
+			body: response.body,
+			json: () => response.json(),
 		};
 	}
 

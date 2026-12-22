@@ -28,6 +28,13 @@ export const chapters = [
 		section: "Integration",
 	},
 	{
+		source: "docs/apps.md",
+		key: "apps",
+		name: "Apps",
+		icon: "layers",
+		section: "Integration",
+	},
+	{
 		source: "docs/media.md",
 		key: "media",
 		name: "Media",

@@ -37,7 +37,7 @@ One deployment is one Worker with static assets:
 browser ──/assets, /*──▶ Workers Static Assets (the single-page app)
         ──/api/*──────▶ Worker: Elysia app
                           ├─ core routes (/api/v1/...)
-                          ├─ module routes (git, ci, github, media)
+                          ├─ module routes (git, ci, github, media, apps)
                           ├─ OAuth endpoints (/oauth/*, /.well-known/*)
                           └─ sync: pull (HTTP), poke (WebSocket → SyncRoom)
                         D1 (one database)
@@ -63,6 +63,7 @@ modules/
   github/       GitHub App: events in, PR status, check statuses out
   ci/           CI on Containers and self-hosted runners
   media/        files on R2: images, video, anything
+  apps/         repositories that run: sandboxed pages and servers
 executor/       the Executor app definition
 docs/
 ```
@@ -409,6 +410,35 @@ Files in one R2 bucket, for apps, pages and issues, with no tie to Git.
   could run code is served with a sandboxing CSP, everything with `nosniff`.
 - Deleting removes bytes before rows, so a failure leaves something to delete
   again rather than bytes nothing points to.
+
+### 7.7 apps
+
+Small apps served and run from repositories. [The guide](apps.md) covers using
+them. The module reads repositories through the `CodeStore` port, which the Git
+module implements and the Worker hands over.
+
+- **A commit is the build.** `readSnapshot` works out from a commit's folders
+  which files are public and which are the server, and what's wrong. That's a
+  pure function of the commit's tree, so it's cached in R2 under the tree's id
+  and no table holds it. Files are copied to R2 by their Git id the first time
+  someone needs them.
+- **Live is a lookup.** It's the pinned commit, or the tip of the default
+  branch, read when someone opens the app. There's no deploy step and no push
+  hook to miss.
+- **Opening makes a session**, `/_app/<secret>/`, for one person, one commit
+  and one set of data. D1 keeps only the secret's hash. The frame has an opaque
+  origin and sends no cookies, so the address is the credential, and it's what
+  the page's policy limits loads and calls to.
+- **One `AppRunner` Durable Object per app** runs its servers as facets, each
+  with its own SQLite database: `live`, and one for each commit someone tries.
+  Code comes in through the Worker Loader with no network and one capability,
+  `FILES`, a loopback entrypoint whose props name the app.
+- **What the live facet runs changes when the app is opened, never per
+  request.** Otherwise an old tab and a new one would restart it by turns. It's
+  keyed on the server folder's id, so a commit that only changes the page
+  doesn't restart it.
+- Answers from an app's server keep an allowlist of headers. It can't set
+  cookies on this site or loosen its page's policy.
 
 ## 8. API
 

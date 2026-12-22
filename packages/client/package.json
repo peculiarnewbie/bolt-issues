@@ -9,6 +9,7 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./api": "./src/api.ts",
+		"./apps": "./src/apps.ts",
 		"./cache": "./src/cache.ts",
 		"./dates": "./src/dates.ts",
 		"./media": "./src/media.ts",
@@ -20,6 +21,7 @@
 		"./styles/schedule.css": "./src/styles/schedule.css",
 		"./styles/issue-detail.css": "./src/styles/issue-detail.css",
 		"./styles/glyphs.css": "./src/styles/glyphs.css",
+		"./styles/apps.css": "./src/styles/apps.css",
 		"./styles/media.css": "./src/styles/media.css",
 		"./styles/team-tabs.css": "./src/styles/team-tabs.css"
 	},

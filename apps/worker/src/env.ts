@@ -1,5 +1,6 @@
 import type { AuthEnv } from "@bolt-issues/auth";
 import type { ArtifactsWorkerBinding } from "@bolt-issues/git";
+import type { AppRunner } from "./app-runner";
 import type { SyncRoom } from "./sync-room";
 
 /**
@@ -13,6 +14,11 @@ export interface Env extends AuthEnv {
 	SYNC_ROOM?: DurableObjectNamespace<SyncRoom>;
 	ARTIFACTS?: ArtifactsWorkerBinding;
 	MEDIA?: R2Bucket;
+	/** What apps are served from, and the files they save. */
+	APPS?: R2Bucket;
+	APP_RUNNER?: DurableObjectNamespace<AppRunner>;
+	/** Loads apps' servers, each into an isolate of its own. */
+	LOADER?: WorkerLoader;
 	/** Turns on email codes, with EMAIL_FROM as the sender. */
 	EMAIL?: SendEmail;
 	EMAIL_FROM?: string;

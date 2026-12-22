@@ -11,6 +11,7 @@ const tools = selectTools(process.env.BOLT_TOOLS);
 const issues = tools.includes("issues");
 const git = tools.includes("git");
 const media = tools.includes("media");
+const apps = tools.includes("apps");
 
 /**
  * The deployment. `cf` reads this file; Wrangler (for `wrangler types` and
@@ -41,6 +42,7 @@ export default defineConfig({
 				"/api/*",
 				"/openapi.json",
 				...(media ? ["/media/*"] : []),
+				...(apps ? ["/_app/*"] : []),
 			],
 		},
 		env: {
@@ -84,14 +86,27 @@ export default defineConfig({
 			}),
 			// Made on the first deploy too.
 			...(media && { MEDIA: bindings.r2({ name: name + "-media" }) }),
+			...(apps && {
+				APPS: bindings.r2({ name: name + "-apps" }),
+				APP_RUNNER: bindings.durableObject({
+					worker: name,
+					exportName: "AppRunner",
+				}),
+				LOADER: bindings.workerLoader(),
+			}),
 			// Sign-in reads AUTH_SECRET and its optional variables (README,
 			// "Sign-in"). Declaring AUTH_SECRET a required secret here would
 			// make local development load only it from .dev.vars.
 		},
-		...(issues && {
-			exports: {
+		exports: {
+			...(issues && {
 				SyncRoom: exports.durableObject({ storage: "sqlite" }),
-			},
+			}),
+			...(apps && {
+				AppRunner: exports.durableObject({ storage: "sqlite" }),
+			}),
+		},
+		...(issues && {
 			// Lease expiry and event delivery are only scheduled with Issues.
 			triggers: [triggers.scheduled({ schedule: "* * * * *" })],
 		}),

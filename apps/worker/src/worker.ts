@@ -13,12 +13,22 @@ import { filterOpenApiSpec, problem } from "./http";
 import { startServices } from "./services";
 import { checkSignIn } from "./sign-in";
 
+const TOOL_BINDINGS = [
+	"SYNC_ROOM",
+	"ARTIFACTS",
+	"MEDIA",
+	"APPS",
+	"APP_RUNNER",
+	"LOADER",
+] as const;
+type ToolBinding = (typeof TOOL_BINDINGS)[number];
+
 /** One tool of the build. scripts/build.mjs picks them from BOLT_TOOLS. */
 export type Part = {
 	/** As people know it, for messages about a missing binding. */
 	title: string;
-	/** The binding it can't work without. */
-	binding: "SYNC_ROOM" | "ARTIFACTS" | "MEDIA";
+	/** The bindings it can't work without. */
+	bindings: readonly ToolBinding[];
 	permissions: PermissionTable;
 	migrations: readonly Migration[];
 	/** Its paths under /api/v1/. Issues has none, and gets what's left. */
@@ -37,20 +47,18 @@ export function createWorker(
 	parts: readonly Part[],
 ): ExportedHandler<Env> {
 	// A binding left over from an earlier selection doesn't count.
-	const { SYNC_ROOM, ARTIFACTS, MEDIA, ...rest } = env as Env;
-	const optional = { SYNC_ROOM, ARTIFACTS, MEDIA };
-	const bindings: Env = {
-		...rest,
-		...Object.fromEntries(
-			parts.map(({ binding }) => [binding, optional[binding]]),
-		),
-	};
+	const bindings: Env = { ...(env as Env) };
+	for (const name of TOOL_BINDINGS)
+		if (!parts.some((part) => part.bindings.includes(name)))
+			delete bindings[name];
 	const services = startServices(bindings, waitUntil);
-	const on = parts.filter((part) => bindings[part.binding]);
-	const off = parts.filter((part) => !bindings[part.binding]);
-	for (const { title, binding } of off)
+	const missing = (part: Part) =>
+		part.bindings.filter((name) => !bindings[name]);
+	const off = parts.filter((part) => missing(part).length);
+	const on = parts.filter((part) => !off.includes(part));
+	for (const part of off)
 		console.error(
-			`${title} is disabled. Restore the missing ${binding} binding and redeploy.`,
+			`${part.title} is disabled. Restore the missing ${missing(part).join(", ")} binding and redeploy.`,
 		);
 	const migrations = [
 		...sharedMigrations,
@@ -103,5 +111,5 @@ export function createWorker(
 	};
 }
 
-export const disabled = ({ title, binding }: Pick<Part, "title" | "binding">) =>
-	`${title} is disabled. Ask the operator to check the ${binding} binding.`;
+const disabled = ({ title, bindings }: Pick<Part, "title" | "bindings">) =>
+	`${title} is disabled. Ask the operator to check the ${bindings.join(", ")} binding${bindings.length > 1 ? "s" : ""}.`;

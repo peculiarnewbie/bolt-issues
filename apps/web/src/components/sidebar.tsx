@@ -138,6 +138,8 @@ export function Sidebar() {
 		hasModule("git") && !!me()?.permissions.includes("repos.read");
 	const mediaEnabled = () =>
 		hasModule("media") && !!me()?.permissions.includes("media.read");
+	const appsEnabled = () =>
+		hasModule("apps") && !!me()?.permissions.includes("apps.read");
 	const issuesEnabled = () => {
 		const info = meta();
 		const allowed = !!me()?.permissions.includes("issues.read");
@@ -153,7 +155,7 @@ export function Sidebar() {
 		() => ({
 			id: me()?.id,
 			issues: issuesEnabled(),
-			others: gitEnabled() || mediaEnabled(),
+			others: gitEnabled() || mediaEnabled() || appsEnabled(),
 		}),
 		({ id, issues, others }) => {
 			if (!id) return;
@@ -208,7 +210,14 @@ export function Sidebar() {
 				</button>
 			</Show>
 			<div class="nav-links">
-				<Show when={owner() || gitEnabled() || mediaEnabled()}>
+				<Show
+					when={
+						owner() ||
+						gitEnabled() ||
+						mediaEnabled() ||
+						appsEnabled()
+					}
+				>
 					<div class="nav-heading">Workspace</div>
 				</Show>
 				<Show when={owner()}>
@@ -233,6 +242,20 @@ export function Sidebar() {
 					>
 						<Icon name="repo" />
 						Repos
+					</Link>
+				</Show>
+				<Show when={appsEnabled()}>
+					<Link
+						to="/apps"
+						class="nav-item"
+						data-selected={
+							location().pathname.startsWith("/apps")
+								? "true"
+								: undefined
+						}
+					>
+						<Icon name="apps" />
+						Apps
 					</Link>
 				</Show>
 				<Show when={mediaEnabled()}>

@@ -13,6 +13,7 @@ import { Miniflare } from "miniflare";
 import { coreMigrations, migrate } from "@bolt-issues/core";
 import { createIssues } from "@bolt-issues/core/issues";
 import { authMigrations } from "@bolt-issues/auth";
+import { checkApps } from "./apps.mjs";
 import baseline from "./operations.json" with { type: "json" };
 
 const root = join(import.meta.dirname, "../../..");
@@ -34,6 +35,11 @@ async function build(profile) {
 	const config = await Bun.file(join(output, "worker.config.json")).json();
 	const enabled = profile.includes("issues");
 	const media = profile.includes("media");
+	const apps = profile.includes("apps");
+	for (const name of ["APPS", "APP_RUNNER", "LOADER"])
+		assert.equal(!!config.env[name], apps);
+	assert.equal(!!config.exports?.AppRunner, apps);
+	assert.equal(config.assets.runWorkerFirst.includes("/_app/*"), apps);
 	assert.equal(!!config.env.SYNC_ROOM, enabled);
 	assert.equal(!!config.exports?.SyncRoom, enabled);
 	assert.equal(!!config.triggers?.length, enabled);
@@ -46,6 +52,7 @@ async function build(profile) {
 			/CREATE TABLE .issues.|claimIssue|lease_expired/,
 		);
 	assert.equal(/CREATE TABLE .media_files./.test(contents), media);
+	assert.equal(/CREATE TABLE .app_sessions./.test(contents), apps);
 	const assets = join(copies, profile);
 	await cp(join(output, "assets"), assets, { recursive: true });
 	return {
@@ -86,7 +93,10 @@ async function withWorker(config, fn) {
 	}
 	try {
 		let cookie = "";
-		async function call(path, { method, body, id, status = 200 } = {}) {
+		async function call(
+			path,
+			{ method, body, raw, id, status = 200 } = {},
+		) {
 			const response = await fetch(new URL(path, await runtime.ready), {
 				method: method ?? (body ? "POST" : "GET"),
 				headers: {
@@ -94,7 +104,7 @@ async function withWorker(config, fn) {
 					...(id && { "Mutation-Id": id }),
 					...(body && { "Content-Type": "application/json" }),
 				},
-				body: body ? JSON.stringify(body) : undefined,
+				body: raw ?? (body && JSON.stringify(body)),
 			});
 			const text = await response.text();
 			assert.equal(
@@ -144,20 +154,27 @@ async function disabled(call) {
 
 async function browser(config, profile) {
 	if (!process.argv.includes("--browser")) return;
-	const { checkBrowser, checkMedia } = await import("./browser.mjs");
-	await withWorker(config, async ({ base }) =>
-		profile.includes("media")
+	const { checkAppPages, checkBrowser, checkMedia } =
+		await import("./browser.mjs");
+	await withWorker(config, async ({ base, call, login }) => {
+		if (profile.includes("apps")) {
+			await login();
+			return checkAppPages(await base(), call);
+		}
+		return profile.includes("media")
 			? checkMedia(await base())
-			: checkBrowser(await base(), profile),
-	);
+			: checkBrowser(await base(), profile);
+	});
 }
 
 const empty = await build("none");
 const withMedia = await build("issues,media");
+const withApps = await build("git,media,apps");
 const full = await build("issues");
 const checks = [
 	browser(empty, "none"),
 	browser(withMedia, "issues,media"),
+	browser(withApps, "git,media,apps"),
 	browser(full, "issues"),
 ];
 const check = (config, fn) => checks.push(withWorker(config, fn));
@@ -263,6 +280,18 @@ check(withMedia, async ({ call, login, base, cookie }) => {
 		await worker.call("/api/v1/media/folders", { status: 404 });
 		await worker.call(teams, { body: { key: "WEB", name: "Web" } });
 		console.log("Missing MEDIA disables media and nothing else.");
+	});
+}
+check(withApps, checkApps);
+{
+	const { LOADER, ...missing } = withApps.env;
+	check({ ...withApps, env: missing }, async (worker) => {
+		await worker.login();
+		assert.deepEqual((await worker.call(meta)).modules, ["git", "media"]);
+		await worker.call("/api/v1/apps", { status: 404 });
+		await worker.call("/_app/x/", { status: 404 });
+		await worker.call("/api/v1/repos");
+		console.log("Missing LOADER disables apps and nothing else.");
 	});
 }
 check(full, async ({ call, login, db }) => {

@@ -14,7 +14,7 @@ import {
 } from "@bolt-issues/auth";
 import { accessPolicy, type AccessPolicy } from "./access-policy";
 import type { Env } from "./env";
-import { GIT_BASE_PATH, MEDIA_BASE_PATH } from "./raw-paths";
+import { APP_BASE_PATH, GIT_BASE_PATH, MEDIA_BASE_PATH } from "./raw-paths";
 import { permissionTable } from "./grants";
 
 const verified = new WeakMap<Request, Authenticated>();
@@ -50,8 +50,13 @@ export function accessGate(
 			return deny(401, "Sign in through the configured Access hostname.");
 		// Access stops requests at its edge, so what gets here without its
 		// assertion came through a path the operator made public. Git asks
-		// for a credential itself; anything else has to bring a live token.
-		if (url.pathname.startsWith(GIT_BASE_PATH)) return;
+		// for a credential itself, and an opened app's address is one. Anything
+		// else has to bring a live token.
+		if (
+			url.pathname.startsWith(GIT_BASE_PATH) ||
+			url.pathname.startsWith(APP_BASE_PATH)
+		)
+			return;
 		const caller = await token?.();
 		if (caller && !url.pathname.startsWith("/api/auth/")) {
 			if ("refused" in caller)
@@ -166,6 +171,9 @@ export function accessGate(
 									: []),
 								...(services.env.MEDIA
 									? (["media.read"] as const)
+									: []),
+								...(services.env.APPS
+									? (["apps.read"] as const)
 									: []),
 							]
 						: undefined,

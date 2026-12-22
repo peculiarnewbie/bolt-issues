@@ -5,3 +5,5 @@
 export const GIT_BASE_PATH = "/api/git/";
 /** Where files are read and uploaded. */
 export const MEDIA_BASE_PATH = "/media/";
+/** Where opened apps are served, by an address only their opener has. */
+export const APP_BASE_PATH = "/_app/";

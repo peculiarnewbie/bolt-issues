@@ -29,9 +29,10 @@ const op = operations("meta");
 
 /** The bindings that turn each tool on. */
 const TOOLS = {
-	issues: "SYNC_ROOM",
-	git: "ARTIFACTS",
-	media: "MEDIA",
+	issues: ["SYNC_ROOM"],
+	git: ["ARTIFACTS"],
+	media: ["MEDIA"],
+	apps: ["ARTIFACTS", "APPS", "APP_RUNNER", "LOADER"],
 } as const;
 
 export function application<Routes extends AnyElysia>(
@@ -71,8 +72,8 @@ export function application<Routes extends AnyElysia>(
 					...(services().env.RELEASE && {
 						versionId: services().env.RELEASE!.id,
 					}),
-					modules: tools.filter(
-						(tool) => services().env[TOOLS[tool]],
+					modules: tools.filter((tool) =>
+						TOOLS[tool].every((name) => services().env[name]),
 					),
 					signIn: [...methods],
 					...(host && { signInName: host }),

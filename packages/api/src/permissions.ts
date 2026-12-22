@@ -23,6 +23,8 @@ export interface Permissions {
 	"media.read": true;
 	"media.write": true;
 	"media.admin": true;
+	"apps.read": true;
+	"apps.write": true;
 }
 
 export type Permission = keyof Permissions & string;
@@ -101,6 +103,21 @@ export const MEDIA_PERMISSIONS = {
 		role: "admin",
 		tokens: true,
 		description: "Make a media folder public or private.",
+	},
+} as const satisfies PermissionTable;
+
+export const APPS_PERMISSIONS = {
+	"apps.read": {
+		role: "viewer",
+		tokens: true,
+		description: "Open apps and read their versions and logs.",
+	},
+	"apps.write": {
+		role: "member",
+		tokens: true,
+		description:
+			"Create apps, and choose the live version of or delete those " +
+			"whose repository you maintain.",
 	},
 } as const satisfies PermissionTable;
 

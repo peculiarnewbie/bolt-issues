@@ -14,6 +14,7 @@
 	},
 	"dependencies": {
 		"@bolt-issues/api": "workspace:*",
+		"@bolt-issues/apps": "workspace:*",
 		"@bolt-issues/auth": "workspace:*",
 		"@bolt-issues/core": "workspace:*",
 		"@bolt-issues/git": "workspace:*",

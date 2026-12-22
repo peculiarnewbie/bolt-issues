@@ -41,6 +41,7 @@ const ROUTES = {
 	issues: ["coreRoutes", "@bolt-issues/api"],
 	git: ["gitRoutes", "@bolt-issues/git"],
 	media: ["mediaRoutes", "@bolt-issues/media"],
+	apps: ["appRoutes", "../src/app-routes"],
 };
 const dist = join(import.meta.dirname, "../dist");
 const routes = join(dist, "routes.ts");
@@ -65,6 +66,7 @@ await Bun.write(
 import { app } from "./routes";
 ${tools.map((tool) => `import { ${tool} } from "../src/parts/${tool}";`).join("\n")}
 ${tools.includes("issues") ? 'export { SyncRoom } from "../src/sync-room";' : ""}
+${tools.includes("apps") ? 'export { AppFiles, AppLogs, AppRunner } from "../src/app-runner";' : ""}
 
 export default createWorker(app, [${tools.join(", ")}]);
 `,
@@ -96,7 +98,7 @@ for (const methods of Object.values(document.paths)) {
 }
 for (const id of baseline.shared)
 	if (!published.has(id)) violations.push("Missing operation " + id);
-for (const tool of ["issues", "git", "media"])
+for (const tool of ["issues", "git", "media", "apps"])
 	for (const id of baseline[tool])
 		if (published.has(id) !== tools.includes(tool))
 			violations.push("Wrong profile for " + id);
